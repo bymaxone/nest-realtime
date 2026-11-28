@@ -7,11 +7,11 @@
 import { Logger } from '@nestjs/common'
 import type {
   IOfflineQueueStorage,
-  OfflineQueuedEvent,
+  OfflineQueuedEvent
 } from '../interfaces/offline-queue-storage.interface'
 import {
   OfflineQueueDeliveryService,
-  OfflineQueueTimeoutError,
+  OfflineQueueTimeoutError
 } from './offline-queue-delivery.service'
 import type { OfflineQueueRead } from './offline-queue-delivery.service'
 
@@ -35,7 +35,7 @@ function build(store: IOfflineQueueStorage, maxPendingHandshakes?: number) {
     transport: 'sse',
     authenticator: { authenticate: async () => null },
     authenticateTimeoutMs: 1_000,
-    ...(maxPendingHandshakes === undefined ? {} : { maxPendingHandshakes }),
+    ...(maxPendingHandshakes === undefined ? {} : { maxPendingHandshakes })
   })
 }
 
@@ -59,14 +59,14 @@ describe('OfflineQueueDeliveryService.retrieveGap', () => {
 
     await expect(build(store).retrieveGap('u1', 'e-0')).resolves.toEqual({
       events: [],
-      degraded: true,
+      degraded: true
     })
 
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'Offline queue retrieve failed',
-        err: expect.objectContaining({ message: 'down' }),
-      }),
+        err: expect.objectContaining({ message: 'down' })
+      })
     )
     warn.mockRestore()
   })
@@ -80,7 +80,7 @@ describe('OfflineQueueDeliveryService.retrieveGap', () => {
     await build(store).retrieveGap('u1', 'e-0')
 
     expect(warn).not.toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining('given up on') }),
+      expect.objectContaining({ message: expect.stringContaining('given up on') })
     )
     warn.mockRestore()
   })
@@ -95,14 +95,14 @@ describe('OfflineQueueDeliveryService.retrieveGap', () => {
     for (let i = 0; i < 3; i += 1) {
       await expect(service.retrieveGap('u1', 'e-0')).resolves.toEqual({
         events: [],
-        degraded: true,
+        degraded: true
       })
     }
   })
 
   it('answers an empty gap that is not degraded when no queue is configured', async () => {
     await expect(
-      new OfflineQueueDeliveryService(undefined).retrieveGap('u1', 'e-0'),
+      new OfflineQueueDeliveryService(undefined).retrieveGap('u1', 'e-0')
     ).resolves.toEqual({ events: [], degraded: false })
   })
 
@@ -128,7 +128,7 @@ describe('OfflineQueueDeliveryService.retrieveAppended', () => {
     const appended = await service.retrieveAppended(
       'u1',
       'e-0',
-      answered(event('e-1'), event('e-3')),
+      answered(event('e-1'), event('e-3'))
     )
 
     expect(store.retrieveSince).toHaveBeenCalledWith('u1', 'e-3', RETRIEVE_LIMIT - 2)
@@ -175,7 +175,7 @@ describe('OfflineQueueDeliveryService.retrieveAppended', () => {
     const store = storage(async () => [event('x')])
 
     await expect(
-      build(store).retrieveAppended('u1', 'e-0', { events: [], degraded: true }),
+      build(store).retrieveAppended('u1', 'e-0', { events: [], degraded: true })
     ).resolves.toEqual([])
 
     expect(store.retrieveSince).not.toHaveBeenCalled()
@@ -222,10 +222,10 @@ describe('OfflineQueueDeliveryService.retrieveAppended', () => {
     const waiting = service.retrieveAppended('u1', 'e-0', answered()).catch((e: unknown) => e)
 
     await expect(service.retrieveAppended('u1', 'e-0', answered())).rejects.toBeInstanceOf(
-      OfflineQueueTimeoutError,
+      OfflineQueueTimeoutError
     )
     await expect(service.retrieve('u1', 'e-0', new Set())).rejects.toBeInstanceOf(
-      OfflineQueueTimeoutError,
+      OfflineQueueTimeoutError
     )
 
     expect(store.retrieveSince).toHaveBeenCalledTimes(1)

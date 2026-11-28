@@ -21,7 +21,7 @@ function makeServer() {
     of: jest.fn().mockReturnValue(root),
     on: jest.fn(),
     engine: { middlewares: [jest.fn()] as unknown[], on: jest.fn() },
-    root,
+    root
   }
 }
 
@@ -31,7 +31,7 @@ function planted<T>(run: () => T): T {
     value: 1,
     configurable: true,
     enumerable: true,
-    writable: true,
+    writable: true
   })
   try {
     return run()
@@ -45,7 +45,7 @@ type Slot = [object, PropertyKey]
 /** What the adapter's helpers call and the baseline does not list: they take these from the clean realm. */
 const UNLISTED: Slot[] = [
   [Array.prototype, 'unshift'],
-  [Reflect, 'defineProperty'],
+  [Reflect, 'defineProperty']
 ]
 
 /** What the adapter's helpers call that the options and admission code call too, so the baseline lists it. */
@@ -57,7 +57,7 @@ const LISTED: Slot[] = [
   [Object, 'entries'],
   [Object, 'defineProperty'],
   [Object, 'create'],
-  [Reflect, 'ownKeys'],
+  [Reflect, 'ownKeys']
 ]
 
 /**
@@ -66,7 +66,7 @@ const LISTED: Slot[] = [
  */
 function withBuiltinsReplaced(
   slots: Slot[],
-  run: () => unknown,
+  run: () => unknown
 ): { value?: unknown; error?: unknown } {
   const define = Object.defineProperty
   const saved: (PropertyDescriptor | undefined)[] = []
@@ -114,7 +114,7 @@ describe('RealtimeIoAdapter guards', () => {
     const attempt = (): unknown => planted(() => adapter.createIOServer(3000))
 
     expect(attempt).toThrow(
-      '[RealtimeIoAdapter] REALTIME_TRANSPORT_UNAVAILABLE: 1 change to Object.prototype or to a built-in the library calls found',
+      '[RealtimeIoAdapter] REALTIME_TRANSPORT_UNAVAILABLE: 1 change to Object.prototype or to a built-in the library calls found'
     )
     expect(superSpy).not.toHaveBeenCalled()
   })
@@ -136,7 +136,7 @@ describe('RealtimeIoAdapter guards', () => {
     expect(response.statusCode).toBe(500)
     expect(response.setHeader).toHaveBeenCalledWith('Content-Type', 'application/json')
     expect(response.end.mock.calls[0][0]).toBe(
-      '{"code":"REALTIME_TRANSPORT_UNAVAILABLE","count":1}',
+      '{"code":"REALTIME_TRANSPORT_UNAVAILABLE","count":1}'
     )
   })
 
@@ -151,7 +151,7 @@ describe('RealtimeIoAdapter guards', () => {
       value: toJSON,
       configurable: true,
       enumerable: true,
-      writable: true,
+      writable: true
     })
     try {
       guard({}, response, jest.fn())
@@ -160,7 +160,7 @@ describe('RealtimeIoAdapter guards', () => {
     }
 
     expect(response.end.mock.calls[0][0]).toBe(
-      '{"code":"REALTIME_TRANSPORT_UNAVAILABLE","count":1}',
+      '{"code":"REALTIME_TRANSPORT_UNAVAILABLE","count":1}'
     )
     expect(toJSON).not.toHaveBeenCalled()
   })
@@ -197,7 +197,7 @@ describe('RealtimeIoAdapter guards', () => {
 
     const created = server.on.mock.calls.find((call) => call[0] === 'new_namespace') as [
       string,
-      (namespace: { on: jest.Mock }) => void,
+      (namespace: { on: jest.Mock }) => void
     ]
     const namespace = { on: jest.fn() }
     created[1](namespace)
@@ -210,7 +210,7 @@ describe('RealtimeIoAdapter guards', () => {
   // carry their own keys, and a socket is still given its own state.
   it('installs the guard and the own keys with the unlisted built-ins replaced', () => {
     const outcome = withBuiltinsReplaced(UNLISTED, () =>
-      adapter.createIOServer(3000, { cors: { origin: 'https://a.example' } } as never),
+      adapter.createIOServer(3000, { cors: { origin: 'https://a.example' } } as never)
     )
 
     expect(outcome.error).toBeUndefined()
@@ -233,7 +233,7 @@ describe('RealtimeIoAdapter guards', () => {
     const outcome = withBuiltinsReplaced(LISTED, () => adapter.createIOServer(3000))
 
     expect((outcome.error as Error).message).toBe(
-      '[RealtimeIoAdapter] REALTIME_TRANSPORT_UNAVAILABLE: 8 changes to Object.prototype or to a built-in the library calls found: the WebSocket server does not run while they are there',
+      '[RealtimeIoAdapter] REALTIME_TRANSPORT_UNAVAILABLE: 8 changes to Object.prototype or to a built-in the library calls found: the WebSocket server does not run while they are there'
     )
     expect(superSpy).not.toHaveBeenCalled()
   })
@@ -247,7 +247,7 @@ describe('RealtimeIoAdapter guards', () => {
     const attempt = (): unknown => adapter.createIOServer(3000)
 
     expect(attempt).toThrow(
-      '[RealtimeIoAdapter] REALTIME_TRANSPORT_UNAVAILABLE: the request guard could not be installed first',
+      '[RealtimeIoAdapter] REALTIME_TRANSPORT_UNAVAILABLE: the request guard could not be installed first'
     )
     expect(server.close).toHaveBeenCalledTimes(1)
   })
@@ -275,11 +275,11 @@ describe('RealtimeIoAdapter guards', () => {
             setHeader: () => undefined,
             end: (text: string) => {
               body = text
-            },
+            }
           },
           () => {
             nextCalled = true
-          },
+          }
         )
         bodies[n] = body
         passed[n] = nextCalled
@@ -297,7 +297,7 @@ describe('RealtimeIoAdapter guards', () => {
       expect([String(slot[1]), bodies[n], passed[n]]).toStrictEqual([
         String(slot[1]),
         `{"code":"REALTIME_TRANSPORT_UNAVAILABLE","count":${count}}`,
-        false,
+        false
       ])
     }
   })

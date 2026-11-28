@@ -24,7 +24,7 @@ describe('describeError', () => {
     ['undefined', undefined, 'undefined'],
     ['a string', 'denied', 'denied'],
     ['a number', 42, '42'],
-    ['a plain object', { code: 1 }, '[object Object]'],
+    ['a plain object', { code: 1 }, '[object Object]']
   ])('returns String(reason) for %s', (_label, reason, expected) => {
     // A rejection need not be an Error; reading .message from it would throw inside the catch.
     expect(describeError(reason)).toBe(expected)
@@ -54,8 +54,8 @@ describe('describeError', () => {
       describeError({
         toString: () => {
           throw new Error('toString exploded')
-        },
-      }),
+        }
+      })
     ).toBe('unprintable error')
   })
 
@@ -64,7 +64,7 @@ describe('describeError', () => {
     Object.defineProperty(hostile, 'message', {
       get: () => {
         throw new Error('message getter exploded')
-      },
+      }
     })
     expect(describeError(hostile)).toBe('unprintable error')
   })
@@ -86,7 +86,7 @@ describe('catch sites describe their reason through describeError', () => {
   const ALLOWED = new Set([
     join('server', 'utils', 'describe-error.ts'),
     // The React hooks run in the browser, outside the shared server runtime, and wrap the value.
-    join('react', 'internal', 'use-realtime-ws.ts'),
+    join('react', 'internal', 'use-realtime-ws.ts')
   ])
 
   it.each(sourceFiles(SRC).map((path) => [relative(SRC, path), path]))(
@@ -96,6 +96,6 @@ describe('catch sites describe their reason through describeError', () => {
       const source = readFileSync(path, 'utf8')
       expect(source).not.toMatch(/\bas Error\)\.message\b/)
       expect(source).not.toMatch(/instanceof Error \? [\w.]+\.message : String\(/)
-    },
+    }
   )
 })

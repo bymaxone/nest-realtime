@@ -29,7 +29,7 @@ const externalAll = [
   'socket.io-client',
   '@bymax-one/nest-core',
   'prom-client',
-  '@opentelemetry/api',
+  '@opentelemetry/api'
 ]
 
 export default defineConfig([
@@ -48,7 +48,7 @@ export default defineConfig([
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
+    sourcemap: false
   },
   // Server entry (main) — the SSE module, re-exported from the shared runtime.
   {
@@ -63,7 +63,7 @@ export default defineConfig([
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
+    sourcemap: false
   },
   // WebSocket entry — the Socket.IO stack, kept out of the server entry so an
   // SSE application never loads `@nestjs/websockets` or `socket.io`. Everything
@@ -85,14 +85,14 @@ export default defineConfig([
     banner: ({ format }) =>
       format === 'esm'
         ? {
-            js: 'import { createRequire } from "node:module";\nconst require = createRequire(import.meta.url || __filename);',
+            js: 'import { createRequire } from "node:module";\nconst require = createRequire(import.meta.url || __filename);'
           }
         : {},
     target: 'node24',
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
+    sourcemap: false
   },
   // Shared entry — zero-dependency types + constants (no NestJS externals).
   {
@@ -106,7 +106,7 @@ export default defineConfig([
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
+    sourcemap: false
   },
   // Observability entry — the metrics contributor, the health indicator and the spans. Everything that
   // reaches `@bymax-one/nest-core`, `prom-client` or `@opentelemetry/api` lives here and only here: the
@@ -123,7 +123,7 @@ export default defineConfig([
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
+    sourcemap: false
   },
   // React entry — browser hooks/provider; SSE-only base bundle.
   {
@@ -139,6 +139,6 @@ export default defineConfig([
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
-  },
+    sourcemap: false
+  }
 ])

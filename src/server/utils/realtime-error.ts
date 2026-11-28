@@ -22,7 +22,7 @@ export type CodedError = Error & { readonly code: RealtimeErrorCode }
 export function realtimeError(
   code: RealtimeErrorCode,
   detail: string,
-  options: { readonly who?: string; readonly cause?: unknown } = {},
+  options: { readonly who?: string; readonly cause?: unknown } = {}
 ): CodedError {
   const lead = options.who === undefined ? code : `[${options.who}] ${code}`
   const message = `${lead}: ${detail}`

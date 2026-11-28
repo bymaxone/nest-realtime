@@ -21,7 +21,7 @@ const optionsOf = (): Record<string, unknown> => ({
   authenticator: { authenticate: async () => null, revalidate: async () => null },
   sse: { endpoint: '/events', heartbeatMs: 15_000 },
   hooks: { onConnect: () => undefined, onDisconnect: () => undefined },
-  reauthenticationPolicy: { intervalSeconds: 60, cacheTtlMs: 30_000 },
+  reauthenticationPolicy: { intervalSeconds: 60, cacheTtlMs: 30_000 }
 })
 
 /** A registration with a synchronous factory, which is what the module reads before any provider is built. */
@@ -31,7 +31,7 @@ const registrationOf = (): Record<string, unknown> => ({
   useFactory: () => optionsOf(),
   inject: [],
   imports: [],
-  extraProviders: [{ provide: 'EXTRA', useValue: 1 }, class Extra {}],
+  extraProviders: [{ provide: 'EXTRA', useValue: 1 }, class Extra {}]
 })
 
 /** The object, with its Nth operation (counted across it and everything read from it) throwing `host`. */
@@ -39,7 +39,7 @@ function failingAt(
   target: object,
   n: number,
   host: Error,
-  plain: readonly string[],
+  plain: readonly string[]
 ): { proxy: object; reached: () => boolean } {
   let operations = 0
   const trap = (): void => {
@@ -57,7 +57,7 @@ function failingAt(
       has: (t, key) => (trap(), Reflect.has(t, key)),
       ownKeys: (t) => (trap(), Reflect.ownKeys(t)),
       getOwnPropertyDescriptor: (t, key) => (trap(), Reflect.getOwnPropertyDescriptor(t, key)),
-      getPrototypeOf: (t) => (trap(), Reflect.getPrototypeOf(t)),
+      getPrototypeOf: (t) => (trap(), Reflect.getPrototypeOf(t))
     })
   return { proxy: wrap(target), reached: () => operations >= n }
 }
@@ -82,7 +82,7 @@ async function outcomeOf(call: () => unknown, host: Error): Promise<string> {
 async function sweep(
   make: () => object,
   run: (host: object) => unknown,
-  plain: readonly string[] = [],
+  plain: readonly string[] = []
 ): Promise<{ operations: number; defects: string[] }> {
   const defects: string[] = []
   for (let n = 1; n <= MAX_OPERATIONS; n += 1) {
@@ -99,7 +99,7 @@ describe('the operations on a host object, each failing in turn', () => {
   // Scenario: the options of forRoot. Expected: no operation ends in a raw or foreign error.
   it('forRoot reads the options', async () => {
     const { operations, defects } = await sweep(optionsOf, (o) =>
-      BymaxRealtimeModule.forRoot(o as never),
+      BymaxRealtimeModule.forRoot(o as never)
     )
     expect(operations).toBeGreaterThan(20)
     expect(defects).toEqual([])
@@ -108,7 +108,7 @@ describe('the operations on a host object, each failing in turn', () => {
   // Scenario: the registration of forRootAsync. Expected: the same, for every key the module reads from it.
   it('forRootAsync reads the registration', async () => {
     const { operations, defects } = await sweep(registrationOf, (r) =>
-      BymaxRealtimeModule.forRootAsync(r as never),
+      BymaxRealtimeModule.forRootAsync(r as never)
     )
     expect(operations).toBeGreaterThan(8)
     expect(defects).toEqual([])
@@ -123,10 +123,10 @@ describe('the operations on a host object, each failing in turn', () => {
       (o) =>
         Test.createTestingModule({
           imports: [
-            BymaxRealtimeModule.forRootAsync({ transport: 'sse', useFactory: () => o as never }),
-          ],
+            BymaxRealtimeModule.forRootAsync({ transport: 'sse', useFactory: () => o as never })
+          ]
         }).compile(),
-      ['authenticator', 'hooks'],
+      ['authenticator', 'hooks']
     )
     expect(operations).toBeGreaterThan(20)
     expect(defects).toEqual([])

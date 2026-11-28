@@ -30,7 +30,7 @@ function open(port: number): Promise<Reply> {
         port,
         path: '/realtime/sse',
         headers: { accept: 'text/event-stream' },
-        agent: false,
+        agent: false
       },
       (res) => {
         let body = ''
@@ -44,7 +44,7 @@ function open(port: number): Promise<Reply> {
         if (res.statusCode !== 200) {
           res.on('end', () => resolve({ status: res.statusCode ?? 0, body, req }))
         }
-      },
+      }
     )
     req.on('error', reject)
   })
@@ -66,9 +66,9 @@ describe('SSE connection cap (maxConnections)', () => {
         BymaxRealtimeModule.forRoot({
           transport: 'sse',
           authenticator: { authenticate },
-          ...(maxConnections === undefined ? {} : { maxConnections }),
-        }),
-      ],
+          ...(maxConnections === undefined ? {} : { maxConnections })
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)

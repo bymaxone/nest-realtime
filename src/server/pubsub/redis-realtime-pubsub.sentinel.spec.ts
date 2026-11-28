@@ -67,7 +67,7 @@ async function behindSentinel(given: {
     new FakeRespServer((command, socket) => {
       if (command[1] === 'GET-MASTER-ADDR-BY-NAME') return address
       return command[0] === 'SENTINEL' ? '*0\r\n' : healthyRedis(command, socket)
-    }),
+    })
   )
   const duplicates = jest.spyOn(Redis.prototype, 'duplicate')
   const redis = new Redis({
@@ -75,8 +75,8 @@ async function behindSentinel(given: {
     name: 'mymaster',
     retryStrategy: () => 40,
     ...(given.sentinelCommandTimeout && {
-      sentinelCommandTimeout: given.sentinelCommandTimeout,
-    }),
+      sentinelCommandTimeout: given.sentinelCommandTimeout
+    })
   })
   Object.assign(redis.options, given)
   redis.on('error', () => undefined)
@@ -92,7 +92,7 @@ async function behindSentinel(given: {
 
 /** The master falls silent, the Sentinel goes away, and the watch gives up on its PING. */
 async function silencedWithoutSentinel(
-  bus: Awaited<ReturnType<typeof behindSentinel>>,
+  bus: Awaited<ReturnType<typeof behindSentinel>>
 ): Promise<() => void> {
   bus.master.respond(() => null)
   await jest.advanceTimersByTimeAsync(PROBE_INTERVAL_MS)
@@ -106,7 +106,7 @@ async function silencedWithoutSentinel(
 /** Client options under which ioredis stops asking; an untyped host can pass any value. */
 const GIVES_UP: Array<[string, { sentinelRetryStrategy: unknown }]> = [
   ['a sentinelRetryStrategy that returns null', { sentinelRetryStrategy: () => null }],
-  ['sentinelRetryStrategy: false', { sentinelRetryStrategy: false }],
+  ['sentinelRetryStrategy: false', { sentinelRetryStrategy: false }]
 ]
 
 describe('RedisRealtimePubSub behind Sentinel', () => {
@@ -193,7 +193,7 @@ describe('RedisRealtimePubSub behind Sentinel', () => {
   // host's number, and 5 s where there is none.
   it.each([
     [1_234, 1_234],
-    [undefined, 5_000],
+    [undefined, 5_000]
   ])('a host sentinelCommandTimeout of %s gives the subscriber %s', async (host, expected) => {
     const bus = await behindSentinel(host ? { sentinelCommandTimeout: host } : {})
 

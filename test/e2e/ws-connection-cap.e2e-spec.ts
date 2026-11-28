@@ -36,9 +36,9 @@ describe('WebSocket per-user connection cap (e2e)', () => {
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator: { authenticate: async () => ({ userId: USER }) },
-          ...(websocket ? { websocket } : {}),
-        }),
-      ],
+          ...(websocket ? { websocket } : {})
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -52,7 +52,7 @@ describe('WebSocket per-user connection cap (e2e)', () => {
   async function connect(): Promise<ClientSocket> {
     const socket = ioClient(`http://localhost:${port}`, {
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     clients.push(socket)
     await new Promise<void>((resolve, reject) => {

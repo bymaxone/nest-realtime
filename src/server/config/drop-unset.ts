@@ -8,7 +8,7 @@ import type {
   CorsConfig,
   ReauthenticationPolicy,
   SseOptions,
-  WebSocketOptions,
+  WebSocketOptions
 } from '../interfaces/realtime-module-options.interface'
 import {
   apply,
@@ -18,7 +18,7 @@ import {
   isInteger,
   keys,
   push,
-  some,
+  some
 } from '../utils/captured-builtins'
 import { copyRegExp } from '../utils/copy-regexp'
 import { isPlainObject } from '../utils/is-plain-object'
@@ -39,7 +39,7 @@ const SSE_KEYS = {
   emitConnectionEvent: true,
   maxQueuedBytes: true,
   maxQueuedEvents: true,
-  stallHeartbeats: true,
+  stallHeartbeats: true
 } satisfies Record<keyof SseOptions, true>
 
 const WEBSOCKET_KEYS = {
@@ -52,7 +52,7 @@ const WEBSOCKET_KEYS = {
   websocketOnly: true,
   maxConnectionsPerUser: true,
   emitConnectionEvent: true,
-  redisAdapter: true,
+  redisAdapter: true
 } satisfies Record<keyof WebSocketOptions, true>
 
 const CORS_KEYS = {
@@ -61,7 +61,7 @@ const CORS_KEYS = {
   methods: true,
   allowedHeaders: true,
   exposedHeaders: true,
-  maxAge: true,
+  maxAge: true
 } satisfies Record<keyof CorsConfig, true>
 
 const REAUTHENTICATION_KEYS = {
@@ -69,7 +69,7 @@ const REAUTHENTICATION_KEYS = {
   onFailure: true,
   cacheTtlMs: true,
   revalidateTimeoutMs: true,
-  concurrency: true,
+  concurrency: true
 } satisfies Record<keyof ReauthenticationPolicy, true>
 
 const TOP_LEVEL_KEYS = {
@@ -87,7 +87,7 @@ const TOP_LEVEL_KEYS = {
   presence: true,
   sse: true,
   websocket: true,
-  reauthenticationPolicy: true,
+  reauthenticationPolicy: true
 } satisfies Record<keyof BymaxRealtimeModuleOptions, true>
 
 /** The names in a table of keys, taken when the module loads. */
@@ -101,7 +101,7 @@ const TOP_LEVEL_NAMES = keys(TOP_LEVEL_KEYS)
 const GROUPS: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['sse', SSE_NAMES],
   ['websocket', WEBSOCKET_NAMES],
-  ['reauthenticationPolicy', REAUTHENTICATION_NAMES],
+  ['reauthenticationPolicy', REAUTHENTICATION_NAMES]
 ]
 
 /**
@@ -133,7 +133,7 @@ function snapshotList(list: readonly unknown[], path: string, kinds: string): re
     throw realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `options.${path} must be ${kinds}, received a list whose length is not an integer from 0 to ${MAX_LIST_ENTRIES}`,
-      { who: 'BymaxRealtimeModule' },
+      { who: 'BymaxRealtimeModule' }
     )
   }
   const entries: unknown[] = []
@@ -159,7 +159,7 @@ const COPIED_LISTS: ReadonlyArray<readonly [string, string]> = [
   ['origin', ORIGIN_KINDS],
   ['methods', METHODS_KINDS],
   ['allowedHeaders', METHODS_KINDS],
-  ['exposedHeaders', METHODS_KINDS],
+  ['exposedHeaders', METHODS_KINDS]
 ]
 
 /** A list as a copy, a RegExp as a pristine one, and anything else, `undefined` included, as it is. */
@@ -178,7 +178,7 @@ function readKey(
   kept: Record<string, unknown>,
   source: object,
   key: string,
-  keepSet: readonly string[] | undefined,
+  keepSet: readonly string[] | undefined
 ): void {
   const value = readHostKey(source, key)
   if (value !== undefined && value !== null) kept[key] = value
@@ -200,7 +200,7 @@ function readKey(
 function readSet(
   source: object,
   known: readonly string[],
-  keepSet?: readonly string[],
+  keepSet?: readonly string[]
 ): Record<string, unknown> {
   const kept: Record<string, unknown> = { __proto__: null }
   const own = keys(source)
@@ -247,7 +247,7 @@ export function dropUnset<T extends object>(options: T): T {
       ;(websocket as Record<string, unknown>).allowedOrigins = snapshotList(
         allowed as unknown[],
         'websocket.allowedOrigins',
-        ALLOWED_ORIGINS_KINDS,
+        ALLOWED_ORIGINS_KINDS
       )
     }
     const cors = (websocket as Record<string, unknown>).cors

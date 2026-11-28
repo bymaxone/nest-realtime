@@ -19,9 +19,9 @@ describe('validateOptions error codes', () => {
     [
       'an unknown transport',
       { transport: 'carrier-pigeon' as never, authenticator },
-      'REALTIME_INVALID_OPTIONS',
+      'REALTIME_INVALID_OPTIONS'
     ],
-    ['a missing authenticator', { transport: 'sse' as const }, 'REALTIME_NO_AUTHENTICATOR'],
+    ['a missing authenticator', { transport: 'sse' as const }, 'REALTIME_NO_AUTHENTICATOR']
   ])('carries the code of %s', (_label, options, code) => {
     let thrown: unknown
     try {
@@ -45,8 +45,8 @@ describe('validateOptions', () => {
       validateOptions({
         transport: 'sse',
         authenticator,
-        sse: { heartbeatMs: 5_000, replayBufferSize: 0, maxConnectionsPerUser: 5 },
-      }),
+        sse: { heartbeatMs: 5_000, replayBufferSize: 0, maxConnectionsPerUser: 5 }
+      })
     ).not.toThrow()
   })
 
@@ -58,28 +58,28 @@ describe('validateOptions', () => {
   // An invalid transport value is rejected.
   it('throws when transport is invalid', () => {
     expect(() =>
-      validateOptions(asOptions({ transport: 'carrier-pigeon', authenticator })),
+      validateOptions(asOptions({ transport: 'carrier-pigeon', authenticator }))
     ).toThrow(/transport/i)
   })
 
   // A missing authenticator is rejected (auth inversion makes it mandatory).
   it('throws when authenticator is missing', () => {
     expect(() => validateOptions(asOptions({ transport: 'sse' }))).toThrow(
-      /authenticator is required/,
+      /authenticator is required/
     )
   })
 
   // An authenticator without an authenticate() method is rejected.
   it('throws when authenticator lacks authenticate()', () => {
     expect(() => validateOptions(asOptions({ transport: 'sse', authenticator: {} }))).toThrow(
-      /authenticate/,
+      /authenticate/
     )
   })
 
   // A non-positive heartbeat interval is rejected.
   it('throws when sse.heartbeatMs <= 0', () => {
     expect(() =>
-      validateOptions({ transport: 'sse', authenticator, sse: { heartbeatMs: 0 } }),
+      validateOptions({ transport: 'sse', authenticator, sse: { heartbeatMs: 0 } })
     ).toThrow(/heartbeatMs/)
   })
 
@@ -91,40 +91,38 @@ describe('validateOptions', () => {
     'rejects sse.heartbeatMs %p at boot, naming the range',
     (value) => {
       expect(() =>
-        validateOptions(
-          asOptions({ transport: 'sse', authenticator, sse: { heartbeatMs: value } }),
-        ),
+        validateOptions(asOptions({ transport: 'sse', authenticator, sse: { heartbeatMs: value } }))
       ).toThrow(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.heartbeatMs must be between 5000 and 90000 ms, received ${describeReceived(value)}`,
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.heartbeatMs must be between 5000 and 90000 ms, received ${describeReceived(value)}`
       )
-    },
+    }
   )
 
   // The ends of the range, and the default, are accepted; so is leaving the option out.
   it.each([5_000, 30_000, 90_000])('accepts sse.heartbeatMs %p', (value) => {
     expect(() =>
-      validateOptions({ transport: 'sse', authenticator, sse: { heartbeatMs: value } }),
+      validateOptions({ transport: 'sse', authenticator, sse: { heartbeatMs: value } })
     ).not.toThrow()
   })
 
   // An sse block without the option is accepted: the default applies.
   it('accepts an sse block without heartbeatMs', () => {
     expect(() =>
-      validateOptions({ transport: 'sse', authenticator, sse: { replayBufferSize: 10 } }),
+      validateOptions({ transport: 'sse', authenticator, sse: { replayBufferSize: 10 } })
     ).not.toThrow()
   })
 
   // A negative replay buffer size is rejected.
   it('throws when sse.replayBufferSize < 0', () => {
     expect(() =>
-      validateOptions({ transport: 'sse', authenticator, sse: { replayBufferSize: -1 } }),
+      validateOptions({ transport: 'sse', authenticator, sse: { replayBufferSize: -1 } })
     ).toThrow(/replayBufferSize/)
   })
 
   // A negative per-user connection cap is rejected.
   it('throws when sse.maxConnectionsPerUser < 0', () => {
     expect(() =>
-      validateOptions({ transport: 'sse', authenticator, sse: { maxConnectionsPerUser: -1 } }),
+      validateOptions({ transport: 'sse', authenticator, sse: { maxConnectionsPerUser: -1 } })
     ).toThrow(/maxConnectionsPerUser/)
   })
 
@@ -132,7 +130,7 @@ describe('validateOptions', () => {
   // transport, which treats <= 0 as "no eviction").
   it('accepts sse.maxConnectionsPerUser = 0 (cap disabled)', () => {
     expect(() =>
-      validateOptions({ transport: 'sse', authenticator, sse: { maxConnectionsPerUser: 0 } }),
+      validateOptions({ transport: 'sse', authenticator, sse: { maxConnectionsPerUser: 0 } })
     ).not.toThrow()
   })
 
@@ -141,14 +139,14 @@ describe('validateOptions', () => {
   it('rejects a sse.replayTtlMs that is not an integer from 1 to 2147483647, and accepts both ends', () => {
     for (const bad of [0, -1, 1.5, Number.NaN, Infinity, '300000', 2_147_483_648]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, sse: { replayTtlMs: bad as never } }),
+        validateOptions({ transport: 'sse', authenticator, sse: { replayTtlMs: bad as never } })
       ).toThrow(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.replayTtlMs must be an integer >= 1 and <= 2147483647, received ${describeReceived(bad)}`,
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.replayTtlMs must be an integer >= 1 and <= 2147483647, received ${describeReceived(bad)}`
       )
     }
     for (const good of [1, 300_000, 2_147_483_647]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, sse: { replayTtlMs: good } }),
+        validateOptions({ transport: 'sse', authenticator, sse: { replayTtlMs: good } })
       ).not.toThrow()
     }
   })
@@ -159,15 +157,15 @@ describe('validateOptions', () => {
         validateOptions({
           transport: 'sse',
           authenticator,
-          sse: { replayMaxIdleUsers: bad as never },
-        }),
+          sse: { replayMaxIdleUsers: bad as never }
+        })
       ).toThrow(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.replayMaxIdleUsers must be an integer >= 1, received ${describeReceived(bad)}`,
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.replayMaxIdleUsers must be an integer >= 1, received ${describeReceived(bad)}`
       )
     }
     for (const good of [1, 1_000, 2 ** 53 - 1]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, sse: { replayMaxIdleUsers: good } }),
+        validateOptions({ transport: 'sse', authenticator, sse: { replayMaxIdleUsers: good } })
       ).not.toThrow()
     }
   })
@@ -184,17 +182,17 @@ describe('validateOptions', () => {
       '5000',
       2_147_483_648,
       3_000_000_000,
-      2 ** 53 - 1,
+      2 ** 53 - 1
     ]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, hookTimeoutMs: bad as never }),
+        validateOptions({ transport: 'sse', authenticator, hookTimeoutMs: bad as never })
       ).toThrow(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.hookTimeoutMs must be an integer >= 1 and <= 2147483647, received ${describeReceived(bad)}`,
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.hookTimeoutMs must be an integer >= 1 and <= 2147483647, received ${describeReceived(bad)}`
       )
     }
     for (const good of [1, 5_000, 60_000, 2_147_483_647]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, hookTimeoutMs: good }),
+        validateOptions({ transport: 'sse', authenticator, hookTimeoutMs: good })
       ).not.toThrow()
     }
   })
@@ -203,15 +201,15 @@ describe('validateOptions', () => {
   it("rejects an onConnectFailure that is not 'ignore' or 'close', and accepts both and none", () => {
     for (const bad of ['closed', 'Close', '', true, 1]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, onConnectFailure: bad as never }),
+        validateOptions({ transport: 'sse', authenticator, onConnectFailure: bad as never })
       ).toThrow(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.onConnectFailure must be 'ignore' or 'close', received ${describeReceived(bad)}`,
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.onConnectFailure must be 'ignore' or 'close', received ${describeReceived(bad)}`
       )
     }
     for (const good of [
       { onConnectFailure: 'ignore' as const },
       { onConnectFailure: 'close' as const },
-      {},
+      {}
     ]) {
       expect(() => validateOptions({ transport: 'sse', authenticator, ...good })).not.toThrow()
     }
@@ -221,14 +219,14 @@ describe('validateOptions', () => {
   it('rejects an authenticateTimeoutMs that is not an integer from 1 to 2147483647, and accepts both ends', () => {
     for (const bad of [0, -1, 1.5, Number.NaN, Infinity, '10000', 2_147_483_648, 2 ** 53 - 1]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, authenticateTimeoutMs: bad as never }),
+        validateOptions({ transport: 'sse', authenticator, authenticateTimeoutMs: bad as never })
       ).toThrow(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.authenticateTimeoutMs must be an integer >= 1 and <= 2147483647, received ${describeReceived(bad)}`,
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.authenticateTimeoutMs must be an integer >= 1 and <= 2147483647, received ${describeReceived(bad)}`
       )
     }
     for (const good of [1, 10_000, 2_147_483_647]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, authenticateTimeoutMs: good }),
+        validateOptions({ transport: 'sse', authenticator, authenticateTimeoutMs: good })
       ).not.toThrow()
     }
   })
@@ -236,14 +234,14 @@ describe('validateOptions', () => {
   it('rejects a maxPendingHandshakes that is not an integer >= 1, and accepts 1 and more', () => {
     for (const bad of [0, -1, 1.5, Number.NaN, Infinity, '1000']) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, maxPendingHandshakes: bad as never }),
+        validateOptions({ transport: 'sse', authenticator, maxPendingHandshakes: bad as never })
       ).toThrow(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxPendingHandshakes must be an integer >= 1, received ${describeReceived(bad)}`,
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxPendingHandshakes must be an integer >= 1, received ${describeReceived(bad)}`
       )
     }
     for (const good of [1, 1_000, 2 ** 53 - 1]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, maxPendingHandshakes: good }),
+        validateOptions({ transport: 'sse', authenticator, maxPendingHandshakes: good })
       ).not.toThrow()
     }
   })
@@ -251,14 +249,14 @@ describe('validateOptions', () => {
   it('rejects a maxConnections that is not an integer >= 1, and accepts 1 and more', () => {
     for (const bad of [0, -1, 1.5, Number.NaN, Infinity, '10000']) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, maxConnections: bad as never }),
+        validateOptions({ transport: 'sse', authenticator, maxConnections: bad as never })
       ).toThrow(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxConnections must be an integer >= 1, received ${describeReceived(bad)}`,
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxConnections must be an integer >= 1, received ${describeReceived(bad)}`
       )
     }
     for (const good of [1, 10_000, 2 ** 53 - 1]) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, maxConnections: good }),
+        validateOptions({ transport: 'sse', authenticator, maxConnections: good })
       ).not.toThrow()
     }
   })
@@ -272,10 +270,10 @@ describe('validateOptions', () => {
           validateOptions({
             transport: 'websocket',
             authenticator,
-            websocket: { [name]: bad } as never,
-          }),
+            websocket: { [name]: bad } as never
+          })
         ).toThrow(
-          `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.${name} must be an integer >= 1 and <= 2147483647, received ${describeReceived(bad)}`,
+          `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.${name} must be an integer >= 1 and <= 2147483647, received ${describeReceived(bad)}`
         )
       }
       for (const good of [1, 25_000, 2_147_483_647]) {
@@ -283,11 +281,11 @@ describe('validateOptions', () => {
           validateOptions({
             transport: 'websocket',
             authenticator,
-            websocket: { [name]: good },
-          }),
+            websocket: { [name]: good }
+          })
         ).not.toThrow()
       }
-    },
+    }
   )
 
   it.each(['maxQueuedBytes', 'maxQueuedEvents', 'stallHeartbeats'] as const)(
@@ -295,17 +293,17 @@ describe('validateOptions', () => {
     (name) => {
       for (const bad of [-1, 1.5, Number.NaN, Infinity, '5']) {
         expect(() =>
-          validateOptions({ transport: 'sse', authenticator, sse: { [name]: bad } as never }),
+          validateOptions({ transport: 'sse', authenticator, sse: { [name]: bad } as never })
         ).toThrow(
-          `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.${name} must be an integer >= 0 (0 switches the bound off), received ${describeReceived(bad)}`,
+          `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.${name} must be an integer >= 0 (0 switches the bound off), received ${describeReceived(bad)}`
         )
       }
       for (const good of [0, 1, 4096]) {
         expect(() =>
-          validateOptions({ transport: 'sse', authenticator, sse: { [name]: good } }),
+          validateOptions({ transport: 'sse', authenticator, sse: { [name]: good } })
         ).not.toThrow()
       }
-    },
+    }
   )
 
   // The interval, the timeout and the concurrency are positive whole numbers, and the cache window
@@ -315,7 +313,7 @@ describe('validateOptions', () => {
     ['intervalSeconds', 1, 2_147_483],
     ['cacheTtlMs', 0, undefined],
     ['revalidateTimeoutMs', 1, 2_147_483_647],
-    ['concurrency', 1, undefined],
+    ['concurrency', 1, undefined]
   ] as const)(
     'rejects a reauthenticationPolicy.%s outside its range, and accepts both ends',
     (name, least, most) => {
@@ -327,10 +325,10 @@ describe('validateOptions', () => {
           validateOptions({
             transport: 'sse',
             authenticator,
-            reauthenticationPolicy: { [name]: bad } as never,
-          }),
+            reauthenticationPolicy: { [name]: bad } as never
+          })
         ).toThrow(
-          `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.reauthenticationPolicy.${name} must be an integer ${range}, received ${describeReceived(bad)}`,
+          `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.reauthenticationPolicy.${name} must be an integer ${range}, received ${describeReceived(bad)}`
         )
       }
       for (const good of [least, least + 1, 300, ...(most === undefined ? [] : [most])]) {
@@ -338,11 +336,11 @@ describe('validateOptions', () => {
           validateOptions({
             transport: 'sse',
             authenticator,
-            reauthenticationPolicy: { [name]: good },
-          }),
+            reauthenticationPolicy: { [name]: good }
+          })
         ).not.toThrow()
       }
-    },
+    }
   )
 
   it("rejects an onFailure other than 'disconnect' or 'event'", () => {
@@ -350,18 +348,18 @@ describe('validateOptions', () => {
       validateOptions({
         transport: 'sse',
         authenticator,
-        reauthenticationPolicy: { onFailure: 'ignore' } as never,
-      }),
+        reauthenticationPolicy: { onFailure: 'ignore' } as never
+      })
     ).toThrow(
-      "[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.reauthenticationPolicy.onFailure must be 'disconnect' or 'event', received a string",
+      "[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.reauthenticationPolicy.onFailure must be 'disconnect' or 'event', received a string"
     )
     for (const good of ['disconnect', 'event'] as const) {
       expect(() =>
         validateOptions({
           transport: 'sse',
           authenticator,
-          reauthenticationPolicy: { onFailure: good },
-        }),
+          reauthenticationPolicy: { onFailure: good }
+        })
       ).not.toThrow()
     }
   })
@@ -373,7 +371,7 @@ describe('validateOptions', () => {
     validateOptions({
       transport: 'sse',
       authenticator,
-      reauthenticationPolicy: { intervalSeconds: 60, cacheTtlMs: 120_000 },
+      reauthenticationPolicy: { intervalSeconds: 60, cacheTtlMs: 120_000 }
     })
     expect(warnSpy).not.toHaveBeenCalled()
     warnSpy.mockRestore()

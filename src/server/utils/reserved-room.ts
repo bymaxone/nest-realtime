@@ -15,7 +15,7 @@ import { realtimeError } from './realtime-error'
 const RESERVED_ROOM_PREFIXES: readonly string[] = [
   `${ROOM_PREFIXES.USER}:`,
   `${ROOM_PREFIXES.TENANT}:`,
-  'connection:',
+  'connection:'
 ]
 
 /**
@@ -53,7 +53,7 @@ export function requireRoomName(operation: string, roomId: unknown): asserts roo
   throw realtimeError(
     REALTIME_ERROR_CODES.AUTH_FAILED,
     `${operation}: \`roomId\` must be a non-empty string, got ${describeShape(roomId)}`,
-    { who: 'RealtimeService' },
+    { who: 'RealtimeService' }
   )
 }
 
@@ -69,7 +69,7 @@ export function requireUserId(operation: string, userId: unknown): asserts userI
   throw realtimeError(
     REALTIME_ERROR_CODES.AUTH_FAILED,
     `${operation}: \`userId\` must be a non-empty string, got ${describeShape(userId)}`,
-    { who: 'RealtimeService' },
+    { who: 'RealtimeService' }
   )
 }
 
@@ -90,6 +90,6 @@ export function refuseReservedRoom(operation: string, roomId: unknown): void {
   throw realtimeError(
     REALTIME_ERROR_CODES.AUTH_FAILED,
     `${operation}: \`roomId\` starts with the reserved prefix "${prefix}", which the library composes itself`,
-    { who: 'RealtimeService' },
+    { who: 'RealtimeService' }
   )
 }

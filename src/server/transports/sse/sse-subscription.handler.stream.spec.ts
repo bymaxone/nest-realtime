@@ -20,7 +20,7 @@ import {
   mkOptions,
   mkReq,
   mkRes,
-  build,
+  build
 } from '../../../../test/fixtures/sse/subscription-harness'
 import { SseSubscriptionHandler } from './sse-subscription.handler'
 
@@ -46,7 +46,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     // If a future change leaks ip, userAgent, connectedAt, or other internal fields, this fails.
     expect(events[0]?.data).toEqual({
       connectionId: expect.any(String),
-      traits: { userId: 'u1', tenantId: 't1', roles: undefined },
+      traits: { userId: 'u1', tenantId: 't1', roles: undefined }
     })
   })
 
@@ -72,7 +72,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
       expect.any(String),
       expect.anything(),
       45_000,
-      expect.any(Function),
+      expect.any(Function)
     )
   })
 
@@ -87,7 +87,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
         .fn()
         .mockImplementation(async (params: { subject: Subject<MessageEvent> }) => {
           capturedSubject = params.subject
-        }),
+        })
     })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     const stream = await handler.handle(mkReq(), mkRes())
@@ -114,7 +114,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
       expect.any(String),
       expect.anything(),
       30_000,
-      expect.any(Function),
+      expect.any(Function)
     )
   })
 
@@ -150,8 +150,8 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'Lifecycle hook failed',
-        err: expect.objectContaining({ message: 'audit log down' }),
-      }),
+        err: expect.objectContaining({ message: 'audit log down' })
+      })
     )
     sub.unsubscribe()
     warn.mockRestore()
@@ -161,7 +161,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
   it('passes the connection roles to onConnect', async () => {
     const onConnect = jest.fn().mockResolvedValue(undefined)
     const transport = mkTransport({
-      getConnection: jest.fn().mockReturnValue(mkRecord('conn-1', 'u1', undefined, ['admin'])),
+      getConnection: jest.fn().mockReturnValue(mkRecord('conn-1', 'u1', undefined, ['admin']))
     })
     const handler = build(transport, mkHeartbeat(), mkOptions(), { onConnect })
     const stream = await handler.handle(mkReq(), mkRes())
@@ -190,7 +190,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     const transport = mkTransport({
       getConnection: jest
         .fn()
-        .mockReturnValue(mkRecord('conn-1', 'u1', undefined, undefined, { traceId: 'trace-1' })),
+        .mockReturnValue(mkRecord('conn-1', 'u1', undefined, undefined, { traceId: 'trace-1' }))
     })
     const handler = build(transport, mkHeartbeat(), mkOptions(), { onConnect })
     const stream = await handler.handle(mkReq(), mkRes())
@@ -198,7 +198,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     await Promise.resolve()
     sub.unsubscribe()
     expect(onConnect).toHaveBeenCalledWith(
-      expect.objectContaining({ metadata: { traceId: 'trace-1' } }),
+      expect.objectContaining({ metadata: { traceId: 'trace-1' } })
     )
   })
 
@@ -256,7 +256,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     const handler = build(
       transport,
       mkHeartbeat(),
-      mkOptions({ sse: { maxConnectionsPerUser: 1 } }),
+      mkOptions({ sse: { maxConnectionsPerUser: 1 } })
     )
     const stream = await handler.handle(mkReq(), mkRes())
     stream.subscribe().unsubscribe()
@@ -275,7 +275,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
         .mockImplementation(async (params: { subject: Subject<MessageEvent> }) => {
           capturedSubject = params.subject
         }),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const onError = jest.fn()
     const handler = build(transport, mkHeartbeat(), mkOptions(), { onError })
@@ -284,7 +284,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     stream$.subscribe({
       complete: () => {
         completed = true
-      },
+      }
     })
     // Yield so registerConnection's async body runs and capturedSubject is assigned.
     await Promise.resolve()
@@ -310,7 +310,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     const transport = mkTransport({
       registerConnection: jest.fn().mockRejectedValue(regError),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const onError = jest.fn()
     const handler = build(transport, mkHeartbeat(), mkOptions(), { onError })
@@ -325,14 +325,14 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     expect(errors[0]).toBeInstanceOf(InternalServerErrorException)
     expect((errors[0] as Error).message).toBe('Internal Server Error')
     expect(JSON.stringify((errors[0] as InternalServerErrorException).getResponse())).not.toContain(
-      '10.20.30.40',
+      '10.20.30.40'
     )
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ error: regError }))
     expect(errorSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'SSE registration failed — responding 500',
-        err: expect.objectContaining({ message: 'connect ECONNREFUSED 10.20.30.40:6379' }),
-      }),
+        err: expect.objectContaining({ message: 'connect ECONNREFUSED 10.20.30.40:6379' })
+      })
     )
     errorSpy.mockRestore()
   })
@@ -346,7 +346,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
         registerConnection: jest
           .fn()
           .mockRejectedValue(new HttpException('cache 10.20.30.40:6379 down', 503)),
-        emitConnectionEvent: false,
+        emitConnectionEvent: false
       })
       const handler = build(transport, mkHeartbeat(), mkOptions())
       const stream = await handler.handle(mkReq(), mkRes())
@@ -357,7 +357,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
 
       expect(errors[0]).toBeInstanceOf(InternalServerErrorException)
       expect(
-        JSON.stringify((errors[0] as InternalServerErrorException).getResponse()),
+        JSON.stringify((errors[0] as InternalServerErrorException).getResponse())
       ).not.toContain('10.20.30.40')
     } finally {
       errorSpy.mockRestore()
@@ -373,7 +373,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     const registerConnection = jest.fn().mockReturnValue(
       new Promise<void>((resolve) => {
         resolveRegistration = resolve
-      }),
+      })
     )
     const onConnect = jest.fn()
     const heartbeat = mkHeartbeat()
@@ -411,8 +411,8 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
       sub.unsubscribe()
       expect(warnSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          err: expect.objectContaining({ message: expect.stringContaining('hook-crash') }),
-        }),
+          err: expect.objectContaining({ message: expect.stringContaining('hook-crash') })
+        })
       )
     } finally {
       warnSpy.mockRestore()
@@ -425,7 +425,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     const onConnect = jest.fn()
     const record = mkRecord('conn-1', 'u1')
     const transport = mkTransport({
-      getConnection: jest.fn().mockReturnValue(record),
+      getConnection: jest.fn().mockReturnValue(record)
     })
     const handler = build(transport, mkHeartbeat(), mkOptions(), { onConnect })
     const stream = await handler.handle(mkReq(), mkRes())
@@ -449,7 +449,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
         .mockImplementation(async (params: { subject: Subject<MessageEvent> }) => {
           capturedSubject = params.subject
         }),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const onError = jest.fn()
     const handler = build(transport, mkHeartbeat(), mkOptions(), { onError })
@@ -475,7 +475,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
         .mockImplementation(async (params: { subject: Subject<MessageEvent> }) => {
           capturedSubject = params.subject
         }),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const onError = jest.fn()
     const handler = build(transport, mkHeartbeat(), mkOptions(), { onError })
@@ -493,7 +493,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
   it('passes transport sse to onError when registerConnection rejects', async () => {
     const transport = mkTransport({
       registerConnection: jest.fn().mockRejectedValue(new Error('reg-fail')),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const onError = jest.fn()
     const handler = build(transport, mkHeartbeat(), mkOptions(), { onError })
@@ -518,7 +518,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
       string,
       unknown,
       number,
-      () => void,
+      () => void
     ]
     onTick()
 
@@ -533,7 +533,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
       setHeader: jest.fn(),
       write: jest.fn(),
       socket: { bytesWritten: 7, writableLength: 2 },
-      writableLength: 3,
+      writableLength: 3
     }
     const sub = (await handler.handle(mkReq(), res as never)).subscribe()
     await Promise.resolve()
@@ -559,7 +559,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     } = {
       setHeader: jest.fn(),
       write: jest.fn(),
-      socket: { bytesWritten: 7 },
+      socket: { bytesWritten: 7 }
     }
     const sub = (await handler.handle(mkReq(), res as never)).subscribe()
     await Promise.resolve()
@@ -581,7 +581,7 @@ describe('SseSubscriptionHandler — stream lifecycle and hooks', () => {
     sub.unsubscribe()
 
     expect(transport.registerConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ outbound: undefined }),
+      expect.objectContaining({ outbound: undefined })
     )
   })
 })

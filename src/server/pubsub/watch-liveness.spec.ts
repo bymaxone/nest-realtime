@@ -16,7 +16,7 @@ function client(answer: () => Promise<'PONG'>, options: { commandTimeout?: numbe
     redis,
     ping,
     ready: (): boolean => redis.emit('ready'),
-    close: (): boolean => redis.emit('close'),
+    close: (): boolean => redis.emit('close')
   }
 }
 
@@ -62,7 +62,7 @@ describe('watchLiveness', () => {
   // next interval asks again.
   it.each([
     ['a reply', () => Promise.resolve('PONG' as const)],
-    ['an error reply', () => Promise.reject(errorNamed('ReplyError'))],
+    ['an error reply', () => Promise.reject(errorNamed('ReplyError'))]
   ])('takes %s as an answer', async (_label, answer) => {
     const { ping, silent } = watching(answer)
 
@@ -214,7 +214,7 @@ describe('watchLiveness: timers and a stalled event loop', () => {
       `const { parentPort } = require('node:worker_threads')
        const server = require('node:net').createServer((s) => s.on('data', () => s.write('PONG')))
        server.listen(0, '127.0.0.1', () => parentPort.postMessage(server.address().port))`,
-      { eval: true },
+      { eval: true }
     )
     cleanups.push(() => server.terminate())
     const port = await new Promise<number>((resolve) => server.once('message', resolve))
@@ -227,7 +227,7 @@ describe('watchLiveness: timers and a stalled event loop', () => {
         new Promise((resolve) => {
           socket.once('data', resolve)
           socket.write('PING')
-        }),
+        })
     )
     cleanups.push(stop)
 

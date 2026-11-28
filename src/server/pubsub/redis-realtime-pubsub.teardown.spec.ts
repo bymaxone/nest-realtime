@@ -43,14 +43,14 @@ const retire: Array<() => Promise<void>> = []
 function client(
   port: number,
   retryStrategy: () => number | null,
-  extra: Record<string, unknown> = {},
+  extra: Record<string, unknown> = {}
 ): { redis: Redis; subs: Redis[] } {
   const redis = new Redis({
     host: '127.0.0.1',
     port,
     retryStrategy,
     maxRetriesPerRequest: null,
-    ...extra,
+    ...extra
   })
   redis.on('error', () => undefined)
   const subs: Redis[] = []
@@ -121,12 +121,12 @@ describe('RedisRealtimePubSub retiring a subscriber that has no open socket', ()
     const fake = await server((command, socket) =>
       command[0] === 'SUBSCRIBE'
         ? '-NOPERM refused by the scripted server\r\n'
-        : healthyRedis(command, socket),
+        : healthyRedis(command, socket)
     )
     const { redis, subs } = client(fake.port, () => 40)
 
     const delays = await timersStartedBy(() =>
-      new RedisRealtimePubSub({ client: redis }).subscribe(jest.fn()),
+      new RedisRealtimePubSub({ client: redis }).subscribe(jest.fn())
     )
 
     expect(delays).toEqual([2_000, 1])
@@ -166,7 +166,7 @@ describe('RedisRealtimePubSub subscriber that ioredis disconnects on its own', (
     fake.drop()
     await resubscribed
     fake.broadcast(
-      pushed('bymax:realtime', JSON.stringify({ op: 'broadcast', args: {}, origin: 'x' })),
+      pushed('bymax:realtime', JSON.stringify({ op: 'broadcast', args: {}, origin: 'x' }))
     )
 
     expect(await delivered).toMatchObject({ op: 'broadcast' })

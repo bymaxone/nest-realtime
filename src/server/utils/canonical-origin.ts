@@ -19,7 +19,7 @@ const NEVER_AN_ORIGIN: Readonly<Record<string, true>> = {
   __proto__: null as never,
   ws: true,
   wss: true,
-  ftp: true,
+  ftp: true
 }
 
 /** The longest an origin may be; a browser sends far less, and the bound keeps the match cheap. */
@@ -29,7 +29,7 @@ const MAX_LENGTH = 255
 const DEFAULT_PORT: Readonly<Record<string, string>> = {
   __proto__: null as never,
   http: '80',
-  https: '443',
+  https: '443'
 }
 
 /** The host as a browser serializes it: an IPv4 address in four plain decimal parts, an IPv6 address compressed. */

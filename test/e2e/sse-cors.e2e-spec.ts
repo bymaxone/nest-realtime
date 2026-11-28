@@ -24,9 +24,9 @@ async function boot(websocket: object | undefined): Promise<INestApplication> {
       BymaxRealtimeModule.forRoot({
         transport: 'sse',
         authenticator: { authenticate: async () => null },
-        ...(websocket === undefined ? {} : { websocket }),
-      }),
-    ],
+        ...(websocket === undefined ? {} : { websocket })
+      })
+    ]
   }).compile()
   const app = moduleRef.createNestApplication()
   await app.init()
@@ -45,7 +45,7 @@ describe('Origins on the SSE endpoint (e2e)', () => {
   // one that is not. Expected: neither answer carries an allow-origin header from the module.
   it.each([
     ['an origin on the websocket allowlist', GOOD],
-    ['an origin that is not on it', EVIL],
+    ['an origin that is not on it', EVIL]
   ])('adds no allow-origin header for %s', async (_name, origin) => {
     app = await boot({ cors: { origin: GOOD, credentials: true } })
 

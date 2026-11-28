@@ -32,10 +32,10 @@ describe('WebSocket: joinRoom with a name the library composes', () => {
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator: {
-            authenticate: async () => ({ userId: 'attacker', tenantId: 't-attacker' }),
-          },
-        }),
-      ],
+            authenticate: async () => ({ userId: 'attacker', tenantId: 't-attacker' })
+          }
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -58,7 +58,7 @@ describe('WebSocket: joinRoom with a name the library composes', () => {
       const received: string[] = []
       socket.onAny((event: string) => received.push(event))
       socket.on('connection:established', (hello: { connectionId: string }) =>
-        resolve({ id: hello.connectionId, received }),
+        resolve({ id: hello.connectionId, received })
       )
       socket.on('connect_error', reject)
     })
@@ -69,13 +69,13 @@ describe('WebSocket: joinRoom with a name the library composes', () => {
   // the refusal the join succeeds and the connection receives the other user's or tenant's event.
   it.each([
     ['user:victim', (s: RealtimeService) => s.emitToUser('victim', 'secret', {})],
-    ['tenant:other', (s: RealtimeService) => s.emitToTenant('other', 'secret', {})],
+    ['tenant:other', (s: RealtimeService) => s.emitToTenant('other', 'secret', {})]
   ])('refuses %s, so the event for that identity never arrives', async (room, emit) => {
     const attacker = await connect()
 
     const outcome = await service.joinRoom(attacker.id, room).then(
       () => 'joined',
-      () => 'refused',
+      () => 'refused'
     )
     await emit(service)
     await sleep(300)
@@ -91,7 +91,7 @@ describe('WebSocket: joinRoom with a name the library composes', () => {
     const second = await connect()
 
     await expect(service.joinRoom(second.id, `connection:${first.id}`)).rejects.toMatchObject({
-      code: 'REALTIME_AUTH_FAILED',
+      code: 'REALTIME_AUTH_FAILED'
     })
   })
 

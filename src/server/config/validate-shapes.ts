@@ -18,7 +18,7 @@ import { ALLOWED_ORIGINS_KINDS, METHODS_KINDS, ORIGIN_KINDS } from './drop-unset
 const REQUIRED_FUNCTIONS = {
   pubsub: ['publish', 'subscribe'],
   offlineQueue: ['append', 'retrieveSince', 'acknowledge'],
-  presence: ['setOnline', 'setOffline', 'isOnline', 'listOnlineByTenant', 'countOnline'],
+  presence: ['setOnline', 'setOffline', 'isOnline', 'listOnlineByTenant', 'countOnline']
 } as const
 
 /** The lifecycle hooks; each is optional and, when set, a function. */
@@ -27,7 +27,7 @@ const HOOK_NAMES = [
   'onDisconnect',
   'onError',
   'onReauthenticationFailed',
-  'onDeliveryFailure',
+  'onDeliveryFailure'
 ] as const
 
 /** The option groups, each an object holding the options of one concern. */
@@ -47,14 +47,14 @@ function refuse(
   path: string,
   expected: string,
   received: unknown,
-  cause?: { readonly error: unknown },
+  cause?: { readonly error: unknown }
 ): never {
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `options.${path} must be ${expected}, received ${cause === undefined ? shown(path, received) : UNREADABLE}`,
     cause === undefined
       ? { who: 'BymaxRealtimeModule' }
-      : { who: 'BymaxRealtimeModule', cause: cause.error },
+      : { who: 'BymaxRealtimeModule', cause: cause.error }
   )
 }
 
@@ -162,7 +162,7 @@ function refuseUnserved(name: string): never {
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `options.websocket.${name} has no effect with transport 'sse': it governs the WebSocket handshake only, and the SSE endpoint's origin policy is app.enableCors`,
-    { who: 'BymaxRealtimeModule' },
+    { who: 'BymaxRealtimeModule' }
   )
 }
 
@@ -182,7 +182,7 @@ function assertAllowedOrigins(websocket: BymaxRealtimeModuleOptions['websocket']
       throw realtimeError(
         REALTIME_ERROR_CODES.INVALID_OPTIONS,
         `options.websocket.allowedOrigins[${index}] must be an origin as a browser sends it: a lowercase scheme, "://", a host (lowercase for http and https) and a port only when it is not the default of http or https; not ws, wss or ftp, and with no path, trailing slash, userinfo, wildcard or "null"`,
-        { who: 'BymaxRealtimeModule' },
+        { who: 'BymaxRealtimeModule' }
       )
     }
   }
@@ -191,7 +191,7 @@ function assertAllowedOrigins(websocket: BymaxRealtimeModuleOptions['websocket']
     throw realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       'options.websocket.allowedOrigins cannot be set together with options.websocket.cors.origin: set one list, or set cors.origin to false',
-      { who: 'BymaxRealtimeModule' },
+      { who: 'BymaxRealtimeModule' }
     )
   }
 }
@@ -249,7 +249,7 @@ function refuseCustomRegExp(value: unknown): void {
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `options.websocket.cors.origin must be ${ORIGIN_KINDS}, received a RegExp, or an object that looks like one, that cannot be copied faithfully: a subclass, one with a property of its own, one from another realm, one with the y flag, one whose source is longer than 1000 characters, a proxy over one or an object that only has its prototype: use a function origin for custom matching`,
-    { who: 'BymaxRealtimeModule' },
+    { who: 'BymaxRealtimeModule' }
   )
 }
 
@@ -304,7 +304,7 @@ export function assertExtraProviders(value: unknown): void {
     throw realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `extraProviders must be an array of providers, received ${describeReceived(value)}`,
-      { who: 'BymaxRealtimeModule' },
+      { who: 'BymaxRealtimeModule' }
     )
   }
   const length: number = value.length
@@ -323,7 +323,7 @@ export function assertExtraProviders(value: unknown): void {
       `extraProviders[${index}] must be a provider (a class or an object with provide), received ${received}`,
       read.threw
         ? { who: 'BymaxRealtimeModule', cause: read.error }
-        : { who: 'BymaxRealtimeModule' },
+        : { who: 'BymaxRealtimeModule' }
     )
   }
 }

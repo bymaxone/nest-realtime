@@ -5,7 +5,7 @@
 import { Injectable } from '@nestjs/common'
 import type {
   IRealtimePubSub,
-  RealtimePubSubMessage,
+  RealtimePubSubMessage
 } from '../interfaces/realtime-pubsub.interface'
 
 /**

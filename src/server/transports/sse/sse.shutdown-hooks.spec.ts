@@ -27,7 +27,7 @@ function openStream(port: number): Promise<ClientRequest> {
         port,
         path: '/realtime/sse',
         headers: { accept: 'text/event-stream' },
-        agent: false,
+        agent: false
       },
       (res) => {
         let text = ''
@@ -36,7 +36,7 @@ function openStream(port: number): Promise<ClientRequest> {
           text += chunk
           if (text.includes('connection:established')) resolve(req)
         })
-      },
+      }
     )
     req.on('error', reject)
   })
@@ -62,7 +62,7 @@ async function listenWithHangingHooks(): Promise<HangingHookApp> {
       started += 1
       if (started === STREAMS) everyHookStarted()
       return new Promise<void>(() => undefined)
-    },
+    }
   }
   const module = await Test.createTestingModule({
     imports: [
@@ -71,9 +71,9 @@ async function listenWithHangingHooks(): Promise<HangingHookApp> {
         authenticator: { authenticate: async () => ({ userId: 'u1' }) },
         hooks,
         hookTimeoutMs: HOOK_TIMEOUT_MS,
-        sse: { maxConnectionsPerUser: 0 },
-      }),
-    ],
+        sse: { maxConnectionsPerUser: 0 }
+      })
+    ]
   }).compile()
   const app = module.createNestApplication()
   await app.listen(0)
@@ -88,7 +88,7 @@ async function listenWithHangingHooks(): Promise<HangingHookApp> {
  */
 async function closeOnATestClock(
   app: INestApplication,
-  everyHookHasStarted: Promise<void>,
+  everyHookHasStarted: Promise<void>
 ): Promise<void> {
   jest.useFakeTimers({
     doNotFake: [
@@ -97,8 +97,8 @@ async function closeOnATestClock(
       'nextTick',
       'queueMicrotask',
       'Date',
-      'performance',
-    ],
+      'performance'
+    ]
   })
   try {
     const closing = app.close()

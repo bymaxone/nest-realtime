@@ -7,7 +7,7 @@ import type { DynamicModule } from '@nestjs/common'
 import { composeForRoot, composeForRootAsync } from '@bymax-one/nest-realtime/internal'
 import type {
   WebSocketRealtimeModuleAsyncOptions,
-  WebSocketRealtimeModuleOptions,
+  WebSocketRealtimeModuleOptions
 } from '@bymax-one/nest-realtime/internal'
 import { webSocketWiring } from './websocket-wiring'
 
@@ -43,7 +43,7 @@ export class BymaxRealtimeWebSocketModule {
       BymaxRealtimeWebSocketModule,
       webSocketWiring,
       BymaxRealtimeWebSocketModule.logger,
-      options,
+      options
     )
   }
 
@@ -79,7 +79,7 @@ export class BymaxRealtimeWebSocketModule {
       BymaxRealtimeWebSocketModule,
       webSocketWiring,
       BymaxRealtimeWebSocketModule.logger,
-      asyncOptions,
+      asyncOptions
     )
   }
 }

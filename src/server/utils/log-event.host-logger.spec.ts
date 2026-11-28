@@ -13,7 +13,7 @@ import {
   mkAuth,
   mkConnections,
   mkOptions,
-  mkRealtime,
+  mkRealtime
 } from '../../../test/fixtures/reauthentication/harness'
 import { logEvent } from './log-event'
 
@@ -27,7 +27,7 @@ const throwing = (): LoggerService => ({
   },
   error: () => {
     throw new Error('host logger error threw')
-  },
+  }
 })
 
 afterEach(() => {
@@ -55,7 +55,7 @@ describe('logEvent with a host logger that throws', () => {
 
     expect(warn).toHaveBeenCalledWith(
       { event: 'REALTIME_HOOK_FAILED', message: 'a hook failed', n: 1 },
-      'Component',
+      'Component'
     )
   })
 })
@@ -76,7 +76,7 @@ describe('a library path that logs from a promise handler, with a host logger th
         mkConnections([]),
         mkRealtime(),
         mkAuth(jest.fn()),
-        mkOptions({ intervalSeconds: 1 }),
+        mkOptions({ intervalSeconds: 1 })
       )
       const cycle = jest.spyOn(svc, 'runCycle').mockRejectedValue(new Error('cycle boom'))
 

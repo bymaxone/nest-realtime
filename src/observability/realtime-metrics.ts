@@ -15,7 +15,7 @@ import {
   EVICTION_REASONS,
   REFUSAL_REASONS,
   RealtimeMetricsTally,
-  TALLY_TRANSPORTS,
+  TALLY_TRANSPORTS
 } from '@bymax-one/nest-realtime/internal'
 
 /** A counter with one closed label, read from the tally on every scrape after a reset. */
@@ -27,7 +27,7 @@ function countedBy<K extends string>(
     readonly label: string
     readonly keys: readonly K[]
     readonly read: () => Readonly<Record<K, number>>
-  },
+  }
 ): void {
   const { label, keys, read } = spec
   new Counter({
@@ -39,14 +39,14 @@ function countedBy<K extends string>(
       this.reset()
       const counts = read()
       for (const key of keys) this.inc({ [label]: key }, counts[key])
-    },
+    }
   })
 }
 
 /** A counter with no label, read from the tally on every scrape after a reset. */
 function total(
   registry: MetricsRegistry,
-  spec: { readonly name: string; readonly help: string; readonly read: () => number },
+  spec: { readonly name: string; readonly help: string; readonly read: () => number }
 ): void {
   const { read } = spec
   new Counter({
@@ -56,7 +56,7 @@ function total(
     collect(): void {
       this.reset()
       this.inc(read())
-    },
+    }
   })
 }
 
@@ -75,7 +75,7 @@ function total(
 export class RealtimeMetrics implements IMetricsContributor {
   constructor(
     @Inject(RealtimeMetricsTally) private readonly tally: RealtimeMetricsTally,
-    @Inject(ConnectionRegistry) private readonly connections: ConnectionRegistry,
+    @Inject(ConnectionRegistry) private readonly connections: ConnectionRegistry
   ) {}
 
   /**
@@ -95,38 +95,38 @@ export class RealtimeMetrics implements IMetricsContributor {
         for (const transport of TALLY_TRANSPORTS) {
           this.set({ transport }, connections.allByTransport(transport).length)
         }
-      },
+      }
     })
     countedBy(registry, {
       name: 'bymax_realtime_connections_refused_total',
       help: 'Handshakes refused since start, by reason: limit, unauthorized, unavailable or error.',
       label: 'reason',
       keys: REFUSAL_REASONS,
-      read: () => tally.snapshot().refused,
+      read: () => tally.snapshot().refused
     })
     countedBy(registry, {
       name: 'bymax_realtime_evictions_total',
       help: 'Connections closed since start, by reason: per_user_cap, slow_consumer or revoked.',
       label: 'reason',
       keys: EVICTION_REASONS,
-      read: () => tally.snapshot().evicted,
+      read: () => tally.snapshot().evicted
     })
     countedBy(registry, {
       name: 'bymax_realtime_events_emitted_total',
       help: 'Emit calls handled on this instance since start, by transport, whether or not a connection received the event.',
       label: 'transport',
       keys: TALLY_TRANSPORTS,
-      read: () => tally.snapshot().emitted,
+      read: () => tally.snapshot().emitted
     })
     total(registry, {
       name: 'bymax_realtime_slow_consumer_drops_total',
       help: 'Connections cut since start for not reading what they were sent.',
-      read: () => tally.snapshot().slowConsumerDrops,
+      read: () => tally.snapshot().slowConsumerDrops
     })
     total(registry, {
       name: 'bymax_realtime_adapter_publish_failures_total',
       help: 'Publishes of the Socket.IO Redis adapter rejected since start.',
-      read: () => tally.snapshot().adapterPublishFailures,
+      read: () => tally.snapshot().adapterPublishFailures
     })
   }
 }

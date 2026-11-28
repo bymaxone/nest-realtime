@@ -44,7 +44,7 @@ const PLANTED: Readonly<Record<string, unknown>> = {
   heartbeatMs: 1,
   namespace: '/evil',
   redisAdapter: {},
-  intervalSeconds: 1,
+  intervalSeconds: 1
 }
 
 /**
@@ -67,7 +67,7 @@ function withPlanted<T>(key: string, value: unknown, call: () => T): T {
 async function withPlantedAsync<T>(
   key: string,
   value: unknown,
-  call: () => Promise<T>,
+  call: () => Promise<T>
 ): Promise<T> {
   const root = Object.prototype as unknown as Record<string, unknown>
   const before = Object.getOwnPropertyDescriptor(Object.prototype, key)
@@ -85,11 +85,11 @@ const SHAPES: ReadonlyArray<readonly [string, () => object]> = [
   ['an SSE host', () => ({ transport: 'sse', authenticator })],
   [
     'a WebSocket host with an empty group',
-    () => ({ transport: 'websocket', authenticator, websocket: {} }),
+    () => ({ transport: 'websocket', authenticator, websocket: {} })
   ],
   [
     'a WebSocket host with an empty cors block',
-    () => ({ transport: 'websocket', authenticator, websocket: { cors: {} } }),
+    () => ({ transport: 'websocket', authenticator, websocket: { cors: {} } })
   ],
   [
     'a WebSocket host with an allowlist',
@@ -97,9 +97,9 @@ const SHAPES: ReadonlyArray<readonly [string, () => object]> = [
       transport: 'websocket',
       authenticator,
       websocket: { cors: { origin: ['https://good.example'] } },
-      reauthenticationPolicy: {},
-    }),
-  ],
+      reauthenticationPolicy: {}
+    })
+  ]
 ]
 
 const shown = (value: unknown): string =>
@@ -127,11 +127,11 @@ describe('what a host defines on its own prototype', () => {
     const read = dropUnset({
       transport: 'websocket',
       authenticator,
-      websocket: new Group(),
+      websocket: new Group()
     } as never)
 
     expect((read as { websocket: { cors: unknown } }).websocket.cors).toStrictEqual(
-      Object.assign(Object.create(null), { origin: ['https://good.example'] }),
+      Object.assign(Object.create(null), { origin: ['https://good.example'] })
     )
   })
 
@@ -139,12 +139,12 @@ describe('what a host defines on its own prototype', () => {
   it('is still read from a prototype that has a prototype', () => {
     const parent = Object.create(
       {},
-      { cors: { value: { origin: ['https://good.example'] }, enumerable: false } },
+      { cors: { value: { origin: ['https://good.example'] }, enumerable: false } }
     )
     const read = dropUnset({
       transport: 'websocket',
       authenticator,
-      websocket: Object.create(parent) as object,
+      websocket: Object.create(parent) as object
     } as never)
 
     expect(Object.keys((read as { websocket: object }).websocket)).toStrictEqual(['cors'])
@@ -157,16 +157,16 @@ describe('what a host defines on its own prototype', () => {
     ['one with a key', {}],
     [
       'one that holds hasOwnProperty and isPrototypeOf as functions',
-      { hasOwnProperty: () => true, isPrototypeOf: () => true },
-    ],
+      { hasOwnProperty: () => true, isPrototypeOf: () => true }
+    ]
   ])('does not read a key of a prototype with no prototype, %s', (_name, extra) => {
     const parent = Object.assign(Object.create(null), extra, {
-      cors: { origin: ['https://good.example'] },
+      cors: { origin: ['https://good.example'] }
     })
     const read = dropUnset({
       transport: 'websocket',
       authenticator,
-      websocket: Object.create(parent) as object,
+      websocket: Object.create(parent) as object
     } as never)
 
     expect(Object.keys((read as { websocket: object }).websocket)).toStrictEqual([])
@@ -176,7 +176,7 @@ describe('what a host defines on its own prototype', () => {
   // same, not read.
   it('does not read a key planted on the root prototype of another realm', () => {
     const group = vm.runInNewContext(
-      'Object.prototype.cors = { origin: true, credentials: true }; ({})',
+      'Object.prototype.cors = { origin: true, credentials: true }; ({})'
     ) as object
     const read = dropUnset({ transport: 'websocket', authenticator, websocket: group } as never)
 
@@ -192,7 +192,7 @@ describe('the root prototype of another realm after the payload overwrote what i
         dropUnset({ transport: 'websocket', authenticator, websocket: group } as never) as {
           websocket: object
         }
-      ).websocket,
+      ).websocket
     )
   const PLANT = 'Object.prototype.cors = { origin: true, credentials: true }; ({})'
 
@@ -205,18 +205,18 @@ describe('the root prototype of another realm after the payload overwrote what i
     ['constructor = undefined', 'Object.prototype.constructor = undefined;'],
     [
       'constructor and hasOwnProperty = 1',
-      'Object.prototype.constructor = 1; Object.prototype.hasOwnProperty = 1;',
+      'Object.prototype.constructor = 1; Object.prototype.hasOwnProperty = 1;'
     ],
     [
       'constructor and isPrototypeOf = 1',
-      'Object.prototype.constructor = 1; Object.prototype.isPrototypeOf = 1;',
+      'Object.prototype.constructor = 1; Object.prototype.isPrototypeOf = 1;'
     ],
     ['hasOwnProperty = 1', 'Object.prototype.hasOwnProperty = 1;'],
     ['isPrototypeOf = 1', 'Object.prototype.isPrototypeOf = 1;'],
     [
       'constructor, hasOwnProperty, isPrototypeOf, valueOf and toString all overwritten',
-      'for (const k of ["constructor", "hasOwnProperty", "isPrototypeOf", "valueOf", "toString"]) Object.prototype[k] = 1;',
-    ],
+      'for (const k of ["constructor", "hasOwnProperty", "isPrototypeOf", "valueOf", "toString"]) Object.prototype[k] = 1;'
+    ]
   ])('does not read a planted cors, %s', (_name, overwrite) => {
     expect(read(groupFrom(`${overwrite} ${PLANT}`))).toStrictEqual([])
   })
@@ -231,7 +231,7 @@ describe('the copies the module makes', () => {
       authenticator,
       sse: {},
       reauthenticationPolicy: {},
-      websocket: { cors: { origin: ['https://good.example'] } },
+      websocket: { cors: { origin: ['https://good.example'] } }
     } as never) as unknown as Record<string, Record<string, unknown>>
 
     expect(Object.getPrototypeOf(read)).toBeNull()
@@ -256,7 +256,7 @@ describe('the copies the module makes', () => {
     const resolved = applyDefaults({ transport: 'sse', authenticator })
 
     expect(
-      withPlanted('pubsub', {}, () => (resolved as Record<string, unknown>).pubsub),
+      withPlanted('pubsub', {}, () => (resolved as Record<string, unknown>).pubsub)
     ).toBeUndefined()
   })
 })
@@ -287,11 +287,11 @@ describe('the authenticator', () => {
           imports: [
             BymaxRealtimeModule.forRootAsync({
               transport: 'sse',
-              useFactory: () => ({ transport: 'sse' }) as never,
-            }),
-          ],
-        }).compile(),
-    ],
+              useFactory: () => ({ transport: 'sse' }) as never
+            })
+          ]
+        }).compile()
+    ]
   ])('is refused by %s when only a planted one exists', async (_name, make) => {
     const outcome = await withPlantedAsync('authenticator', authenticator, async () => {
       try {
@@ -331,15 +331,15 @@ describe('the registration of forRootAsync', () => {
     ['extraProviders', [{ provide: 'PLANTED', useValue: 1 }]],
     [
       'imports',
-      [{ module: class PlantedModule {}, providers: [{ provide: 'PLANTED', useValue: 1 }] }],
+      [{ module: class PlantedModule {}, providers: [{ provide: 'PLANTED', useValue: 1 }] }]
     ],
-    ['inject', ['PLANTED']],
+    ['inject', ['PLANTED']]
   ])('does not take a planted %s', (key, value) => {
     const module = withPlanted(key, value, () =>
       BymaxRealtimeModule.forRootAsync({
         transport: 'sse',
-        useFactory: () => ({ transport: 'sse', authenticator }) as never,
-      }),
+        useFactory: () => ({ transport: 'sse', authenticator }) as never
+      })
     )
 
     expect(module.imports ?? []).toHaveLength(0)
@@ -356,8 +356,8 @@ describe('a root prototype whose constructor was overwritten as well', () => {
 
     const read = withPlanted('constructor', 1, () =>
       withPlanted('hasOwnProperty', 1, () =>
-        withPlanted(key, PLANTED[key], () => shown(dropUnset(shapeOf()))),
-      ),
+        withPlanted(key, PLANTED[key], () => shown(dropUnset(shapeOf())))
+      )
     )
 
     expect(read).toBe(baseline)
@@ -376,8 +376,8 @@ describe('a root prototype whose constructor was overwritten as well', () => {
           } catch (error) {
             return (error as { code?: string }).code
           }
-        },
-      ),
+        }
+      )
     )
 
     expect(outcome).toBe('REALTIME_INVALID_OPTIONS')

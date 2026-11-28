@@ -8,20 +8,20 @@ import {
   Logger,
   Optional,
   type OnApplicationShutdown,
-  type OnModuleInit,
+  type OnModuleInit
 } from '@nestjs/common'
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { RESERVED_EVENT_NAMES } from '../../shared/constants/reserved-events.constants'
 import {
   REALTIME_AUTHENTICATOR_TOKEN,
   REALTIME_HOOKS_TOKEN,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '../constants/injection-tokens.constants'
 import type { IConnectionAuthenticator } from '../interfaces/connection-authenticator.interface'
 import type { IConnectionLifecycleHooks } from '../interfaces/connection-lifecycle-hooks.interface'
 import type {
   BymaxRealtimeModuleOptions,
-  ReauthenticationPolicy,
+  ReauthenticationPolicy
 } from '../interfaces/realtime-module-options.interface'
 import { RealtimeTracing } from '../observability/realtime-tracing'
 import { callHostMethod, hostMethod } from '../utils/read-host-key'
@@ -61,7 +61,7 @@ export function resolvePolicy(raw: ReauthenticationPolicy | undefined): Required
     onFailure: raw?.onFailure ?? 'disconnect',
     cacheTtlMs: raw?.cacheTtlMs ?? 60_000,
     revalidateTimeoutMs: raw?.revalidateTimeoutMs ?? 10_000,
-    concurrency: raw?.concurrency ?? 8,
+    concurrency: raw?.concurrency ?? 8
   }
 }
 
@@ -99,7 +99,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
     @Inject(REALTIME_OPTIONS_TOKEN) options: BymaxRealtimeModuleOptions,
     @Optional() @Inject(REALTIME_HOOKS_TOKEN) private readonly hooks?: IConnectionLifecycleHooks,
     // Optional so the service can be unit-constructed in isolation; the module always provides it.
-    @Optional() @Inject(RealtimeTracing) private readonly tracing?: RealtimeTracing,
+    @Optional() @Inject(RealtimeTracing) private readonly tracing?: RealtimeTracing
   ) {
     this.policy = resolvePolicy(options.reauthenticationPolicy)
     this.declared = options.reauthenticationPolicy
@@ -116,7 +116,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
       'warn',
       'REALTIME_REAUTH_CACHE_WEAKENS_POLICY',
       `reauthenticationPolicy.cacheTtlMs (${cacheTtlMs} ms) exceeds intervalSeconds*1000 (${intervalSeconds * 1000} ms): the positive reauth cache outlives the interval, so revalidate is skipped on ticks within the cache window — reauthentication is effectively weakened`,
-      { cacheTtlMs, intervalMs: intervalSeconds * 1000 },
+      { cacheTtlMs, intervalMs: intervalSeconds * 1000 }
     )
   }
 
@@ -141,7 +141,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
           'REALTIME_REAUTH_FAILED',
           `Reauthentication cycle failed`,
           {},
-          err,
+          err
         )
       })
     }, this.policy.intervalSeconds * 1000)
@@ -178,7 +178,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
     if (clockOwner.now !== clockNow) {
       throw realtimeError(
         REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
-        'Date.now was replaced after the library loaded',
+        'Date.now was replaced after the library loaded'
       )
     }
     const now = this.clock()
@@ -189,7 +189,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
     // indexes are read in turn rather than widening its surface for one caller.
     const connections = [
       ...this.connections.allByTransport('sse'),
-      ...this.connections.allByTransport('websocket'),
+      ...this.connections.allByTransport('websocket')
     ]
     const run = async (): Promise<void> => {
       await Promise.all(connections.map((conn) => this.check(conn, now)))
@@ -230,12 +230,12 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
         ...(conn.originalAuth.rooms !== undefined ? { rooms: conn.originalAuth.rooms } : {}),
         ...(conn.originalAuth.metadata !== undefined
           ? { metadata: conn.originalAuth.metadata }
-          : {}),
+          : {})
       }
       // Only an explicit `true` keeps the connection: a result that is not a boolean (a
       // `revalidate` that forgot to return, a user object) is a refusal, as `false` is.
       const rawResult = await this.bounded('revalidate', (signal) =>
-        revalidate(conn.connectionId, originalAuth, { signal }),
+        revalidate(conn.connectionId, originalAuth, { signal })
       )
       if (rawResult === true) {
         conn.revalidatedAt = now
@@ -249,7 +249,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
         'REALTIME_REAUTH_FAILED',
         `Reauthentication errored`,
         { connectionId: conn.connectionId },
-        err,
+        err
       )
       await shielded(this.revoke(conn))
     }
@@ -264,7 +264,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
   private bounded<T>(
     what: string,
     work: (signal: AbortSignal) => Promise<T> | undefined,
-    outcomeUnread = false,
+    outcomeUnread = false
   ): Promise<T | undefined> {
     // Both callers await this promise: it carries its own constructor, so that await never reads the shared slot.
     return shielded(this.bound(what, work, outcomeUnread))
@@ -273,7 +273,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
   private async bound<T>(
     what: string,
     work: (signal: AbortSignal) => Promise<T> | undefined,
-    outcomeUnread: boolean,
+    outcomeUnread: boolean
   ): Promise<T | undefined> {
     const controller = new AbortController()
     // Before the call: its own promise resolves with what it answers, and a planted `then` would answer for it.
@@ -284,7 +284,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
       timeoutError: () =>
         new Error(`${what} did not settle within ${this.policy.revalidateTimeoutMs} ms`),
       onExpire: () => controller.abort(),
-      outcomeUnread,
+      outcomeUnread
     })
     return outcomeUnread ? undefined : unboxed(decided)
   }
@@ -306,7 +306,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
         'REALTIME_REVOCATION_FAILED',
         `Revocation failed, retrying next cycle`,
         { connectionId: conn.connectionId },
-        err,
+        err
       )
     }
   }
@@ -334,9 +334,9 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
           transport: conn.transport,
           ip: conn.ip,
           userAgent: conn.userAgent,
-          connectedAt: conn.connectedAt,
-        },
-      ]),
+          connectedAt: conn.connectedAt
+        }
+      ])
     ).then((failed) => {
       if (failed) {
         logEvent(
@@ -345,7 +345,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
           'REALTIME_HOOK_FAILED',
           `onReauthenticationFailed hook failed`,
           { hook: 'onReauthenticationFailed' },
-          failed.error,
+          failed.error
         )
       }
     })
@@ -362,13 +362,13 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
         'REALTIME_REAUTH_FAILED',
         `Reauthentication notification failed, disconnecting anyway`,
         { connectionId: conn.connectionId },
-        err,
+        err
       )
     }
     try {
       this.realtime
         .emitToUser(conn.userId, RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED, {
-          reason: REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+          reason: REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
         })
         .catch(failed)
     } catch (err) {

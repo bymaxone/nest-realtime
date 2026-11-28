@@ -11,7 +11,7 @@ import type {
   AuthenticationResult,
   ConnectionAuthContext,
   IConnectionAuthenticator,
-  BymaxRealtimeModuleOptions,
+  BymaxRealtimeModuleOptions
 } from '@bymax-one/nest-realtime/internal'
 import { WebSocketTransport } from './websocket.transport'
 import { RealtimeGateway } from './realtime.gateway'
@@ -24,7 +24,7 @@ function makeSocket(
     cookie?: string
     headers?: Record<string, string>
     query?: Record<string, string>
-  } = {},
+  } = {}
 ) {
   return {
     id: opts.id ?? 'sock-1',
@@ -34,21 +34,21 @@ function makeSocket(
       headers: {
         cookie: opts.cookie ?? '',
         'user-agent': 'jest',
-        ...(opts.headers ?? {}),
+        ...(opts.headers ?? {})
       },
-      query: opts.query ?? {},
+      query: opts.query ?? {}
     },
     conn: { once: jest.fn(), off: jest.fn() },
     disconnect: jest.fn(),
     emit: jest.fn(),
-    join: jest.fn().mockResolvedValue(undefined),
+    join: jest.fn().mockResolvedValue(undefined)
   }
 }
 
 // The host error a log carries, under `err`; the event logged for a socket the gateway refused.
 const causedBy = (text: string): unknown =>
   expect.objectContaining({
-    err: expect.objectContaining({ message: expect.stringContaining(text) }),
+    err: expect.objectContaining({ message: expect.stringContaining(text) })
   })
 
 const handshakeFailed = (message: string, err?: unknown): unknown =>
@@ -56,7 +56,7 @@ const handshakeFailed = (message: string, err?: unknown): unknown =>
     event: 'REALTIME_HANDSHAKE_FAILED',
     socketId: 'sock-1',
     message,
-    ...(err === undefined ? {} : { err }),
+    ...(err === undefined ? {} : { err })
   })
 
 describe('RealtimeGateway', () => {
@@ -77,9 +77,9 @@ describe('RealtimeGateway', () => {
         { provide: WebSocketTransport, useValue: transportMock },
         {
           provide: REALTIME_OPTIONS_TOKEN,
-          useValue: { sse: {}, ...optionsOverrides } as BymaxRealtimeModuleOptions,
-        },
-      ],
+          useValue: { sse: {}, ...optionsOverrides } as BymaxRealtimeModuleOptions
+        }
+      ]
     }).compile()
   }
 
@@ -89,11 +89,11 @@ describe('RealtimeGateway', () => {
       setServer: jest.fn(),
       admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
       authenticate: jest.fn((context: ConnectionAuthContext) =>
-        authenticator.authenticate(context),
+        authenticator.authenticate(context)
       ),
       registerSocket: jest.fn().mockResolvedValue(undefined),
       unregisterSocket: jest.fn().mockResolvedValue(undefined),
-      shuttingDown: false,
+      shuttingDown: false
     }
 
     const module: TestingModule = await buildModule()
@@ -135,7 +135,7 @@ describe('RealtimeGateway', () => {
     await gateway.handleConnection(socket as never)
     expect(transportMock.registerSocket).toHaveBeenCalledWith(
       socket,
-      expect.objectContaining({ rooms: ['workspace:w1'] }),
+      expect.objectContaining({ rooms: ['workspace:w1'] })
     )
   })
 
@@ -164,7 +164,7 @@ describe('RealtimeGateway', () => {
     await g.handleConnection(socket as never)
     expect(transportMock.registerSocket).toHaveBeenCalledWith(
       socket,
-      expect.objectContaining({ userId: 'u-1', tenantId: 't-resolved' }),
+      expect.objectContaining({ userId: 'u-1', tenantId: 't-resolved' })
     )
   })
 
@@ -178,7 +178,7 @@ describe('RealtimeGateway', () => {
     await g.handleConnection(socket as never)
     expect(socket.emit).toHaveBeenCalledWith(
       'connection:established',
-      expect.objectContaining({ traits: expect.objectContaining({ tenantId: 't-resolved' }) }),
+      expect.objectContaining({ traits: expect.objectContaining({ tenantId: 't-resolved' }) })
     )
   })
 
@@ -190,7 +190,7 @@ describe('RealtimeGateway', () => {
     await gateway.handleConnection(socket as never)
     expect(transportMock.registerSocket).toHaveBeenCalledWith(
       socket,
-      expect.objectContaining({ tenantId: 't-1' }),
+      expect.objectContaining({ tenantId: 't-1' })
     )
   })
 
@@ -255,7 +255,7 @@ describe('RealtimeGateway', () => {
     await gateway.handleConnection(socket as never)
     expect(socket.emit).toHaveBeenCalledWith(
       'connection:established',
-      expect.objectContaining({ connectionId: 'sock-1' }),
+      expect.objectContaining({ connectionId: 'sock-1' })
     )
   })
 
@@ -275,7 +275,7 @@ describe('RealtimeGateway', () => {
     const socket = makeSocket()
     await gateway.handleConnection(socket as never)
     expect(authenticator.authenticate).toHaveBeenCalledWith(
-      expect.objectContaining({ transport: 'websocket' }),
+      expect.objectContaining({ transport: 'websocket' })
     )
   })
 
@@ -354,10 +354,10 @@ describe('RealtimeGateway', () => {
         headers: {
           'x-forwarded-for': ['1.2.3.4', '5.6.7.8'] as unknown as string,
           'user-agent': 'jest',
-          cookie: '',
+          cookie: ''
         },
-        query: {},
-      },
+        query: {}
+      }
     }
     await gateway.handleConnection(socket as never)
     const ctx = (authenticator.authenticate as jest.Mock).mock.calls[0][0] as Record<
@@ -376,12 +376,12 @@ describe('RealtimeGateway', () => {
         address: '10.0.0.5',
         auth: {},
         headers: { 'x-forwarded-for': '6.6.6.6', 'user-agent': 'jest', cookie: '' },
-        query: {},
-      },
+        query: {}
+      }
     }
     await gateway.handleConnection(socket as never)
     expect(authenticator.authenticate).toHaveBeenCalledWith(
-      expect.objectContaining({ remoteAddress: '10.0.0.5', transport: 'websocket' }),
+      expect.objectContaining({ remoteAddress: '10.0.0.5', transport: 'websocket' })
     )
   })
 
@@ -394,8 +394,8 @@ describe('RealtimeGateway', () => {
         address: '1.2.3.4',
         auth: {},
         headers: { 'user-agent': 'jest' },
-        query: {},
-      },
+        query: {}
+      }
     }
     await gateway.handleConnection(socket as never)
     const ctx = (authenticator.authenticate as jest.Mock).mock.calls[0][0] as Record<
@@ -452,7 +452,7 @@ describe('RealtimeGateway', () => {
     ['null', null, 'null'],
     ['undefined', undefined, 'undefined'],
     ['a string', 'denied', 'denied'],
-    ['an object with no prototype', Object.create(null), 'unprintable error'],
+    ['an object with no prototype', Object.create(null), 'unprintable error']
   ])(
     'handleConnection still disconnects when the authenticator rejects with %s',
     async (_label, reason) => {
@@ -466,12 +466,12 @@ describe('RealtimeGateway', () => {
 
         expect(socket.disconnect).toHaveBeenCalledWith(true)
         expect(errorSpy).toHaveBeenCalledWith(
-          handshakeFailed('handleConnection threw — disconnecting', reason),
+          handshakeFailed('handleConnection threw — disconnecting', reason)
         )
       } finally {
         errorSpy.mockRestore()
       }
-    },
+    }
   )
 
   it('handleConnection disconnects socket and does not throw when registerSocket() throws', async () => {
@@ -518,8 +518,8 @@ describe('RealtimeGateway', () => {
           address: '1.2.3.4',
           auth: {},
           headers: { 'user-agent': 'jest' }, // cookie key intentionally absent
-          query: {},
-        },
+          query: {}
+        }
       }
       await gateway.handleConnection(socket as never)
       expect(spy).toHaveBeenCalledWith('')
@@ -602,7 +602,7 @@ describe('RealtimeGateway', () => {
       expect(authenticator.authenticate).toHaveBeenCalledTimes(1)
       expect(transportMock.registerSocket).toHaveBeenCalledWith(
         socket,
-        expect.objectContaining({ userId: 'u-1', tenantId: 't-1' }),
+        expect.objectContaining({ userId: 'u-1', tenantId: 't-1' })
       )
     })
 
@@ -627,7 +627,7 @@ describe('RealtimeGateway', () => {
       ['null', null, 'null'],
       ['undefined', undefined, 'undefined'],
       ['a string', 'denied', 'denied'],
-      ['an object with no prototype', Object.create(null), 'unprintable error'],
+      ['an object with no prototype', Object.create(null), 'unprintable error']
     ])(
       'still answers the generic error when the authenticator rejects with %s',
       async (_label, reason) => {
@@ -645,7 +645,7 @@ describe('RealtimeGateway', () => {
         } finally {
           errorSpy.mockRestore()
         }
-      },
+      }
     )
 
     it('answers a blank identity with the same generic error and registers nothing', async () => {
@@ -693,13 +693,13 @@ describe('RealtimeGateway', () => {
 
       expect(transportMock.registerSocket).toHaveBeenCalledWith(
         socket,
-        expect.objectContaining({ rooms: ['workspace:w1'] }),
+        expect.objectContaining({ rooms: ['workspace:w1'] })
       )
     })
 
     it('applies tenantResolver in the middleware so handleConnection registers the resolved tenant', async () => {
       gateway = (await buildModule({ tenantResolver: () => 'resolved-tenant' })).get(
-        RealtimeGateway,
+        RealtimeGateway
       )
       authenticator.authenticate.mockResolvedValue({ userId: 'u-1', tenantId: 'raw-tenant' })
       const socket = makeSocket()
@@ -709,7 +709,7 @@ describe('RealtimeGateway', () => {
 
       expect(transportMock.registerSocket).toHaveBeenCalledWith(
         socket,
-        expect.objectContaining({ tenantId: 'resolved-tenant' }),
+        expect.objectContaining({ tenantId: 'resolved-tenant' })
       )
     })
 

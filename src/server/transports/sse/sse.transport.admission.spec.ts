@@ -6,7 +6,7 @@
 import { build } from '../../../../test/fixtures/sse/transport-harness'
 import {
   ConnectionAdmission,
-  ConnectionLimitError,
+  ConnectionLimitError
 } from '../../services/connection-admission.service'
 import { ConnectionRegistry } from '../../services/connection-registry.service'
 
@@ -14,7 +14,7 @@ describe('SseTransport.admit', () => {
   it('takes a place from the admission it was given', () => {
     const admission = new ConnectionAdmission(
       { transport: 'sse', authenticator: { authenticate: async () => null }, maxConnections: 1 },
-      new ConnectionRegistry(),
+      new ConnectionRegistry()
     )
     const { transport } = build({ admission })
     const ticket = transport.admit()

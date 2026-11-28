@@ -15,7 +15,7 @@ import { RealtimeIoAdapter } from '../../src/websocket/transports/websocket/real
 import type {
   IConnectionAuthenticator,
   ConnectionAuthContext,
-  AuthenticationResult,
+  AuthenticationResult
 } from '../../src/server/interfaces/connection-authenticator.interface'
 
 /** Build a mock authenticator that accepts any connection as the given auth result. */
@@ -35,8 +35,8 @@ function makeAuthenticator(result: AuthenticationResult | null = null): IConnect
             : null
         }
         return result
-      },
-    ),
+      }
+    )
   }
 }
 
@@ -52,12 +52,12 @@ async function waitForEvent<T>(socket: ClientSocket, event: string, timeoutMs = 
 
 async function waitForConnectError(
   socket: ClientSocket,
-  timeoutMs = 5_000,
+  timeoutMs = 5_000
 ): Promise<Error & { data?: { code?: string } }> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(
       () => reject(new Error('Timed out waiting for connect_error')),
-      timeoutMs,
+      timeoutMs
     )
     socket.once('connect_error', (err: Error & { data?: { code?: string } }) => {
       clearTimeout(timer)
@@ -81,9 +81,9 @@ describe('WebSocket transport (e2e)', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
-          authenticator,
-        }),
-      ],
+          authenticator
+        })
+      ]
     }).compile()
 
     app = module.createNestApplication()
@@ -106,7 +106,7 @@ describe('WebSocket transport (e2e)', () => {
     const socket = ioClient(`http://localhost:${port}`, {
       auth: opts.auth ?? { token: 'valid-token' },
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     clients.push(socket)
     return socket
@@ -117,7 +117,7 @@ describe('WebSocket transport (e2e)', () => {
     const socket = connect({ auth: { token: 'valid-token' } })
     const established = await waitForEvent<{ connectionId: string; traits: unknown }>(
       socket,
-      'connection:established',
+      'connection:established'
     )
     expect(established.connectionId).toBeDefined()
     expect((established.traits as { userId: string }).userId).toBe('token-user')
@@ -138,7 +138,7 @@ describe('WebSocket transport (e2e)', () => {
     const socket = connect({ auth: { token: 'valid-token' } })
     const established = await waitForEvent<{ connectionId: string }>(
       socket,
-      'connection:established',
+      'connection:established'
     )
     expect(established.connectionId).toBeDefined()
 
@@ -162,7 +162,7 @@ describe('WebSocket transport (e2e)', () => {
     const socket = connect({ auth: { ticket: 'valid-ticket' } })
     const established = await waitForEvent<{ traits: { userId: string } }>(
       socket,
-      'connection:established',
+      'connection:established'
     )
     expect(established.traits.userId).toBe('ticket-user')
   })
@@ -172,7 +172,7 @@ describe('WebSocket transport (e2e)', () => {
     const socket = connect({ auth: { token: 'valid-token' } })
     const established = await waitForEvent<{ connectionId: string }>(
       socket,
-      'connection:established',
+      'connection:established'
     )
     const connId = established.connectionId
 

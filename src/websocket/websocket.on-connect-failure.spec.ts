@@ -28,7 +28,7 @@ describe('WebSocket: onConnectFailure', () => {
 
   async function boot(
     onConnectFailure?: 'ignore' | 'close',
-    extra: { websocket?: { maxConnectionsPerUser: number }; healthyConnects?: number } = {},
+    extra: { websocket?: { maxConnectionsPerUser: number }; healthyConnects?: number } = {}
   ): Promise<void> {
     let connects = 0
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
@@ -43,12 +43,12 @@ describe('WebSocket: onConnectFailure', () => {
             onConnect: async () => {
               connects += 1
               if (connects > (extra.healthyConnects ?? 0)) throw new Error('presence store down')
-            },
+            }
           },
           ...(extra.websocket ? { websocket: extra.websocket } : {}),
-          ...(onConnectFailure ? { onConnectFailure } : {}),
-        }),
-      ],
+          ...(onConnectFailure ? { onConnectFailure } : {})
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -76,7 +76,7 @@ describe('WebSocket: onConnectFailure', () => {
 
   it.each([
     ['unset', undefined],
-    ["'ignore'", 'ignore' as const],
+    ["'ignore'", 'ignore' as const]
   ])(
     'keeps and announces the connection when onConnect fails and the option is %s',
     async (_l, option) => {
@@ -85,7 +85,7 @@ describe('WebSocket: onConnectFailure', () => {
       expect(announced).toBe(true)
       expect(socket.connected).toBe(true)
       expect(connections.allByTransport('websocket')).toHaveLength(1)
-    },
+    }
   )
 
   it("refuses the connection, announced or recorded, when onConnect fails and the option is 'close'", async () => {
@@ -100,9 +100,9 @@ describe('WebSocket: onConnectFailure', () => {
         event: 'REALTIME_HANDSHAKE_FAILED',
         err: expect.objectContaining({
           message: 'onConnect hook failed',
-          cause: expect.objectContaining({ message: 'presence store down' }),
-        }),
-      }),
+          cause: expect.objectContaining({ message: 'presence store down' })
+        })
+      })
     )
   })
 

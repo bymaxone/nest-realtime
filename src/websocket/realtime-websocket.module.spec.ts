@@ -7,11 +7,11 @@ import { Test } from '@nestjs/testing'
 import {
   REALTIME_OPTIONS_TOKEN,
   REALTIME_TRANSPORT_TOKEN,
-  RealtimeService,
+  RealtimeService
 } from '@bymax-one/nest-realtime/internal'
 import type {
   WebSocketRealtimeModuleAsyncOptions,
-  WebSocketRealtimeModuleOptions,
+  WebSocketRealtimeModuleOptions
 } from '@bymax-one/nest-realtime/internal'
 import { CompositeTransport } from './transports/composite/composite.transport'
 import { RealtimeGateway } from './transports/websocket/realtime.gateway'
@@ -46,7 +46,7 @@ describe('BymaxRealtimeWebSocketModule.forRoot', () => {
     const dynamic = BymaxRealtimeWebSocketModule.forRoot({
       transport: 'both',
       authenticator,
-      sse: { endpoint: '/custom-events' },
+      sse: { endpoint: '/custom-events' }
     })
     const ctrl = dynamic.controllers?.[0] as (new (...args: unknown[]) => unknown) & {
       prototype: Record<string, unknown>
@@ -57,7 +57,7 @@ describe('BymaxRealtimeWebSocketModule.forRoot', () => {
   // REALTIME_TRANSPORT_TOKEN must resolve to WebSocketTransport for transport='websocket'.
   it('binds REALTIME_TRANSPORT_TOKEN to WebSocketTransport for transport websocket', async () => {
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })],
+      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
     }).compile()
     expect(mod.get(REALTIME_TRANSPORT_TOKEN)).toBeInstanceOf(WebSocketTransport)
   })
@@ -65,7 +65,7 @@ describe('BymaxRealtimeWebSocketModule.forRoot', () => {
   // REALTIME_TRANSPORT_TOKEN must resolve to CompositeTransport for transport='both'.
   it('binds REALTIME_TRANSPORT_TOKEN to CompositeTransport for transport both', async () => {
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'both', authenticator })],
+      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'both', authenticator })]
     }).compile()
     expect(mod.get(REALTIME_TRANSPORT_TOKEN)).toBeInstanceOf(CompositeTransport)
   })
@@ -74,13 +74,13 @@ describe('BymaxRealtimeWebSocketModule.forRoot', () => {
   // a wrong import, and the message has to name the entry point that serves it.
   it('rejects the sse transport and names the root module', () => {
     expect(() =>
-      BymaxRealtimeWebSocketModule.forRoot(asOptions({ transport: 'sse', authenticator })),
+      BymaxRealtimeWebSocketModule.forRoot(asOptions({ transport: 'sse', authenticator }))
     ).toThrow(/BymaxRealtimeModule/)
   })
 
   it('names the package root in the sse rejection', () => {
     expect(() =>
-      BymaxRealtimeWebSocketModule.forRoot(asOptions({ transport: 'sse', authenticator })),
+      BymaxRealtimeWebSocketModule.forRoot(asOptions({ transport: 'sse', authenticator }))
     ).toThrow(/'@bymax-one\/nest-realtime'/)
   })
 
@@ -94,7 +94,7 @@ describe('BymaxRealtimeWebSocketModule.forRoot', () => {
     try {
       BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })
       expect(warnSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('single-instance') }),
+        expect.objectContaining({ message: expect.stringContaining('single-instance') })
       )
     } finally {
       process.env['NODE_ENV'] = original
@@ -111,7 +111,7 @@ describe('BymaxRealtimeWebSocketModule.forRoot', () => {
     try {
       BymaxRealtimeWebSocketModule.forRoot({ transport: 'both', authenticator })
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('single-instance') }),
+        expect.objectContaining({ message: expect.stringContaining('single-instance') })
       )
     } finally {
       process.env['NODE_ENV'] = original
@@ -123,7 +123,7 @@ describe('BymaxRealtimeWebSocketModule.forRoot', () => {
   // it reads as a single unknown mode.
   it('lists both transports it serves in the rejection', () => {
     expect(() =>
-      BymaxRealtimeWebSocketModule.forRoot(asOptions({ transport: 'sse', authenticator })),
+      BymaxRealtimeWebSocketModule.forRoot(asOptions({ transport: 'sse', authenticator }))
     ).toThrow(/it serves 'websocket', 'both'/)
   })
 
@@ -132,7 +132,7 @@ describe('BymaxRealtimeWebSocketModule.forRoot', () => {
   it('registers the gateway and no controller for websocket', () => {
     const dynamic = BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })
     expect(dynamic.providers).toContainEqual(
-      expect.objectContaining({ provide: RealtimeGateway, useClass: expect.any(Function) }),
+      expect.objectContaining({ provide: RealtimeGateway, useClass: expect.any(Function) })
     )
     expect(dynamic.controllers).toHaveLength(0)
   })
@@ -142,7 +142,7 @@ describe('BymaxRealtimeWebSocketModule.forRoot', () => {
   it('registers the gateway and one controller for both', () => {
     const dynamic = BymaxRealtimeWebSocketModule.forRoot({ transport: 'both', authenticator })
     expect(dynamic.providers).toContainEqual(
-      expect.objectContaining({ provide: RealtimeGateway, useClass: expect.any(Function) }),
+      expect.objectContaining({ provide: RealtimeGateway, useClass: expect.any(Function) })
     )
     expect(dynamic.controllers).toHaveLength(1)
   })
@@ -170,9 +170,9 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRootAsync({
           transport: 'websocket',
-          useFactory: async () => ({ transport: 'websocket', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'websocket', authenticator })
+        })
+      ]
     }).compile()
     const service = mod.get(RealtimeService)
     expect(service).toBeInstanceOf(RealtimeService)
@@ -184,9 +184,9 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRootAsync({
           transport: 'both',
-          useFactory: async () => ({ transport: 'both', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'both', authenticator })
+        })
+      ]
     }).compile()
     const service = mod.get(RealtimeService)
     expect(service).toBeInstanceOf(RealtimeService)
@@ -196,10 +196,10 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
   it('registers the gateway and no SSE controller when the transport is websocket', () => {
     const dynamic = BymaxRealtimeWebSocketModule.forRootAsync({
       transport: 'websocket',
-      useFactory: async () => ({ transport: 'websocket', authenticator }),
+      useFactory: async () => ({ transport: 'websocket', authenticator })
     })
     expect(dynamic.providers).toContainEqual(
-      expect.objectContaining({ provide: RealtimeGateway, useClass: expect.any(Function) }),
+      expect.objectContaining({ provide: RealtimeGateway, useClass: expect.any(Function) })
     )
     expect(dynamic.providers).toContain(WebSocketTransport)
     expect(dynamic.controllers).toHaveLength(0)
@@ -209,10 +209,10 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
   it('registers all transports and the SSE controller when the transport is both', () => {
     const dynamic = BymaxRealtimeWebSocketModule.forRootAsync({
       transport: 'both',
-      useFactory: async () => ({ transport: 'both', authenticator }),
+      useFactory: async () => ({ transport: 'both', authenticator })
     })
     expect(dynamic.providers).toContainEqual(
-      expect.objectContaining({ provide: RealtimeGateway, useClass: expect.any(Function) }),
+      expect.objectContaining({ provide: RealtimeGateway, useClass: expect.any(Function) })
     )
     expect(dynamic.providers).toContain(CompositeTransport)
     expect(dynamic.controllers).toHaveLength(1)
@@ -223,9 +223,9 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRootAsync({
           transport: 'websocket',
-          useFactory: async () => ({ transport: 'websocket', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'websocket', authenticator })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_TRANSPORT_TOKEN)).toBeInstanceOf(WebSocketTransport)
   })
@@ -235,9 +235,9 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRootAsync({
           transport: 'both',
-          useFactory: async () => ({ transport: 'both', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'both', authenticator })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_TRANSPORT_TOKEN)).toBeInstanceOf(CompositeTransport)
   })
@@ -247,9 +247,9 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRootAsync({
           transport: 'websocket',
-          useFactory: async () => ({ transport: 'websocket', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'websocket', authenticator })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_TRANSPORT_TOKEN)).toBeInstanceOf(WebSocketTransport)
   })
@@ -259,9 +259,9 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRootAsync({
           transport: 'both',
-          useFactory: async () => ({ transport: 'both', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'both', authenticator })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_TRANSPORT_TOKEN)).toBeInstanceOf(CompositeTransport)
   })
@@ -270,7 +270,7 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
   it('SSE controller has route path "events" when transport is both', () => {
     const dynamic = BymaxRealtimeWebSocketModule.forRootAsync({
       transport: 'both',
-      useFactory: async () => ({ transport: 'both', authenticator }),
+      useFactory: async () => ({ transport: 'both', authenticator })
     })
     const ctrl = dynamic.controllers?.[0] as (new (...args: unknown[]) => unknown) & {
       prototype: Record<string, unknown>
@@ -283,14 +283,14 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
   it('REALTIME_TRANSPORT_TOKEN uses useExisting CompositeTransport when transport is both', () => {
     const dynamic = BymaxRealtimeWebSocketModule.forRootAsync({
       transport: 'both',
-      useFactory: async () => ({ transport: 'both', authenticator }),
+      useFactory: async () => ({ transport: 'both', authenticator })
     })
     const tokenProvider = (dynamic.providers ?? []).find(
       (p): p is { provide: symbol; useExisting: unknown } =>
         typeof p === 'object' &&
         p !== null &&
         'provide' in p &&
-        (p as { provide: unknown }).provide === REALTIME_TRANSPORT_TOKEN,
+        (p as { provide: unknown }).provide === REALTIME_TRANSPORT_TOKEN
     )
     expect(tokenProvider).toBeDefined()
     expect((tokenProvider as { useExisting?: unknown })?.useExisting).toBe(CompositeTransport)
@@ -301,8 +301,8 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
     expect(() =>
       BymaxRealtimeWebSocketModule.forRootAsync({
         transport: 'sse',
-        useFactory: async () => ({ transport: 'sse', authenticator }),
-      } as unknown as WebSocketRealtimeModuleAsyncOptions),
+        useFactory: async () => ({ transport: 'sse', authenticator })
+      } as unknown as WebSocketRealtimeModuleAsyncOptions)
     ).toThrow(/BymaxRealtimeModule/)
   })
 
@@ -311,11 +311,11 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
   it('registers no controller for websocket and one for both', () => {
     const ws = BymaxRealtimeWebSocketModule.forRootAsync({
       transport: 'websocket',
-      useFactory: async () => ({ transport: 'websocket' as const, authenticator }),
+      useFactory: async () => ({ transport: 'websocket' as const, authenticator })
     })
     const both = BymaxRealtimeWebSocketModule.forRootAsync({
       transport: 'both',
-      useFactory: async () => ({ transport: 'both' as const, authenticator }),
+      useFactory: async () => ({ transport: 'both' as const, authenticator })
     })
     expect(ws.controllers).toHaveLength(0)
     expect(both.controllers).toHaveLength(1)
@@ -326,7 +326,7 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
   it('binds the both-mode SSE controller to /events', () => {
     const dynamic = BymaxRealtimeWebSocketModule.forRootAsync({
       transport: 'both',
-      useFactory: async () => ({ transport: 'both' as const, authenticator }),
+      useFactory: async () => ({ transport: 'both' as const, authenticator })
     })
     const ctrl = dynamic.controllers?.[0] as (new (...args: unknown[]) => unknown) & {
       prototype: Record<string, unknown>
@@ -339,9 +339,9 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRootAsync({
           transport: 'websocket',
-          useFactory: async () => ({ transport: 'both' as const, authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'both' as const, authenticator })
+        })
+      ]
     })
     await expect(testModule.compile()).rejects.toThrow(/was registered for transport 'websocket'/)
   })
@@ -359,7 +359,7 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync SSE endpoint', () => {
     const dynamic = BymaxRealtimeWebSocketModule.forRootAsync({
       transport: 'both',
       sseEndpoint: '/realtime/sse',
-      useFactory: async () => ({ transport: 'both' as const, authenticator }),
+      useFactory: async () => ({ transport: 'both' as const, authenticator })
     })
     expect(routePath(dynamic)).toBe('realtime/sse')
   })
@@ -372,13 +372,13 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync SSE endpoint', () => {
         BymaxRealtimeWebSocketModule.forRootAsync({
           transport: 'websocket',
           sseEndpoint: '/realtime/sse',
-          useFactory: async () => ({ transport: 'websocket' as const, authenticator }),
-        }),
+          useFactory: async () => ({ transport: 'websocket' as const, authenticator })
+        })
       // Pinned whole: the message has to name the option, the transport, and the way
       // out ('both'), and a mutant that drops any of those still reads plausibly.
     ).toThrow(
       '[BymaxRealtimeWebSocketModule] REALTIME_INVALID_OPTIONS: sseEndpoint ' +
-        "was set but transport 'websocket' registers no SSE controller — use 'both' to serve SSE too",
+        "was set but transport 'websocket' registers no SSE controller — use 'both' to serve SSE too"
     )
   })
 
@@ -392,10 +392,10 @@ describe('BymaxRealtimeWebSocketModule.forRootAsync SSE endpoint', () => {
           useFactory: async () => ({
             transport: 'websocket' as const,
             authenticator,
-            sse: { endpoint: '/never-served' },
-          }),
-        }),
-      ],
+            sse: { endpoint: '/never-served' }
+          })
+        })
+      ]
     }).compile()
     const options = mod.get<WebSocketRealtimeModuleOptions>(REALTIME_OPTIONS_TOKEN)
     expect(options.sse?.endpoint).toBe('/never-served')

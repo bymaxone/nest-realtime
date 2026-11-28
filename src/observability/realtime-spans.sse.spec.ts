@@ -30,7 +30,7 @@ function open(port: number, user: string): Promise<{ status: number; req: Client
         })
         if (res.statusCode !== 200)
           res.on('end', () => resolve({ status: res.statusCode ?? 0, req }))
-      },
+      }
     )
     req.on('error', reject)
   })
@@ -56,11 +56,11 @@ describe('spans around real SSE handshakes', () => {
           transport: 'sse',
           authenticator: {
             authenticate: async (ctx) =>
-              authenticated ? { userId: String(ctx.query['u']), tenantId: 't1' } : null,
+              authenticated ? { userId: String(ctx.query['u']), tenantId: 't1' } : null
           },
-          ...options,
-        }),
-      ],
+          ...options
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     await app.init()
@@ -91,7 +91,7 @@ describe('spans around real SSE handshakes', () => {
     expect(handshakes).toHaveLength(1)
     expect(handshakes[0]).toMatchObject({
       attributes: { 'bymax.realtime.transport': 'sse' },
-      ended: 1,
+      ended: 1
     })
     expect(handshakes[0]?.status).toBeUndefined()
     expect(JSON.stringify(spans)).not.toContain('user-secret-1')

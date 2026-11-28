@@ -74,7 +74,7 @@ export interface IConnectionLifecycleHooks {
 
   /** Called when the connection closes for any reason. */
   onDisconnect?(
-    meta: ConnectionEventMeta & { reason?: string; durationMs: number },
+    meta: ConnectionEventMeta & { reason?: string; durationMs: number }
   ): void | Promise<void>
 
   /**

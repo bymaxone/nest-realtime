@@ -94,7 +94,7 @@ describe('quitWithin', () => {
       () =>
         new Promise((resolve) => {
           answer = resolve
-        }),
+        })
     )
     const closing = quitWithin(redis, 500)
     await jest.advanceTimersByTimeAsync(500)

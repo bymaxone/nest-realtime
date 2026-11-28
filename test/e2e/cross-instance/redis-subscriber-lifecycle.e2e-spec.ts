@@ -41,14 +41,14 @@ describe('RedisRealtimePubSub against a real Redis', () => {
   // inherit the host's refusal to take commands before it is connected.
   it.each([
     ['ioredis defaults', {}],
-    ['enableOfflineQueue false', { enableOfflineQueue: false }],
+    ['enableOfflineQueue false', { enableOfflineQueue: false }]
   ])(
     'delivers a revocation from instance A to the connection held by instance B (%s)',
     async (_label, options) => {
       const channel = `bymax:realtime:e2e:${Date.now()}`
       const { instances } = createTestInstances(
         2,
-        () => new RedisRealtimePubSub({ client: client(REDIS_URL, options), channel }),
+        () => new RedisRealtimePubSub({ client: client(REDIS_URL, options), channel })
       )
       const [a, b] = instances as [(typeof instances)[0], (typeof instances)[0]]
       await a.subscriber.onModuleInit()
@@ -62,11 +62,11 @@ describe('RedisRealtimePubSub against a real Redis', () => {
 
       await waitFor(
         'the connection on B to close',
-        () => b.transport.getConnection('c-remote') === undefined,
+        () => b.transport.getConnection('c-remote') === undefined
       )
       await a.shutdown()
       await b.shutdown()
-    },
+    }
   )
 
   // An instance whose Redis is not reachable at boot starts unready, and when the connection comes
@@ -93,7 +93,7 @@ describe('RedisRealtimePubSub against a real Redis', () => {
     const busA = new RedisRealtimePubSub({ client: client(REDIS_URL), channel })
     const busB = new RedisRealtimePubSub({
       client: client(`redis://127.0.0.1:${proxyPort}`, { enableOfflineQueue: false }),
-      channel,
+      channel
     })
     const a = createTestInstances(1, () => busA).instances[0]!
     const b = createTestInstances(1, () => busB).instances[0]!
@@ -120,12 +120,12 @@ describe('RedisRealtimePubSub against a real Redis', () => {
   // A server that is reached and refuses is a refusal, not an outage: the boot fails.
   it('fails the boot when the server refuses the credentials', async () => {
     const pubsub = new RedisRealtimePubSub({
-      client: client(REDIS_URL, { password: 'not-the-password', username: 'nobody' }),
+      client: client(REDIS_URL, { password: 'not-the-password', username: 'nobody' })
     })
     const failure = await pubsub.subscribe(() => undefined).catch((error: unknown) => error)
     expect(failure).toBeInstanceOf(Error)
     expect((failure as Error).message).toBe(
-      '[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: could not subscribe to "bymax:realtime"',
+      '[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: could not subscribe to "bymax:realtime"'
     )
     // The boot fails only on an error reply, which is the server refusing the credentials.
     expect(((failure as Error).cause as Error).name).toBe('ReplyError')

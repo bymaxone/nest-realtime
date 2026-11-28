@@ -14,7 +14,7 @@ import {
   mkOptions,
   mkReq,
   mkRes,
-  build,
+  build
 } from '../../../../test/fixtures/sse/subscription-harness'
 
 describe('SseSubscriptionHandler — shutdown', () => {
@@ -24,7 +24,7 @@ describe('SseSubscriptionHandler — shutdown', () => {
     const handler = build(
       mkTransport({ authenticate, shuttingDown: true }),
       mkHeartbeat(),
-      mkOptions(),
+      mkOptions()
     )
 
     const thrown = await handler.handle(mkReq(), mkRes()).catch((err: unknown) => err)

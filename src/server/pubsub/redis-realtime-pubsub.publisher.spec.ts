@@ -19,7 +19,7 @@ jest.setTimeout(8_000)
 const message: RealtimePubSubMessage = {
   op: 'disconnect',
   args: { connectionId: 'c1', reason: 'revoked' },
-  origin: 'inst-1',
+  origin: 'inst-1'
 }
 
 /** How long the adapter waits for the publisher before it boots without it. */
@@ -63,7 +63,7 @@ function subscriberLogged(): Promise<void> {
  */
 async function subscribeToTheDeadline(
   pubsub: RedisRealtimePubSub,
-  subscribed: Promise<void>,
+  subscribed: Promise<void>
 ): Promise<SettledOrPending<void>> {
   jest.useFakeTimers({
     doNotFake: [
@@ -72,8 +72,8 @@ async function subscribeToTheDeadline(
       'nextTick',
       'queueMicrotask',
       'Date',
-      'performance',
-    ],
+      'performance'
+    ]
   })
   try {
     let booted = false
@@ -170,13 +170,13 @@ describe('RedisRealtimePubSub publishing connection', () => {
       sentinels: [{ host: '127.0.0.1', port }],
       name: 'primary',
       sentinelRetryStrategy: () => null,
-      retryStrategy: () => null,
+      retryStrategy: () => null
     })
     const pubsub = new RedisRealtimePubSub({ client: redis })
     // ioredis disconnects each sentinel client it asked, here on a stream already closed, so the
     // timer that arms is never cleared: it is kept off the event loop. `afterEach` restores it.
     jest.useFakeTimers({
-      doNotFake: ['clearTimeout', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'],
+      doNotFake: ['clearTimeout', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask']
     })
 
     unsubscribers.push(await pubsub.subscribe(() => undefined))
@@ -222,7 +222,7 @@ describe('RedisRealtimePubSub publishing connection', () => {
     const pubsub = new RedisRealtimePubSub({ client: redis })
 
     await expect(pubsub.publish(message)).rejects.toThrow(
-      '[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: cannot publish to "bymax:realtime" (the Redis client is wait)',
+      '[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: cannot publish to "bymax:realtime" (the Redis client is wait)'
     )
     await until('the client to be ready', () => redis.status === 'ready')
     await expect(pubsub.publish(message)).resolves.toBeUndefined()
@@ -245,8 +245,8 @@ describe('RedisRealtimePubSub publishing connection', () => {
       status: 'rejected',
       reason: {
         message:
-          '[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: cannot publish to "bymax:realtime" (the Redis client is connect)',
-      },
+          '[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: cannot publish to "bymax:realtime" (the Redis client is connect)'
+      }
     })
 
     fake.respond(healthyRedis)

@@ -34,7 +34,7 @@ const PLANTED: Readonly<Record<string, unknown>> = {
   optionsSuccessStatus: 200,
   cookie: true,
   perMessageDeflate: true,
-  addTrailingSlash: false,
+  addTrailingSlash: false
 }
 
 /** `values` planted on `Object.prototype` while `run` runs; they are taken away again when it settles. */
@@ -45,7 +45,7 @@ async function whilePlanted<T>(values: Record<string, unknown>, run: () => Promi
       value,
       configurable: true,
       enumerable: true,
-      writable: true,
+      writable: true
     })
   }
   try {
@@ -64,14 +64,14 @@ const withoutSessionId = (cookies: unknown): unknown =>
 /** The headers of a response that name CORS or set a cookie, and its status. */
 const interesting = (
   status: number,
-  headers: Record<string, unknown>,
+  headers: Record<string, unknown>
 ): Record<string, unknown> => ({
   status,
   ...Object.fromEntries(
     Object.entries(headers)
       .filter(([name]) => name.startsWith('access-control') || name === 'set-cookie')
-      .map(([name, value]) => [name, name === 'set-cookie' ? withoutSessionId(value) : value]),
-  ),
+      .map(([name, value]) => [name, name === 'set-cookie' ? withoutSessionId(value) : value])
+  )
 })
 
 describe('the WebSocket transport, with a key planted while a request is served', () => {
@@ -85,9 +85,9 @@ describe('the WebSocket transport, with a key planted while a request is served'
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator,
-          websocket: { cors: { origin: [GOOD] } },
-        }),
-      ],
+          websocket: { cors: { origin: [GOOD] } }
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -133,7 +133,7 @@ describe('the WebSocket transport, with a key planted while a request is served'
   it.each(Object.keys(PLANTED))('refuses a handshake with %s planted', async (key) => {
     const planted = await whilePlanted({ [key]: PLANTED[key] }, async () => [
       await handshake(GOOD),
-      await handshake(EVIL),
+      await handshake(EVIL)
     ])
 
     expect(planted).toStrictEqual([{ status: 500 }, { status: 500 }])
@@ -156,9 +156,9 @@ describe('the WebSocket transport, with a key planted while a request is served'
         allowRequest: (_request: unknown, done: (error: null, ok: boolean) => void) => (
           calls.push('planted'),
           done(null, false)
-        ),
+        )
       },
-      () => handshake(GOOD),
+      () => handshake(GOOD)
     )
 
     expect(calls).toStrictEqual([])
@@ -173,7 +173,7 @@ describe('the SSE transport, with a key planted while a request is served', () =
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })],
+      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)
@@ -195,7 +195,7 @@ describe('the SSE transport, with a key planted while a request is served', () =
         (response) => {
           resolve(interesting(response.statusCode ?? 0, response.headers))
           response.destroy()
-        },
+        }
       )
       req.on('error', reject)
     })
@@ -210,7 +210,7 @@ describe('the SSE transport, with a key planted while a request is served', () =
 
     expect(planted).toStrictEqual(baseline)
     expect(Object.keys(planted).filter((name) => name.startsWith('access-control'))).toStrictEqual(
-      [],
+      []
     )
     expect(planted.status).toBe(200)
   })
@@ -223,7 +223,7 @@ describe('the cors block Nest hands the adapter, with a key planted while a requ
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({
-      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })],
+      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)
@@ -258,7 +258,7 @@ describe('the cors block Nest hands the adapter, with a key planted while a requ
       const planted = await whilePlanted({ [key]: PLANTED[key] }, handshake)
 
       expect(planted).toStrictEqual({ status: 500 })
-    },
+    }
   )
 })
 
@@ -272,7 +272,7 @@ const NESTED_PLANTED: Readonly<Record<string, unknown>> = {
   priority: 'high',
   credentials: true,
   exposedHeaders: ['X-Evil'],
-  allowedHeaders: ['X-Evil'],
+  allowedHeaders: ['X-Evil']
 }
 
 /** The options Nest can hand the adapter for a gateway, each in a form `cors` or engine.io copy again. */
@@ -283,28 +283,27 @@ const GATEWAY_OPTIONS: ReadonlyArray<
     'a cors function',
     () => ({
       cors: (_request: unknown, done: (error: null, options: object) => void) =>
-        done(null, { origin: [GOOD] }),
+        done(null, { origin: [GOOD] })
     }),
-    (headers) =>
-      expect(headers).toStrictEqual({ status: 200, 'access-control-allow-origin': GOOD }),
+    (headers) => expect(headers).toStrictEqual({ status: 200, 'access-control-allow-origin': GOOD })
   ],
   [
     'cors: true',
     () => ({ cors: true }),
-    (headers) => expect(headers).toStrictEqual({ status: 200, 'access-control-allow-origin': '*' }),
+    (headers) => expect(headers).toStrictEqual({ status: 200, 'access-control-allow-origin': '*' })
   ],
   [
     'a cookie object',
     () => ({ cors: { origin: [GOOD] }, cookie: { name: 'io' } }),
     (headers) =>
-      expect(headers['set-cookie']).toStrictEqual(['io=<id>; Path=/; HttpOnly; SameSite=Lax']),
+      expect(headers['set-cookie']).toStrictEqual(['io=<id>; Path=/; HttpOnly; SameSite=Lax'])
   ],
   [
     'cookie: true',
     () => ({ cors: { origin: [GOOD] }, cookie: true }),
     (headers) =>
-      expect(headers['set-cookie']).toStrictEqual(['io=<id>; Path=/; HttpOnly; SameSite=Lax']),
-  ],
+      expect(headers['set-cookie']).toStrictEqual(['io=<id>; Path=/; HttpOnly; SameSite=Lax'])
+  ]
 ]
 
 describe.each(GATEWAY_OPTIONS)(
@@ -316,7 +315,7 @@ describe.each(GATEWAY_OPTIONS)(
     beforeAll(async () => {
       jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
       const module = await Test.createTestingModule({
-        imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })],
+        imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
       }).compile()
       app = module.createNestApplication()
       await app.listen(0)
@@ -356,7 +355,7 @@ describe.each(GATEWAY_OPTIONS)(
     it.each(Object.keys(NESTED_PLANTED))('refuses a request with %s planted', async (key) => {
       const planted = await whilePlanted({ [key]: NESTED_PLANTED[key] }, async () => [
         await handshake(),
-        await preflight(),
+        await preflight()
       ])
 
       expect(planted).toStrictEqual([{ status: 500 }, { status: 500 }])
@@ -371,5 +370,5 @@ describe.each(GATEWAY_OPTIONS)(
 
       expect(calls).toStrictEqual([])
     })
-  },
+  }
 )

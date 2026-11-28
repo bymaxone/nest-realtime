@@ -13,7 +13,7 @@ import type {
   BymaxRealtimeModuleOptions,
   ReauthenticationPolicy,
   SseOptions,
-  WebSocketOptions,
+  WebSocketOptions
 } from '../interfaces/realtime-module-options.interface'
 import { applyDefaults, DEFAULT_SSE } from './default-options'
 import { dropUnset } from './drop-unset'
@@ -22,7 +22,7 @@ import { validateOptions } from './validate-options'
 const authenticator = { authenticate: async () => null }
 const UNSET: ReadonlyArray<readonly [string, undefined | null]> = [
   ['undefined', undefined],
-  ['null', null],
+  ['null', null]
 ]
 
 function optionsWith(group: string, key: string, value: unknown): BymaxRealtimeModuleOptions {
@@ -44,7 +44,7 @@ describe.each(Object.keys(DEFAULT_SSE) as Array<keyof typeof DEFAULT_SSE>)('sse.
   it.each(UNSET)('reaches the services as its default when registered with %s', (_label, value) => {
     const registration = BymaxRealtimeModule.forRoot(optionsWith('sse', key, value) as never)
     const provided = registration.providers?.find(
-      (provider) => (provider as { provide?: unknown }).provide === REALTIME_OPTIONS_TOKEN,
+      (provider) => (provider as { provide?: unknown }).provide === REALTIME_OPTIONS_TOKEN
     ) as { useValue: { sse: Record<string, unknown> } }
 
     expect(provided.useValue.sse[key]).toBe(DEFAULT_SSE[key])
@@ -58,7 +58,7 @@ describe('the bounds that mean "off" when they are 0 or missing', () => {
     'maxConnectionsPerUser',
     'maxQueuedBytes',
     'maxQueuedEvents',
-    'stallHeartbeats',
+    'stallHeartbeats'
   ] as const)('%s keeps its non-zero default', (key) => {
     for (const [, value] of UNSET) {
       const resolved = applyDefaults(optionsWith('sse', key, value)).sse[key]
@@ -75,7 +75,7 @@ describe('the other groups and the top level', () => {
     ['websocket', 'maxConnectionsPerUser'],
     ['websocket', 'maxHttpBufferSize'],
     ['reauthenticationPolicy', 'concurrency'],
-    ['reauthenticationPolicy', 'cacheTtlMs'],
+    ['reauthenticationPolicy', 'cacheTtlMs']
   ] as const)('%s.%s accepts undefined and null as unset', (group, key) => {
     for (const [, value] of UNSET) {
       expect(() => validateOptions(optionsWith(group, key, value))).not.toThrow()
@@ -86,11 +86,11 @@ describe('the other groups and the top level', () => {
     'maxConnections',
     'maxPendingHandshakes',
     'hookTimeoutMs',
-    'authenticateTimeoutMs',
+    'authenticateTimeoutMs'
   ] as const)('top-level %s accepts undefined and null as unset', (key) => {
     for (const [, value] of UNSET) {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, [key]: value } as never),
+        validateOptions({ transport: 'sse', authenticator, [key]: value } as never)
       ).not.toThrow()
     }
   })
@@ -102,13 +102,13 @@ describe('the other groups and the top level', () => {
       authenticator,
       maxConnections: undefined,
       websocket: { maxConnectionsPerUser: null },
-      reauthenticationPolicy: { concurrency: undefined },
+      reauthenticationPolicy: { concurrency: undefined }
     } as never)
 
     expect('maxConnections' in resolved).toBe(false)
     expect(resolved.websocket && 'maxConnectionsPerUser' in resolved.websocket).toBe(false)
     expect(
-      resolved.reauthenticationPolicy && 'concurrency' in resolved.reauthenticationPolicy,
+      resolved.reauthenticationPolicy && 'concurrency' in resolved.reauthenticationPolicy
     ).toBe(false)
   })
 })
@@ -124,7 +124,7 @@ const EVERY_SSE_KEY = {
   emitConnectionEvent: false,
   maxQueuedBytes: 5,
   maxQueuedEvents: 6,
-  stallHeartbeats: 7,
+  stallHeartbeats: 7
 } satisfies Required<SseOptions>
 const EVERY_WEBSOCKET_KEY = {
   namespace: '/ns',
@@ -136,19 +136,19 @@ const EVERY_WEBSOCKET_KEY = {
   websocketOnly: true,
   maxConnectionsPerUser: 11,
   emitConnectionEvent: false,
-  redisAdapter: { pubClient: {} },
+  redisAdapter: { pubClient: {} }
 } satisfies Required<WebSocketOptions>
 const EVERY_REAUTH_KEY = {
   intervalSeconds: 12,
   onFailure: 'event',
   cacheTtlMs: 13,
   revalidateTimeoutMs: 14,
-  concurrency: 15,
+  concurrency: 15
 } satisfies Required<ReauthenticationPolicy>
 const GROUPS = [
   ['sse', EVERY_SSE_KEY],
   ['websocket', EVERY_WEBSOCKET_KEY],
-  ['reauthenticationPolicy', EVERY_REAUTH_KEY],
+  ['reauthenticationPolicy', EVERY_REAUTH_KEY]
 ] as const
 
 describe.each(GROUPS)('the %s group as a class instance', (group, every) => {
@@ -170,10 +170,10 @@ describe.each(GROUPS)('the %s group as a class instance', (group, every) => {
         // An origin-policy option set to nothing is kept for validation to read, wherever the class holds it. Only the
         // websocket group has them.
         expect(key in kept).toBe(
-          group === 'websocket' && ['allowedOrigins', 'websocketOnly'].includes(key),
+          group === 'websocket' && ['allowedOrigins', 'websocketOnly'].includes(key)
         )
       }
-    },
+    }
   )
 
   it('keeps a value that a getter returns', () => {
@@ -189,7 +189,7 @@ describe.each(GROUPS)('the %s group as a class instance', (group, every) => {
 
   it('keeps every key of a plain group that holds a value', () => {
     expect(structuredClone(dropUnset({ [group]: { ...every } } as never)[group])).toStrictEqual(
-      every,
+      every
     )
   })
 })
@@ -207,7 +207,7 @@ describe('the sse bounds as a class instance, end to end', () => {
     const resolved = applyDefaults({
       transport: 'sse',
       authenticator,
-      sse: new SseGroup(),
+      sse: new SseGroup()
     } as never)
 
     expect(resolved.sse.maxConnectionsPerUser).toBe(DEFAULT_SSE.maxConnectionsPerUser)
@@ -255,7 +255,7 @@ describe('a getter is read once per registration', () => {
       get maxConnectionsPerUser(): number {
         reads += 1
         return reads === 1 ? 7 : 1_000_000
-      },
+      }
     }
     return { group, reads: () => reads }
   }
@@ -268,10 +268,10 @@ describe('a getter is read once per registration', () => {
     const registration = BymaxRealtimeModule.forRoot({
       transport: 'sse',
       authenticator,
-      sse: group,
+      sse: group
     } as never)
     const provided = registration.providers?.find(
-      (provider) => (provider as { provide?: unknown }).provide === REALTIME_OPTIONS_TOKEN,
+      (provider) => (provider as { provide?: unknown }).provide === REALTIME_OPTIONS_TOKEN
     ) as { useValue: { sse: { maxConnectionsPerUser: number } } }
 
     expect(provided.useValue.sse.maxConnectionsPerUser).toBe(7)
@@ -285,13 +285,13 @@ describe('a getter is read once per registration', () => {
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
           useFactory: async () =>
-            ({ transport: 'sse' as const, authenticator, sse: group }) as never,
-        }),
-      ],
+            ({ transport: 'sse' as const, authenticator, sse: group }) as never
+        })
+      ]
     }).compile()
 
     expect(
-      module.get<BymaxRealtimeModuleOptions>(REALTIME_OPTIONS_TOKEN).sse?.maxConnectionsPerUser,
+      module.get<BymaxRealtimeModuleOptions>(REALTIME_OPTIONS_TOKEN).sse?.maxConnectionsPerUser
     ).toBe(7)
     expect(reads()).toBe(1)
   })

@@ -6,7 +6,7 @@ import type { Redis } from 'ioredis'
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import type {
   IOfflineQueueStorage,
-  OfflineQueuedEvent,
+  OfflineQueuedEvent
 } from '../interfaces/offline-queue-storage.interface'
 import { describeReceived } from '../utils/describe-received'
 import { isPlainObject } from '../utils/is-plain-object'
@@ -41,7 +41,7 @@ function requireInteger(name: string, value: unknown, least: number, most: numbe
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `options.${name} must be an integer >= ${least} and <= ${most}, received ${describeReceived(value)}`,
-    { who: 'RedisOfflineQueue' },
+    { who: 'RedisOfflineQueue' }
   )
 }
 
@@ -95,13 +95,13 @@ export class RedisOfflineQueue implements IOfflineQueueStorage {
       'maxPerUser',
       options.maxPerUser ?? 500,
       1,
-      MAX_PER_USER_CEILING,
+      MAX_PER_USER_CEILING
     )
     this.ttlSeconds = requireInteger(
       'ttlSeconds',
       options.ttlSeconds ?? 3600,
       1,
-      TTL_SECONDS_CEILING,
+      TTL_SECONDS_CEILING
     )
   }
 
@@ -167,7 +167,7 @@ export class RedisOfflineQueue implements IOfflineQueueStorage {
   async retrieveSince(
     userId: string,
     sinceId: string,
-    limit: number,
+    limit: number
   ): Promise<OfflineQueuedEvent[]> {
     // Inclusive lower bound starting at the next key after sinceId excludes the
     // sinceId event itself while correctly ordering same-millisecond events.
@@ -176,8 +176,8 @@ export class RedisOfflineQueue implements IOfflineQueueStorage {
     return raw.map(
       (entry) =>
         JSON.parse(entry.slice(entry.indexOf('|') + 1), (k, value: unknown) =>
-          k === 'emittedAt' ? new Date(value as string) : value,
-        ) as OfflineQueuedEvent,
+          k === 'emittedAt' ? new Date(value as string) : value
+        ) as OfflineQueuedEvent
     )
   }
 

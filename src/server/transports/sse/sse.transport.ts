@@ -13,21 +13,21 @@ import {
   REALTIME_INSTANCE_ID_TOKEN,
   REALTIME_OFFLINE_QUEUE_TOKEN,
   REALTIME_OPTIONS_TOKEN,
-  REALTIME_PUBSUB_TOKEN,
+  REALTIME_PUBSUB_TOKEN
 } from '../../constants/injection-tokens.constants'
 import type {
   IOfflineQueueStorage,
-  OfflineQueuedEvent,
+  OfflineQueuedEvent
 } from '../../interfaces/offline-queue-storage.interface'
 import type {
   AuthenticationResult,
-  ConnectionAuthContext,
+  ConnectionAuthContext
 } from '../../interfaces/connection-authenticator.interface'
 import type { IConnectionLifecycleHooks } from '../../interfaces/connection-lifecycle-hooks.interface'
 import type { BymaxRealtimeModuleOptions } from '../../interfaces/realtime-module-options.interface'
 import type {
   IRealtimePubSub,
-  RealtimePubSubMessage,
+  RealtimePubSubMessage
 } from '../../interfaces/realtime-pubsub.interface'
 import type { ITransport } from '../../interfaces/transport.interface'
 import { RealtimeMetricsTally } from '../../observability/realtime-metrics-tally'
@@ -123,7 +123,7 @@ export class SseTransport implements ITransport {
     // Optional so a transport built by hand keeps working; the module always provides it.
     @Optional()
     @Inject(RealtimeMetricsTally)
-    private readonly tally?: RealtimeMetricsTally,
+    private readonly tally?: RealtimeMetricsTally
   ) {}
 
   /**
@@ -159,7 +159,7 @@ export class SseTransport implements ITransport {
   /** Cut every connection given at once, so that no hook delays the next cut. */
   private async cutAll(
     records: ReadonlyArray<{ readonly connectionId: string }>,
-    reason?: string,
+    reason?: string
   ): Promise<void> {
     await Promise.all(records.map((conn) => this.disconnectLocal(conn.connectionId, reason)))
   }
@@ -222,8 +222,8 @@ export class SseTransport implements ITransport {
         tenantId: params.auth.tenantId,
         roles: params.auth.roles,
         rooms: params.auth.rooms,
-        metadata: params.auth.metadata,
-      },
+        metadata: params.auth.metadata
+      }
     }
     this.connections.register(record)
     this.replayBuffer.open(params.auth.userId)
@@ -277,7 +277,7 @@ export class SseTransport implements ITransport {
   /** Run `onDisconnect` for a released connection, giving up on it after `hookTimeoutMs`. */
   private async notifyDisconnect(
     record: ConnectionRecord,
-    reason: string | undefined,
+    reason: string | undefined
   ): Promise<void> {
     const failed = await runHook(
       () =>
@@ -293,10 +293,10 @@ export class SseTransport implements ITransport {
             userAgent: record.userAgent,
             connectedAt: record.connectedAt,
             durationMs: Date.now() - record.connectedAt.getTime(),
-            ...(reason !== undefined ? { reason } : {}),
-          },
+            ...(reason !== undefined ? { reason } : {})
+          }
         ]),
-      this.options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS,
+      this.options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS
     )
     if (failed) {
       logEvent(
@@ -305,9 +305,9 @@ export class SseTransport implements ITransport {
         'REALTIME_HOOK_FAILED',
         `onDisconnect hook failed`,
         {
-          hook: 'onDisconnect',
+          hook: 'onDisconnect'
         },
-        failed.error,
+        failed.error
       )
     }
   }
@@ -360,7 +360,7 @@ export class SseTransport implements ITransport {
       ? started(() => this.tryAppend(queue, userId, { id, event, data, emittedAt: new Date() }))
       : undefined
     const publish = started(() =>
-      this.tryPublish({ op: 'emitToUser', args: { userId, event, data, id } }),
+      this.tryPublish({ op: 'emitToUser', args: { userId, event, data, id } })
     )
     const queueFailure = await append
     const publishFailure = await publish
@@ -373,7 +373,7 @@ export class SseTransport implements ITransport {
         REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
         SseTransport.name,
         `${event} for ${userId} has no delivery path: the user is offline here and the offline queue failed`,
-        queueFailure.error,
+        queueFailure.error
       )
     }
     if (publishFailure !== undefined) this.reportPublishFailure('emitToUser', publishFailure)
@@ -384,9 +384,9 @@ export class SseTransport implements ITransport {
         {
           code: REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
           op: 'offlineAppend',
-          error: queueFailure.error,
+          error: queueFailure.error
         },
-        'Offline queue append failed',
+        'Offline queue append failed'
       )
     }
   }
@@ -395,7 +395,7 @@ export class SseTransport implements ITransport {
   private async tryAppend(
     queue: IOfflineQueueStorage,
     userId: string,
-    event: OfflineQueuedEvent,
+    event: OfflineQueuedEvent
   ): Promise<Failure | undefined> {
     try {
       await awaitable(queue.append(userId, event))
@@ -480,7 +480,7 @@ export class SseTransport implements ITransport {
     const closed = started(() => this.disconnectUserLocal(userId, reason))
     // The message names no user: an id can identify a person.
     await shielded(
-      this.publishRevocation('disconnectUser', { userId, reason }, "a user's connections"),
+      this.publishRevocation('disconnectUser', { userId, reason }, "a user's connections")
     )
     await closed
   }
@@ -499,7 +499,7 @@ export class SseTransport implements ITransport {
   private async publishRevocation(
     op: 'disconnect' | 'disconnectUser',
     args: object,
-    subject: string,
+    subject: string
   ): Promise<void> {
     try {
       await awaitable(this.pubsub.publish({ op, args, origin: this.instanceId }))
@@ -508,7 +508,7 @@ export class SseTransport implements ITransport {
         REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE,
         SseTransport.name,
         `the revocation of ${subject} could not be published`,
-        error,
+        error
       )
     }
   }
@@ -615,9 +615,9 @@ export class SseTransport implements ITransport {
         'REALTIME_DELIVERY_FAILED',
         `SSE delivery failed`,
         {
-          connectionId: conn.connectionId,
+          connectionId: conn.connectionId
         },
-        error,
+        error
       )
     }
   }
@@ -631,9 +631,9 @@ export class SseTransport implements ITransport {
       probe,
       backlog: new OutboundBacklog(
         { maxBytes: sse?.maxQueuedBytes ?? 0, maxEvents: sse?.maxQueuedEvents ?? 0 },
-        probe,
+        probe
       ),
-      stall: new StallWatch(sse?.stallHeartbeats ?? 0),
+      stall: new StallWatch(sse?.stallHeartbeats ?? 0)
     })
   }
 
@@ -644,7 +644,7 @@ export class SseTransport implements ITransport {
       this.cutSlowConsumer(
         connectionId,
         'its socket has taken nothing for several heartbeats',
-        tracked,
+        tracked
       )
     }
   }
@@ -656,7 +656,7 @@ export class SseTransport implements ITransport {
       connectionId,
       queuedEvents: tracked.backlog.queuedEvents,
       queuedBytes: tracked.backlog.queuedBytes,
-      heldBytes: tracked.probe.buffered(),
+      heldBytes: tracked.probe.buffered()
     })
     this.disconnectLocal(connectionId, REALTIME_ERROR_CODES.SLOW_CONSUMER).catch(
       (error: unknown) => {
@@ -666,15 +666,15 @@ export class SseTransport implements ITransport {
           'REALTIME_DISCONNECT_FAILED',
           `Closing a slow SSE connection failed`,
           { connectionId },
-          error,
+          error
         )
-      },
+      }
     )
   }
 
   /** Publish once to the bus; resolves with the failure, or `undefined` once the bus accepted it. */
   private async tryPublish(
-    message: Omit<RealtimePubSubMessage, 'origin'>,
+    message: Omit<RealtimePubSubMessage, 'origin'>
   ): Promise<Failure | undefined> {
     try {
       await awaitable(this.pubsub.publish({ ...message, origin: this.instanceId }))
@@ -695,7 +695,7 @@ export class SseTransport implements ITransport {
       this.logger,
       this.hooks,
       { code: REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE, op, error },
-      'pubsub.publish failed',
+      'pubsub.publish failed'
     )
   }
 
@@ -708,7 +708,7 @@ export class SseTransport implements ITransport {
       const oldest = userConnections.reduce((a, b) => (a.connectedAt <= b.connectedAt ? a : b))
       this.tally?.evicted('per_user_cap')
       await shielded(
-        this.disconnectLocal(oldest.connectionId, REALTIME_ERROR_CODES.TOO_MANY_CONNECTIONS),
+        this.disconnectLocal(oldest.connectionId, REALTIME_ERROR_CODES.TOO_MANY_CONNECTIONS)
       )
       userConnections = this.connections.byUser(userId, 'sse')
     }

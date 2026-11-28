@@ -80,7 +80,7 @@ async function redisProxy(): Promise<{
     url: `redis://127.0.0.1:${port}`,
     up: () => new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve)),
     down,
-    close: down,
+    close: down
   }
   proxies.push(proxy)
   return proxy
@@ -92,9 +92,9 @@ async function instance(pubClient: Redis): Promise<{ port: number; service: Real
       BymaxRealtimeWebSocketModule.forRoot({
         transport: 'websocket',
         authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-        websocket: { redisAdapter: { pubClient } },
-      }),
-    ],
+        websocket: { redisAdapter: { pubClient } }
+      })
+    ]
   }).compile()
   const app = module.createNestApplication()
   app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -102,7 +102,7 @@ async function instance(pubClient: Redis): Promise<{ port: number; service: Real
   apps.push(app)
   return {
     port: (app.getHttpServer().address() as AddressInfo).port,
-    service: app.get(RealtimeService),
+    service: app.get(RealtimeService)
   }
 }
 
@@ -112,7 +112,7 @@ async function listener(port: number): Promise<unknown[]> {
   const socket = ioClient(`http://127.0.0.1:${port}`, {
     auth: { token: 'ok' },
     transports: ['websocket'],
-    reconnection: false,
+    reconnection: false
   })
   sockets.push(socket)
   socket.on('notice', (data: unknown) => received.push(data))
@@ -149,7 +149,7 @@ describe('Redis adapter subscriber with a host client’s options', () => {
   it.each([
     ['ioredis defaults', {}],
     ['enableOfflineQueue false', { enableOfflineQueue: false }],
-    ['lazyConnect with enableOfflineQueue false', { lazyConnect: true, enableOfflineQueue: false }],
+    ['lazyConnect with enableOfflineQueue false', { lazyConnect: true, enableOfflineQueue: false }]
   ])('delivers across instances (%s)', async (_label, options: Extra) => {
     const pubA = client(REDIS_URL, options)
     const pubB = client(REDIS_URL, options)
@@ -167,7 +167,7 @@ describe('Redis adapter subscriber with a host client’s options', () => {
   // command. Expected: once Redis is reachable, an emit on A reaches a client of B.
   it.each([
     ['maxRetriesPerRequest 1', { maxRetriesPerRequest: 1 }],
-    ['commandTimeout 100', { commandTimeout: 100 }],
+    ['commandTimeout 100', { commandTimeout: 100 }]
   ])('delivers once Redis comes up after boot (%s)', async (_label, options: Extra) => {
     const proxy = await redisProxy()
     const a = await instance(client(REDIS_URL))

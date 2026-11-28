@@ -31,20 +31,20 @@ const config: Config = {
   transform: {
     '^.+\\.tsx?$': [
       'ts-jest',
-      { tsconfig: '<rootDir>/../tsconfig.jest.json', isolatedModules: true },
-    ],
+      { tsconfig: '<rootDir>/../tsconfig.jest.json', isolatedModules: true }
+    ]
   },
   moduleNameMapper: {
     '^@bymax-one/nest-realtime$': '<rootDir>/server/index.ts',
     '^@bymax-one/nest-realtime/internal$': '<rootDir>/internal/index.ts',
     '^@bymax-one/nest-realtime/shared$': '<rootDir>/shared/index.ts',
-    '^@bymax-one/nest-realtime/react$': '<rootDir>/react/index.ts',
+    '^@bymax-one/nest-realtime/react$': '<rootDir>/react/index.ts'
   },
   maxWorkers: '50%',
   passWithNoTests: false,
   clearMocks: true,
   restoreMocks: true,
-  collectCoverage: false,
+  collectCoverage: false
 }
 
 export default config

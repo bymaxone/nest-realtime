@@ -78,13 +78,13 @@ describe('root server binding (e2e)', () => {
     authenticate: async () => {
       authenticated.push('call')
       return { userId: `u${authenticated.length}` }
-    },
+    }
   }
 
   async function boot(
     hosts: readonly Type<unknown>[],
     namespace = '/rt',
-    async = false,
+    async = false
   ): Promise<number> {
     const options = { transport: 'websocket' as const, websocket: { namespace }, authenticator }
     const library = async
@@ -93,13 +93,13 @@ describe('root server binding (e2e)', () => {
           useFactory: () => ({
             transport: 'websocket' as const,
             websocket: options.websocket,
-            authenticator,
-          }),
+            authenticator
+          })
         })
       : BymaxRealtimeWebSocketModule.forRoot(options)
     const moduleRef = await Test.createTestingModule({
       imports: [library],
-      providers: [...hosts],
+      providers: [...hosts]
     }).compile()
     app = moduleRef.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -110,7 +110,7 @@ describe('root server binding (e2e)', () => {
   function open(port: number, namespace: string): Promise<ClientSocket> {
     const socket = ioClient(`http://127.0.0.1:${port}${namespace}`, {
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     clients.push(socket)
     return new Promise((resolve, reject) => {
@@ -185,7 +185,7 @@ describe('root server binding (e2e)', () => {
     const options = {
       transport: 'websocket' as const,
       websocket: { namespace: '/rt' },
-      authenticator,
+      authenticator
     }
     const library = BymaxRealtimeWebSocketModule.forRoot(options)
     const apps: INestApplication[] = []
@@ -220,14 +220,14 @@ describe('root server binding (e2e)', () => {
     await app?.get(LazyModuleLoader).load(() => LazyHostModule)
     const lazyReached = await open(port, '/').then(
       () => true,
-      () => false,
+      () => false
     )
     await open(port, '/rt')
 
     expect({ lazyReached, handled: host.count, library: authenticated.length }).toStrictEqual({
       lazyReached: true,
       handled: 0,
-      library: 1,
+      library: 1
     })
   })
 })

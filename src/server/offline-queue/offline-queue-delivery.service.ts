@@ -7,13 +7,13 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import {
   REALTIME_HOOKS_TOKEN,
   REALTIME_OFFLINE_QUEUE_TOKEN,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '../constants/injection-tokens.constants'
 import type { IConnectionLifecycleHooks } from '../interfaces/connection-lifecycle-hooks.interface'
 import type { BymaxRealtimeModuleOptions } from '../interfaces/realtime-module-options.interface'
 import type {
   IOfflineQueueStorage,
-  OfflineQueuedEvent,
+  OfflineQueuedEvent
 } from '../interfaces/offline-queue-storage.interface'
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { logEvent } from '../utils/log-event'
@@ -76,9 +76,9 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
         'warn',
         'REALTIME_RECONNECTS_GIVEN_UP',
         `reconnects given up on since the last report: ${count}, because the offline queue did not answer in ${this.timeoutMs} ms or already had ${this.maxPending} reads waiting`,
-        { count, timeoutMs: this.timeoutMs, maxPending: this.maxPending },
+        { count, timeoutMs: this.timeoutMs, maxPending: this.maxPending }
       )
-    },
+    }
   )
 
   constructor(
@@ -90,7 +90,7 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
     private readonly hooks?: IConnectionLifecycleHooks,
     @Optional()
     @Inject(REALTIME_OPTIONS_TOKEN)
-    options?: BymaxRealtimeModuleOptions,
+    options?: BymaxRealtimeModuleOptions
   ) {
     this.timeoutMs = options?.authenticateTimeoutMs ?? DEFAULT_TIMEOUT_MS
     this.maxPending = options?.maxPendingHandshakes ?? DEFAULT_MAX_PENDING
@@ -117,7 +117,7 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
   async retrieve(
     userId: string,
     lastEventId: string,
-    ringBufferIds: Set<string>,
+    ringBufferIds: Set<string>
   ): Promise<OfflineQueuedEvent[]> {
     const { events } = await shielded(this.retrieveGap(userId, lastEventId))
     const fresh = events.filter((e) => !ringBufferIds.has(e.id))
@@ -157,9 +157,9 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
         {
           code: REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
           op: 'offlineRetrieve',
-          error: err,
+          error: err
         },
-        'Offline queue retrieve failed',
+        'Offline queue retrieve failed'
       )
       return returnable({ events: [], degraded: true })
     }
@@ -170,7 +170,7 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
         'warn',
         'REALTIME_OFFLINE_QUEUE_LIMIT',
         `Offline queue retrieve hit the ${RETRIEVE_LIMIT}-event limit for user; older gap events may be dropped.`,
-        { limit: RETRIEVE_LIMIT },
+        { limit: RETRIEVE_LIMIT }
       )
     }
 
@@ -201,7 +201,7 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
         'REALTIME_OFFLINE_QUEUE_ACK_FAILED',
         `Offline queue acknowledge failed`,
         {},
-        err,
+        err
       )
     }
   }
@@ -231,7 +231,7 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
   async retrieveAppended(
     userId: string,
     lastEventId: string,
-    read: OfflineQueueRead,
+    read: OfflineQueueRead
   ): Promise<OfflineQueuedEvent[]> {
     const storage = this.storage
     const room = RETRIEVE_LIMIT - read.events.length
@@ -241,7 +241,7 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
       return returnable([])
     }
     const appended = await shielded(
-      this.read(storage, userId, read.events.at(-1)?.id ?? lastEventId, room),
+      this.read(storage, userId, read.events.at(-1)?.id ?? lastEventId, room)
     )
     return returnable(appended)
   }
@@ -251,7 +251,7 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
     storage: IOfflineQueueStorage,
     userId: string,
     sinceId: string,
-    limit: number,
+    limit: number
   ): Promise<OfflineQueuedEvent[]> {
     if (this.pending >= this.maxPending) {
       this.countTimeout()
@@ -272,7 +272,7 @@ export class OfflineQueueDeliveryService implements OnApplicationShutdown {
         timeoutError: () => new OfflineQueueTimeoutError(),
         onSettled: () => {
           this.pending -= 1
-        },
+        }
       })
       return unboxed(decided)
     } catch (err) {

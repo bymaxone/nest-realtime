@@ -15,7 +15,7 @@ import { Test } from '@nestjs/testing'
 import { BymaxRealtimeModule } from '../../src/server/realtime.module'
 import type {
   IOfflineQueueStorage,
-  OfflineQueuedEvent,
+  OfflineQueuedEvent
 } from '../../src/server/interfaces/offline-queue-storage.interface'
 
 const ENDPOINT = '/realtime/sse'
@@ -28,7 +28,7 @@ class RecordingQueue implements IOfflineQueueStorage {
     id,
     event: 'tick',
     data: { id },
-    emittedAt: new Date(),
+    emittedAt: new Date()
   }))
 
   async append(): Promise<void> {}
@@ -53,9 +53,9 @@ describe('SSE reconnect that resumes through the query parameter (e2e)', () => {
         BymaxRealtimeModule.forRoot({
           transport: 'sse',
           authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-          offlineQueue: queue,
-        }),
-      ],
+          offlineQueue: queue
+        })
+      ]
     }).compile()
     app = moduleRef.createNestApplication()
     await app.listen(0)
@@ -71,7 +71,7 @@ describe('SSE reconnect that resumes through the query parameter (e2e)', () => {
   function open(
     query: string,
     until = 'connection:established',
-    headers: Record<string, string> = {},
+    headers: Record<string, string> = {}
   ): Promise<string> {
     return new Promise((resolve, reject) => {
       const req = get(
@@ -79,7 +79,7 @@ describe('SSE reconnect that resumes through the query parameter (e2e)', () => {
           host: '127.0.0.1',
           port,
           path: `${ENDPOINT}${query}`,
-          headers: { accept: 'text/event-stream', ...headers },
+          headers: { accept: 'text/event-stream', ...headers }
         },
         (res) => {
           let text = ''
@@ -90,7 +90,7 @@ describe('SSE reconnect that resumes through the query parameter (e2e)', () => {
             resolve(text)
             req.destroy()
           })
-        },
+        }
       )
       req.on('error', (error) => {
         if (!req.destroyed) reject(error)

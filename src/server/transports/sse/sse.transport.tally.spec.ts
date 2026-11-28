@@ -24,7 +24,7 @@ describe('SseTransport counts in the tally', () => {
     transport: ReturnType<typeof build>['transport'],
     connectionId: string,
     userId = 'u1',
-    outbound?: OutboundProbe,
+    outbound?: OutboundProbe
   ): Promise<MessageEvent[]> {
     const received: MessageEvent[] = []
     const subject = new Subject<MessageEvent>()
@@ -36,7 +36,7 @@ describe('SseTransport counts in the tally', () => {
       close$: new Subject<void>(),
       ip: '127.0.0.1',
       userAgent: undefined,
-      outbound,
+      outbound
     })
     return received
   }

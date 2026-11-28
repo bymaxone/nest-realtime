@@ -30,17 +30,17 @@ describe('logEvent', () => {
     const warn = jest.fn()
     const error = jest.fn()
     logEvent({ warn, error }, 'warn', 'REALTIME_HOOK_FAILED', 'a hook failed', {
-      hook: 'onConnect',
+      hook: 'onConnect'
     })
     logEvent({ warn, error }, 'error', 'REALTIME_HANDSHAKE_FAILED', 'a handshake failed')
     expect(warn).toHaveBeenCalledWith({
       event: 'REALTIME_HOOK_FAILED',
       message: 'a hook failed',
-      hook: 'onConnect',
+      hook: 'onConnect'
     })
     expect(error).toHaveBeenCalledWith({
       event: 'REALTIME_HANDSHAKE_FAILED',
-      message: 'a handshake failed',
+      message: 'a handshake failed'
     })
   })
 
@@ -56,13 +56,13 @@ describe('logEvent', () => {
       'REALTIME_HOOK_FAILED',
       'a hook failed',
       { event: 'REPLACED', message: 'replaced', err: 'replaced', hook: 'onConnect' } as never,
-      cause,
+      cause
     )
     expect(warn).toHaveBeenCalledWith({
       event: 'REALTIME_HOOK_FAILED',
       message: 'a hook failed',
       hook: 'onConnect',
-      err: cause,
+      err: cause
     })
   })
 })
@@ -74,14 +74,14 @@ describe('logEvent and the err key', () => {
     const warn = jest.fn()
     logEvent({ warn, error: jest.fn() }, 'warn', 'REALTIME_HOOK_FAILED', 'a hook failed', {
       err: 'from a field',
-      hook: 'onConnect',
+      hook: 'onConnect'
     } as never)
     const [line] = warn.mock.calls[0] as [Record<string, unknown>]
     expect('err' in line).toBe(false)
     expect(line).toEqual({
       event: 'REALTIME_HOOK_FAILED',
       message: 'a hook failed',
-      hook: 'onConnect',
+      hook: 'onConnect'
     })
   })
 
@@ -93,10 +93,10 @@ describe('logEvent and the err key', () => {
     const fields = {
       get n(): number {
         throw new Error('getter threw')
-      },
+      }
     }
     expect(() =>
-      logEvent({ warn, error: jest.fn() }, 'warn', 'REALTIME_HOOK_FAILED', 'a hook failed', fields),
+      logEvent({ warn, error: jest.fn() }, 'warn', 'REALTIME_HOOK_FAILED', 'a hook failed', fields)
     ).not.toThrow()
     expect(warn).not.toHaveBeenCalled()
   })
@@ -108,7 +108,7 @@ describe('logEvent and the keys a logger reads as its own', () => {
   // change what the line says or how it is filed; `event`, `message` and `err` are the library's alone for the same reason.
   it.each([
     ['no error', undefined],
-    ['an error', new Error('boom')],
+    ['an error', new Error('boom')]
   ])('drops a field named msg or level, with %s', (_name, error) => {
     const warn = jest.fn()
     logEvent(
@@ -117,7 +117,7 @@ describe('logEvent and the keys a logger reads as its own', () => {
       'REALTIME_HOOK_FAILED',
       'a hook failed',
       { msg: 'from a field', level: 'debug', hook: 'onConnect' } as never,
-      error,
+      error
     )
     const [line] = warn.mock.calls[0] as [Record<string, unknown>]
     expect('msg' in line).toBe(false)
@@ -138,12 +138,12 @@ describe('logEvent and the names a logger adds to a line itself', () => {
       const warn = jest.fn()
       logEvent({ warn, error: jest.fn() }, 'warn', 'REALTIME_HOOK_FAILED', 'a hook failed', {
         [key]: 'from a field',
-        hook: 'onConnect',
+        hook: 'onConnect'
       } as never)
       const [line] = warn.mock.calls[0] as [Record<string, unknown>]
       expect(key in line).toBe(false)
       expect(line['hook']).toBe('onConnect')
-    },
+    }
   )
 })
 
@@ -156,21 +156,21 @@ describe('the event catalog', () => {
     '%s is written by the library and documented in the README',
     (code) => {
       const written = sources.filter(
-        (text) => text.includes(`'${code}'`) && !text.includes('REALTIME_LOG_EVENTS = ['),
+        (text) => text.includes(`'${code}'`) && !text.includes('REALTIME_LOG_EVENTS = [')
       )
       expect(written.length).toBeGreaterThan(0)
       expect(readFileSync(join(SRC, '..', 'README.md'), 'utf8')).toContain(`\`${code}\``)
-    },
+    }
   )
 
   // Scenario: a code is written that the table does not list. Expected: none, so the catalog is the whole set.
   it('lists every code the library writes', () => {
     const used = new Set(
-      sources.flatMap((text) => [...text.matchAll(/'(REALTIME_[A-Z_]+)'/g)].map((m) => m[1]!)),
+      sources.flatMap((text) => [...text.matchAll(/'(REALTIME_[A-Z_]+)'/g)].map((m) => m[1]!))
     )
     const events = new Set<string>(REALTIME_LOG_EVENTS)
     const eventCalls = sources.flatMap((text) =>
-      [...text.matchAll(/(?:logEvent\([^)]*?|event: )'(REALTIME_[A-Z_]+)'/gs)].map((m) => m[1]!),
+      [...text.matchAll(/(?:logEvent\([^)]*?|event: )'(REALTIME_[A-Z_]+)'/gs)].map((m) => m[1]!)
     )
     for (const code of eventCalls) expect(events.has(code)).toBe(true)
     expect(used.size).toBeGreaterThan(0)
@@ -206,13 +206,13 @@ describe('what a warn or error line carries', () => {
         },
         onDeliveryFailure: () => {
           throw new Error('failure hook boom')
-        },
+        }
       },
       offlineQueue: {
         append: () => Promise.reject(new Error('queue down')),
         retrieveSince: async () => [],
-        acknowledge: async () => undefined,
-      },
+        acknowledge: async () => undefined
+      }
     })
     publish.mockRejectedValue(new Error('bus down'))
     const subject = new Subject<MessageEvent>()
@@ -224,7 +224,7 @@ describe('what a warn or error line carries', () => {
       close$: new Subject<void>(),
       ip: '127.0.0.1',
       userAgent: undefined,
-      outbound: { written: () => 0, buffered: () => 10 },
+      outbound: { written: () => 0, buffered: () => 10 }
     })
 
     await transport.emitToUser(USER, 'e', 1).catch(() => undefined)
@@ -292,8 +292,8 @@ describe('what a log message may carry', () => {
         expect({ path, message }).toEqual({
           path,
           message: expect.not.stringMatching(
-            /describeError|\.message|\$\{[^}]*\b(err|error|reason|failed|cause)\b/i,
-          ),
+            /describeError|\.message|\$\{[^}]*\b(err|error|reason|failed|cause)\b/i
+          )
         })
       }
     }
@@ -304,7 +304,7 @@ describe('what a log message may carry', () => {
     const offenders = sources
       .filter(({ path }) => !path.endsWith('log-event.ts'))
       .filter(({ text }) =>
-        calls(text).some((args) => args.some((arg) => arg.includes('describeError'))),
+        calls(text).some((args) => args.some((arg) => arg.includes('describeError')))
       )
       .map(({ path }) => path)
     expect(offenders).toEqual([])

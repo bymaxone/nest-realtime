@@ -10,7 +10,7 @@ const KIND_OF_TYPE: Readonly<Record<string, string>> = {
   bigint: 'a bigint',
   symbol: 'a symbol',
   function: 'a function',
-  undefined: 'undefined',
+  undefined: 'undefined'
 }
 
 /** Whether a value is an array; a revoked proxy throws on the test, and is then not one. */

@@ -30,7 +30,7 @@ function drive(start: () => Promise<unknown>, rejected: boolean, done: jest.Done
   realThen.call(
     start(),
     () => finish(false),
-    () => finish(true),
+    () => finish(true)
   )
 }
 
@@ -42,20 +42,20 @@ const plants: Array<[string, () => void]> = [
         arrayProto['push'] = realPush
         return 0
       }
-    },
+    }
   ],
   [
     'a push that always does nothing',
     () => {
       arrayProto['push'] = () => 0
-    },
+    }
   ],
   [
     'an array iterator that yields nothing',
     () => {
       arrayProto[Symbol.iterator] = function* () {}
-    },
-  ],
+    }
+  ]
 ]
 
 afterEach(restoreAll)
@@ -65,7 +65,7 @@ describe.each(plants)('with %s planted by a transport call', (_name, plant) => {
   it('disconnect still rejects when one transport refused', (done) => {
     const composite = new CompositeTransport(
       { disconnect: () => Promise.reject(REFUSED) } as never,
-      { disconnect: async () => plant() } as never,
+      { disconnect: async () => plant() } as never
     )
 
     drive(() => composite.disconnect('c-remote', 'revoked'), true, done)
@@ -79,7 +79,7 @@ describe.each(plants)('with %s planted by a transport call', (_name, plant) => {
     }
     const composite = new CompositeTransport(
       { emitToRoom: refuse } as never,
-      { emitToRoom: refuse } as never,
+      { emitToRoom: refuse } as never
     )
 
     drive(() => composite.emitToRoom('project:9', 'evt', {}), true, done)

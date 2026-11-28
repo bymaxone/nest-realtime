@@ -155,7 +155,7 @@ describe('copyRegExp', () => {
     const calls: Array<{ name: string; receiver: unknown; count: number }> = []
     const names = ['source', 'ignoreCase', 'sticky']
     const saved = names.map(
-      (name) => [name, Object.getOwnPropertyDescriptor(RegExp.prototype, name)] as const,
+      (name) => [name, Object.getOwnPropertyDescriptor(RegExp.prototype, name)] as const
     )
     for (const [name, descriptor] of saved) {
       const original = (descriptor as PropertyDescriptor).get as () => unknown
@@ -164,7 +164,7 @@ describe('copyRegExp', () => {
           calls.push({ name, receiver: this, count: args.length })
           return Reflect.apply(original, this, [])
         },
-        configurable: true,
+        configurable: true
       })
     }
     let isolated: typeof copyRegExp | undefined
@@ -183,7 +183,7 @@ describe('copyRegExp', () => {
     expect(calls.map(({ name, count }) => [name, count])).toStrictEqual([
       ['source', 0],
       ['sticky', 0],
-      ['ignoreCase', 0],
+      ['ignoreCase', 0]
     ])
     expect(calls.every(({ receiver }) => receiver === subject)).toBe(true)
   })
@@ -192,7 +192,7 @@ describe('copyRegExp', () => {
   // runtime. Expected: the flags it can read are kept and the copy is made.
   it('copies a RegExp when the accessors of the newer flags were absent at load', () => {
     const saved = ['hasIndices', 'unicodeSets'].map(
-      (name) => [name, Object.getOwnPropertyDescriptor(RegExp.prototype, name)] as const,
+      (name) => [name, Object.getOwnPropertyDescriptor(RegExp.prototype, name)] as const
     )
     let isolated: typeof copyRegExp | undefined
     for (const [name] of saved) Reflect.deleteProperty(RegExp.prototype, name)
@@ -216,7 +216,7 @@ describe('copyRegExp', () => {
     expect([copy?.test('good'), copy?.test('good'), copy?.test('good')]).toStrictEqual([
       true,
       true,
-      true,
+      true
     ])
   })
 
@@ -225,7 +225,7 @@ describe('copyRegExp', () => {
   it.each([
     ['a subclass', () => new (class Mine extends RegExp {})('x')],
     ['a RegExp with a property of its own', () => Object.assign(/x/, { test: () => false })],
-    ['a RegExp from another realm', () => vm.runInNewContext('/x/g') as unknown],
+    ['a RegExp from another realm', () => vm.runInNewContext('/x/g') as unknown]
   ])('gives no copy of %s', (_name, build) => {
     expect(copyRegExp(build())).toBeUndefined()
   })
@@ -243,7 +243,7 @@ describe('copyRegExp', () => {
     ['a Proxy over a RegExp', () => new Proxy(/x/, {})],
     ['a string', () => 'x'],
     ['null', () => null],
-    ['an object that answers source and flags', () => ({ source: 'x', flags: '' })],
+    ['an object that answers source and flags', () => ({ source: 'x', flags: '' })]
   ])('returns nothing for %s', (_name, build) => {
     expect(copyRegExp(build())).toBeUndefined()
   })

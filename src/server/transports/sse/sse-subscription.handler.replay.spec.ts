@@ -22,7 +22,7 @@ import {
   mkReq,
   mkRes,
   build,
-  StubDelivery,
+  StubDelivery
 } from '../../../../test/fixtures/sse/subscription-harness'
 import { SseSubscriptionHandler } from './sse-subscription.handler'
 
@@ -38,7 +38,7 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
     const replayed: MessageEvent = { id: 'e2', type: 'evt', data: { n: 2 } }
     const transport = mkTransport({
       emitConnectionEvent: false,
-      getReplayEvents: jest.fn().mockReturnValue([replayed]),
+      getReplayEvents: jest.fn().mockReturnValue([replayed])
     })
     const req = mkReq({ headers: { 'last-event-id': 'e1' } })
     const handler = build(transport, mkHeartbeat(), mkOptions())
@@ -60,7 +60,7 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
   it('emits nothing extra when the replay buffer has no events for Last-Event-ID', async () => {
     const transport = mkTransport({
       emitConnectionEvent: false,
-      getReplayEvents: jest.fn().mockReturnValue([]),
+      getReplayEvents: jest.fn().mockReturnValue([])
     })
     const req = mkReq({ headers: { 'last-event-id': 'e1' } })
     const handler = build(transport, mkHeartbeat(), mkOptions())
@@ -85,14 +85,14 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
       retrieve: jest
         .fn()
         .mockResolvedValue([{ id: 'q1', event: 'queued', data: { x: 1 }, emittedAt: new Date() }]),
-      acknowledge: jest.fn().mockResolvedValue(undefined),
+      acknowledge: jest.fn().mockResolvedValue(undefined)
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
       mkOptions({ sse: { emitConnectionEvent: false } }),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
     const stream = await handler.handle(mkReq({ headers: { 'last-event-id': '0' } }), mkRes())
     const events = collect(stream)
@@ -115,7 +115,7 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
           params.subject.next(liveEvent)
         }),
       emitConnectionEvent: false,
-      getReplayEvents: jest.fn().mockReturnValue([]),
+      getReplayEvents: jest.fn().mockReturnValue([])
     })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     const stream = await handler.handle(mkReq(), mkRes())
@@ -139,23 +139,23 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
           params.subject.next(liveEvent)
         }),
       emitConnectionEvent: false,
-      getReplayEvents: jest.fn().mockReturnValue([]),
+      getReplayEvents: jest.fn().mockReturnValue([])
     })
     const offlineDelivery = new StubDelivery({
       retrieveAppended: jest.fn().mockResolvedValue([]),
       retrieve: jest
         .fn()
         .mockResolvedValue([
-          { id: 'off-1', event: 'offline', data: { q: 1 }, emittedAt: new Date() },
+          { id: 'off-1', event: 'offline', data: { q: 1 }, emittedAt: new Date() }
         ]),
-      acknowledge: jest.fn().mockResolvedValue(undefined),
+      acknowledge: jest.fn().mockResolvedValue(undefined)
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
       mkOptions({ sse: { emitConnectionEvent: false } }),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
     const stream = await handler.handle(mkReq({ headers: { 'last-event-id': '0' } }), mkRes())
     const events: MessageEvent[] = []
@@ -175,12 +175,12 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
     const replayEvent: MessageEvent = { type: 'x', data: {} }
     const transport = mkTransport({
       getReplayEvents: jest.fn().mockReturnValue([replayEvent]),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
-      mkOptions({ sse: { emitConnectionEvent: false } }),
+      mkOptions({ sse: { emitConnectionEvent: false } })
     )
     const stream = await handler.handle(mkReq({ headers: { 'last-event-id': '0' } }), mkRes())
     const events = collect(stream)
@@ -195,19 +195,19 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
     const queued = (id: string) => ({ id, event: 'evt', data: {}, emittedAt: new Date() })
     const transport = mkTransport({
       getReplayEvents: jest.fn().mockReturnValue([inRing]),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const offlineDelivery = new OfflineQueueDeliveryService({
       retrieveSince: afterCursor([queued('a'), queued('b')]),
       acknowledge: async () => undefined,
-      append: async () => undefined,
+      append: async () => undefined
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
       mkOptions(),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
 
     const stream = await handler.handle(mkReq({ headers: { 'last-event-id': '0' } }), mkRes())
@@ -219,19 +219,19 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
     const replayEvent: MessageEvent = { type: 'x', data: {} }
     const transport = mkTransport({
       getReplayEvents: jest.fn().mockReturnValue([replayEvent]),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const offlineDelivery = new OfflineQueueDeliveryService({
       retrieveSince: afterCursor([{ id: 'q1', event: 'evt', data: {}, emittedAt: new Date() }]),
       acknowledge: async () => undefined,
-      append: async () => undefined,
+      append: async () => undefined
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
       mkOptions(),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
 
     const stream = await handler.handle(mkReq({ headers: { 'last-event-id': '0' } }), mkRes())
@@ -245,19 +245,19 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
     const acknowledge = jest.fn().mockResolvedValue(undefined)
     const transport = mkTransport({
       getReplayEvents: jest.fn().mockReturnValue([]),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const offlineDelivery = new StubDelivery({
       retrieveAppended: jest.fn().mockResolvedValue([]),
       retrieve: jest.fn().mockResolvedValue([]),
-      acknowledge,
+      acknowledge
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
       mkOptions({ sse: { emitConnectionEvent: false } }),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
     const stream = await handler.handle(mkReq({ headers: { 'last-event-id': '0' } }), mkRes())
     const sub = stream.subscribe()
@@ -274,14 +274,14 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
     const offlineDelivery = new StubDelivery({
       retrieveAppended: jest.fn().mockResolvedValue([]),
       retrieve: jest.fn().mockResolvedValue([queued]),
-      acknowledge,
+      acknowledge
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
       mkOptions({ sse: { emitConnectionEvent: false } }),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
     const stream = await handler.handle(mkReq({ headers: { 'last-event-id': '0' } }), mkRes())
     const events: MessageEvent[] = []
@@ -303,14 +303,14 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
       retrieve: jest
         .fn()
         .mockResolvedValue([{ id: 'q1', event: 'queued', data: {}, emittedAt: new Date() }]),
-      acknowledge,
+      acknowledge
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
       mkOptions({ sse: { emitConnectionEvent: false } }),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
     await handler.handle(mkReq({ headers: { 'last-event-id': '0' } }), mkRes())
     expect(acknowledge).not.toHaveBeenCalled()
@@ -322,14 +322,14 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
     const retrieve = jest.fn().mockResolvedValue([])
     const offlineDelivery = new StubDelivery({
       retrieve,
-      acknowledge: jest.fn().mockResolvedValue(undefined),
+      acknowledge: jest.fn().mockResolvedValue(undefined)
     })
     const handler = new SseSubscriptionHandler(
       mkTransport({ emitConnectionEvent: false }),
       mkHeartbeat(),
       mkOptions(),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
     await handler.handle(mkReq(), mkRes())
     expect(retrieve).not.toHaveBeenCalled()
@@ -341,21 +341,21 @@ describe('SseSubscriptionHandler — replay and offline queue', () => {
     const acknowledge = jest.fn().mockResolvedValue(undefined)
     const transport = mkTransport({
       getReplayEvents: jest.fn().mockReturnValue([]),
-      emitConnectionEvent: false,
+      emitConnectionEvent: false
     })
     const offlineDelivery = new StubDelivery({
       retrieveAppended: jest.fn().mockResolvedValue([]),
       retrieve: jest
         .fn()
         .mockResolvedValue([{ id: 'q1', event: 'queued', data: {}, emittedAt: new Date() }]),
-      acknowledge,
+      acknowledge
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
       mkOptions({ sse: { emitConnectionEvent: false } }),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
     const stream = await handler.handle(mkReq({ headers: { 'last-event-id': '0' } }), mkRes())
     // take(1) completes and closes the subscriber the instant the first event is emitted.

@@ -15,7 +15,7 @@ import {
   withConstructorReplacedAndRestored,
   hostCallThatSwapsInside,
   withPromiseForged,
-  withSelfErasingThen,
+  withSelfErasingThen
 } from '../../../test/support/forged-promise'
 import {
   build,
@@ -24,7 +24,7 @@ import {
   mkConnections,
   mkOptions,
   mkRealtime,
-  mkRecord,
+  mkRecord
 } from '../../../test/fixtures/reauthentication/harness'
 import { OfflineQueueDeliveryService } from '../offline-queue/offline-queue-delivery.service'
 import { AuthenticationGate } from '../services/authentication-gate.service'
@@ -37,7 +37,7 @@ const CONTEXT: ConnectionAuthContext = {
   cookies: {},
   query: {},
   ip: '203.0.113.9',
-  userAgent: undefined,
+  userAgent: undefined
 }
 
 const ATTACKER = { userId: 'attacker' }
@@ -60,8 +60,8 @@ describe.each(FORGED_BUILTINS)('with Promise.%s replaced after load', (kind) => 
       {
         authenticate: async () => {
           throw failure
-        },
-      } as never,
+        }
+      } as never
     )
 
     const outcome = await withPromiseForged(kind, ATTACKER, async () => {
@@ -83,7 +83,7 @@ describe.each(FORGED_BUILTINS)('with Promise.%s replaced after load', (kind) => 
       realtime,
       // An async function, not `mockResolvedValue`: that calls `Promise.resolve`, and would be forged itself.
       mkAuth(jest.fn(async () => false)),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
 
     await withPromiseForged(kind, true, async () => {
@@ -97,11 +97,11 @@ describe.each(FORGED_BUILTINS)('with Promise.%s replaced after load', (kind) => 
   it('a replay carries only what the store returned', async () => {
     const storage = { retrieveSince: async () => [] }
     const queue = new OfflineQueueDeliveryService(storage as never, undefined, {
-      authenticateTimeoutMs: 1_000,
+      authenticateTimeoutMs: 1_000
     } as never)
 
     const events = await withPromiseForged(kind, INJECTED, () =>
-      queue.retrieve('u1', '0', new Set()),
+      queue.retrieve('u1', '0', new Set())
     )
 
     expect(events).toEqual([])
@@ -110,11 +110,11 @@ describe.each(FORGED_BUILTINS)('with Promise.%s replaced after load', (kind) => 
   it('the second read of a replay carries only what the store returned', async () => {
     const storage = { retrieveSince: async () => [] }
     const queue = new OfflineQueueDeliveryService(storage as never, undefined, {
-      authenticateTimeoutMs: 1_000,
+      authenticateTimeoutMs: 1_000
     } as never)
 
     const events = await withPromiseForged(kind, INJECTED, () =>
-      queue.retrieveAppended('u1', '0', { events: [], degraded: false }),
+      queue.retrieveAppended('u1', '0', { events: [], degraded: false })
     )
 
     expect(events).toEqual([])
@@ -142,11 +142,11 @@ describe('with a then that delegates, as an APM wraps it, and fake timers', () =
   it('the gate admits what the authenticator admitted and refuses on the deadline', async () => {
     const admit = new AuthenticationGate(
       { authenticateTimeoutMs: 50 } as never,
-      { authenticate: async () => ({ userId: 'u1' }) } as never,
+      { authenticate: async () => ({ userId: 'u1' }) } as never
     )
     const hang = new AuthenticationGate(
       { authenticateTimeoutMs: 50 } as never,
-      { authenticate: () => new Promise(() => undefined) } as never,
+      { authenticate: () => new Promise(() => undefined) } as never
     )
 
     const admitted = await withDelegatingThen(() => admit.authenticate(CONTEXT))
@@ -168,7 +168,7 @@ describe('with a then that delegates, as an APM wraps it, and fake timers', () =
 
   it.each([
     [true, 0],
-    [false, 1],
+    [false, 1]
   ])(
     'a connection whose revalidate answered %s is disconnected %i times',
     async (answer, calls) => {
@@ -177,7 +177,7 @@ describe('with a then that delegates, as an APM wraps it, and fake timers', () =
         mkConnections([mkRecord()]),
         realtime,
         mkAuth(jest.fn(async () => answer)),
-        mkOptions({ intervalSeconds: 60 }),
+        mkOptions({ intervalSeconds: 60 })
       )
 
       await withDelegatingThen(async () => {
@@ -186,7 +186,7 @@ describe('with a then that delegates, as an APM wraps it, and fake timers', () =
       })
 
       expect(realtime.disconnect).toHaveBeenCalledTimes(calls)
-    },
+    }
   )
 
   it('a replay carries what the store returned', async () => {
@@ -195,8 +195,8 @@ describe('with a then that delegates, as an APM wraps it, and fake timers', () =
       { retrieveSince: async () => stored } as never,
       undefined,
       {
-        authenticateTimeoutMs: 50,
-      } as never,
+        authenticateTimeoutMs: 50
+      } as never
     )
 
     const events = await withDelegatingThen(() => queue.retrieve('u1', '0', new Set()))
@@ -212,11 +212,11 @@ describe('with Promise.prototype.constructor replaced', () => {
       mkConnections([mkRecord()]),
       realtime,
       mkAuth(jest.fn(async () => true)),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
     const real = Object.getOwnPropertyDescriptor(
       Promise.prototype,
-      'constructor',
+      'constructor'
     ) as PropertyDescriptor
     Object.defineProperty(Promise.prototype, 'constructor', { ...real, value: function Fake() {} })
     try {
@@ -259,7 +259,7 @@ describe('with the constructor replaced and put back by a forged then', () => {
       mkConnections([mkRecord()]),
       realtime,
       mkAuth(jest.fn(async () => false)),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
 
     await withConstructorReplacedAndRestored(true, async () => {
@@ -274,7 +274,7 @@ describe('with the constructor replaced and put back by a forged then', () => {
     const queue = new OfflineQueueDeliveryService(
       { retrieveSince: async () => [] } as never,
       undefined,
-      { authenticateTimeoutMs: 1_000 } as never,
+      { authenticateTimeoutMs: 1_000 } as never
     )
     let events: unknown
     let failure: unknown
@@ -325,7 +325,7 @@ describe('with the constructor replaced inside the host call and put back by a f
       mkConnections([record]),
       realtime,
       mkAuth(jest.fn(host.call)),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
 
     try {
@@ -344,13 +344,13 @@ describe('with a then that erases itself, planted on a root prototype before the
   // before anything is resolved, and the planted answer is never used.
   it.each([
     ['Object.prototype', Object.prototype],
-    ['Array.prototype', Array.prototype],
+    ['Array.prototype', Array.prototype]
   ])(
     'the handshake gate refuses, and does not admit the identity planted on %s',
     async (_name, root) => {
       const gate = new AuthenticationGate(
         {} as never,
-        { authenticate: async () => ({ userId: 'alice' }) } as never,
+        { authenticate: async () => ({ userId: 'alice' }) } as never
       )
       let outcome: unknown
       let failure: unknown
@@ -365,7 +365,7 @@ describe('with a then that erases itself, planted on a root prototype before the
 
       expect(outcome).toBeUndefined()
       expect(failure).toMatchObject(REFUSED)
-    },
+    }
   )
 
   it('a connection whose revalidate answered false is still disconnected', async () => {
@@ -374,7 +374,7 @@ describe('with a then that erases itself, planted on a root prototype before the
       mkConnections([mkRecord()]),
       realtime,
       mkAuth(jest.fn(async () => false)),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
 
     await withSelfErasingThen(Object.prototype, true, async () => {
@@ -387,12 +387,12 @@ describe('with a then that erases itself, planted on a root prototype before the
 
   it.each([
     ['Object.prototype', Object.prototype],
-    ['Array.prototype', Array.prototype],
+    ['Array.prototype', Array.prototype]
   ])('a replay is refused, and carries no event planted on %s', async (_name, root) => {
     const queue = new OfflineQueueDeliveryService(
       { retrieveSince: async () => [{ id: 'e1', event: 'x', data: {}, createdAt: 0 }] } as never,
       undefined,
-      { authenticateTimeoutMs: 1_000 } as never,
+      { authenticateTimeoutMs: 1_000 } as never
     )
     let events: unknown
     let failure: unknown
@@ -417,13 +417,13 @@ describe('with a then that erases itself, planted on a root prototype before the
         retrieveSince: () => {
           Object.defineProperty(Function.prototype, 'then', {
             configurable: true,
-            value: undefined,
+            value: undefined
           })
           return []
-        },
+        }
       } as never,
       undefined,
-      { authenticateTimeoutMs: 1_000 } as never,
+      { authenticateTimeoutMs: 1_000 } as never
     )
     let gap: unknown
     let failure: unknown
@@ -456,10 +456,10 @@ describe('with a then that erases itself, planted on a root prototype before the
       {
         retrieveSince: () => {
           throw refusal
-        },
+        }
       } as never,
       undefined,
-      { authenticateTimeoutMs: 1_000 } as never,
+      { authenticateTimeoutMs: 1_000 } as never
     )
     let gap: unknown
     let failure: unknown
@@ -484,11 +484,11 @@ describe('with a then that erases itself, planted on a root prototype before the
             setImmediate(() => {
               plantSelfErasingThen(Object.prototype, { events: INJECTED, degraded: false })
               reject(new Error('store down'))
-            }),
-          ),
+            })
+          )
       } as never,
       undefined,
-      { authenticateTimeoutMs: 1_000 } as never,
+      { authenticateTimeoutMs: 1_000 } as never
     )
     let gap: unknown
     let failure: unknown
@@ -512,7 +512,7 @@ describe('with a then that erases itself, planted on a root prototype before the
       id: `e${i}`,
       event: 'x',
       data: {},
-      createdAt: 0,
+      createdAt: 0
     }))
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {
       plantSelfErasingThen(Object.prototype, { events: INJECTED, degraded: false })
@@ -520,7 +520,7 @@ describe('with a then that erases itself, planted on a root prototype before the
     const queue = new OfflineQueueDeliveryService(
       { retrieveSince: () => full } as never,
       undefined,
-      { authenticateTimeoutMs: 1_000 } as never,
+      { authenticateTimeoutMs: 1_000 } as never
     )
     let gap: unknown
     let failure: unknown
@@ -542,7 +542,7 @@ describe('with a then that erases itself, planted on a root prototype before the
   // refuses; an empty gap is not a reason to skip the check the other returns make.
   it('a gap read without a store refuses a then planted before it', async () => {
     const queue = new OfflineQueueDeliveryService(undefined, undefined, {
-      authenticateTimeoutMs: 1_000,
+      authenticateTimeoutMs: 1_000
     } as never)
     let gap: unknown
     let failure: unknown
@@ -564,7 +564,7 @@ describe('with a then that erases itself, planted on a root prototype before the
   // returns make.
   it('a second read with nothing to ask refuses a then planted on arrays', async () => {
     const queue = new OfflineQueueDeliveryService(undefined, undefined, {
-      authenticateTimeoutMs: 1_000,
+      authenticateTimeoutMs: 1_000
     } as never)
     let appended: unknown
     let failure: unknown

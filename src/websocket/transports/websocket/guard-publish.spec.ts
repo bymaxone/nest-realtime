@@ -13,7 +13,7 @@ import { RealtimeIoAdapter } from './realtime-io-adapter'
 
 // The Redis adapter's constructor is replaced, so what it is given can be called directly.
 jest.mock('@socket.io/redis-adapter', () => ({ createAdapter: jest.fn().mockReturnValue({}) }), {
-  virtual: true,
+  virtual: true
 })
 
 /** A client whose methods need their own instance, as ioredis's do. */
@@ -55,7 +55,7 @@ describe('guardPublish', () => {
     const onFailure = jest.fn()
 
     await expect(guardPublish(client, onFailure).publish('channel', 'message')).rejects.toBe(
-      failure,
+      failure
     )
 
     expect(onFailure).toHaveBeenCalledTimes(1)
@@ -79,11 +79,11 @@ describe('RealtimeIoAdapter rejected publishes', () => {
   /** The publisher the adapter hands `createAdapter` for `client`, built with or without a tally. */
   function publisherFor(client: object, tally?: RealtimeMetricsTally): Client {
     const options = {
-      websocket: { redisAdapter: { pubClient: client } },
+      websocket: { redisAdapter: { pubClient: client } }
     } as unknown as BymaxRealtimeModuleOptions
     const provided = new Map<unknown, unknown>([
       [REALTIME_OPTIONS_TOKEN, options],
-      [RealtimeMetricsTally, tally],
+      [RealtimeMetricsTally, tally]
     ])
     const app = { get: (token: unknown) => provided.get(token) }
     new RealtimeIoAdapter(app as never).createIOServer(0)
@@ -98,7 +98,7 @@ describe('RealtimeIoAdapter rejected publishes', () => {
     const client = new Client()
     return Object.assign(client, {
       publish: () => Promise.reject(failure),
-      duplicate: () => ({ quit: jest.fn(), disconnect: jest.fn() }),
+      duplicate: () => ({ quit: jest.fn(), disconnect: jest.fn() })
     })
   }
 
@@ -109,7 +109,7 @@ describe('RealtimeIoAdapter rejected publishes', () => {
     jest.spyOn(IoAdapter.prototype, 'createIOServer').mockImplementation(() => ({
       adapter: jest.fn(),
       of: jest.fn().mockReturnValue({ on: jest.fn() }),
-      on: jest.fn(),
+      on: jest.fn()
     }))
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -144,8 +144,8 @@ describe('RealtimeIoAdapter rejected publishes', () => {
         message:
           `Redis adapter publishes failed since the last report: ${count} (TypeError); other ` +
           'instances may not have received those messages',
-        count,
-      })),
+        count
+      }))
     )
   })
 
@@ -158,7 +158,7 @@ describe('RealtimeIoAdapter rejected publishes', () => {
 
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0]?.[0]).toMatchObject({
-      message: expect.stringContaining('1 (Error)'),
+      message: expect.stringContaining('1 (Error)')
     })
   })
 
@@ -170,10 +170,10 @@ describe('RealtimeIoAdapter rejected publishes', () => {
       {
         get constructor(): never {
           throw new Error('trap')
-        },
-      },
+        }
+      }
     ],
-    ['is not text', { constructor: { name: Symbol('name') } }],
+    ['is not text', { constructor: { name: Symbol('name') } }]
   ])('reports a rejection whose class %s', async (_label, failure) => {
     const publisher = publisherFor(failing(failure))
 
@@ -181,7 +181,7 @@ describe('RealtimeIoAdapter rejected publishes', () => {
     await turn()
 
     expect(warn.mock.calls[0]?.[0]).toMatchObject({
-      message: expect.stringContaining('1 (Error)'),
+      message: expect.stringContaining('1 (Error)')
     })
   })
 })

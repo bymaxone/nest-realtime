@@ -31,7 +31,7 @@ describe('validDelay', () => {
     'replaces %s with the default',
     (bad) => {
       expect(validDelay(bad, 1_000)).toBe(1_000)
-    },
+    }
   )
 
   it('replaces an absent delay with the default', () => {

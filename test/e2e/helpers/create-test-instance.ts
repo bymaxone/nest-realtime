@@ -33,11 +33,11 @@ export interface TestInstance {
 function wireTransport(
   bus: IRealtimePubSub,
   instanceId: string,
-  connections: ConnectionRegistry,
+  connections: ConnectionRegistry
 ): SseTransport {
   const options: BymaxRealtimeModuleOptions = {
     transport: 'sse',
-    authenticator: { authenticate: async () => null } as IConnectionAuthenticator,
+    authenticator: { authenticate: async () => null } as IConnectionAuthenticator
   }
   const auth = { authenticate: async () => null } as unknown as IConnectionAuthenticator
   return new SseTransport(
@@ -50,7 +50,7 @@ function wireTransport(
     bus,
     {},
     options,
-    instanceId,
+    instanceId
   )
 }
 
@@ -59,7 +59,7 @@ function registerFakeConnection(
   connections: ConnectionRegistry,
   connectionId: string,
   userId: string,
-  tenantId?: string,
+  tenantId?: string
 ): MessageEvent[] {
   const received: MessageEvent[] = []
   const subject = new Subject<MessageEvent>()
@@ -75,7 +75,7 @@ function registerFakeConnection(
     connectedAt: new Date(),
     subject,
     close$,
-    originalAuth: { userId, tenantId, roles: undefined, metadata: undefined },
+    originalAuth: { userId, tenantId, roles: undefined, metadata: undefined }
   })
   return received
 }
@@ -95,7 +95,7 @@ function createTestInstance(bus: IRealtimePubSub): TestInstance {
     shutdown: async () => {
       await subscriber.onApplicationShutdown()
       await transport.onApplicationShutdown()
-    },
+    }
   }
 }
 
@@ -108,7 +108,7 @@ function createTestInstance(bus: IRealtimePubSub): TestInstance {
  */
 export function createTestInstances(
   count: number,
-  busFor?: () => IRealtimePubSub,
+  busFor?: () => IRealtimePubSub
 ): {
   instances: TestInstance[]
   pubsub: InMemoryPubSub
@@ -116,7 +116,7 @@ export function createTestInstances(
   const pubsub = new InMemoryPubSub()
   // One bus per instance when the caller supplies them, as in a real deployment.
   const instances = Array.from({ length: count }, () =>
-    createTestInstance(busFor ? busFor() : pubsub),
+    createTestInstance(busFor ? busFor() : pubsub)
   )
   return { instances, pubsub }
 }

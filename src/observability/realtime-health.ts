@@ -33,7 +33,7 @@ export class RealtimePubSubHealthIndicator implements IHealthIndicator {
   /** The indicator's outcome: `down` only when the bus says it is not subscribed. */
   async check(): Promise<HealthIndicatorResult> {
     return {
-      status: callHostMethod<boolean>(this.pubsub, 'isSubscribed', []) === false ? 'down' : 'up',
+      status: callHostMethod<boolean>(this.pubsub, 'isSubscribed', []) === false ? 'down' : 'up'
     }
   }
 }

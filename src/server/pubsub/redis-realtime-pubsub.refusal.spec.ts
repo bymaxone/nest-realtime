@@ -24,7 +24,7 @@ describe('a refusal of the SUBSCRIBE', () => {
       subscribe: jest.fn(),
       on: jest.fn((event: string, handler: (value?: unknown) => void) => {
         handlers[event] = handler
-      }),
+      })
     }
     // The first answer belongs to the SUBSCRIBE queued at boot, which stays pending until it is
     // answered; the others are answered at once.
@@ -32,11 +32,11 @@ describe('a refusal of the SUBSCRIBE', () => {
     const queued = new Promise<void>((resolve) => (release = resolve))
     const first = answers[0]
     sub.subscribe.mockReturnValueOnce(
-      queued.then(() => (first === 'accept' ? undefined : Promise.reject(first))),
+      queued.then(() => (first === 'accept' ? undefined : Promise.reject(first)))
     )
     for (const answer of answers.slice(1)) {
       sub.subscribe.mockImplementationOnce(() =>
-        answer === 'accept' ? Promise.resolve() : Promise.reject(answer),
+        answer === 'accept' ? Promise.resolve() : Promise.reject(answer)
       )
     }
     sub.subscribe.mockResolvedValue(undefined)
@@ -52,7 +52,7 @@ describe('a refusal of the SUBSCRIBE', () => {
     try {
       const { handlers, pubsub, booted, answerQueued } = boot([
         refusal('NOPERM revoked'),
-        refusal('NOPERM revoked'),
+        refusal('NOPERM revoked')
       ])
       await booted
       handlers['ready']!()
@@ -71,7 +71,7 @@ describe('a refusal of the SUBSCRIBE', () => {
     try {
       const { handlers, booted, answerQueued } = boot([
         refusal('NOPERM revoked'),
-        refusal('WRONGPASS rotated'),
+        refusal('WRONGPASS rotated')
       ])
       await booted
       handlers['ready']!()
@@ -95,7 +95,7 @@ describe('a refusal of the SUBSCRIBE', () => {
       const { handlers, pubsub, booted, answerQueued } = boot([
         refusal('NOPERM revoked'),
         'accept',
-        refusal('NOPERM revoked'),
+        refusal('NOPERM revoked')
       ])
       await booted
       answerQueued()
@@ -128,14 +128,14 @@ describe('a refusal of the SUBSCRIBE', () => {
           on: jest.fn((event: string, handler: (value?: unknown) => void) => {
             own[event] = handler
           }),
-          disconnect: jest.fn(),
+          disconnect: jest.fn()
         }
       }
       const first = mkSub()
       const second = mkSub()
       const pub = {
         duplicate: jest.fn().mockReturnValueOnce(first).mockReturnValueOnce(second),
-        status: 'ready',
+        status: 'ready'
       }
       const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
       jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
@@ -151,7 +151,7 @@ describe('a refusal of the SUBSCRIBE', () => {
       second.subscribe.mockReturnValueOnce(new Promise(() => undefined))
       const resubscribing = pubsub.subscribe(jest.fn())
       handlers[1]!['error']!(
-        Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }),
+        Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })
       )
       await resubscribing
       second.subscribe.mockRejectedValue(refusal('NOPERM revoked'))
@@ -193,11 +193,11 @@ describe('a refusal of the built-ins around the first SUBSCRIBE', () => {
       subscribe: jest.fn(
         () =>
           new Promise((_resolve, reject) =>
-            setImmediate(() => reject(new Error('Connection is closed.'))),
-          ),
+            setImmediate(() => reject(new Error('Connection is closed.')))
+          )
       ),
       on: jest.fn(),
-      disconnect: jest.fn(),
+      disconnect: jest.fn()
     }
     const pub = { duplicate: jest.fn().mockReturnValue(sub), status: 'ready' }
     const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })

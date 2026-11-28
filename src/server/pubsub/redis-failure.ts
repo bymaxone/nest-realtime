@@ -25,7 +25,7 @@ const REPLY_NAME = /^ReplyError$/
 function find(
   raised: unknown,
   key: 'name' | 'message' | 'code',
-  pattern: RegExp,
+  pattern: RegExp
 ): RegExpExecArray | null {
   try {
     const value = (raised as Partial<Record<typeof key, unknown>> | null | undefined)?.[key]

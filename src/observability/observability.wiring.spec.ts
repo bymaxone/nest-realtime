@@ -21,16 +21,16 @@ describe('observability providers in a host module', () => {
       imports: [
         BymaxRealtimeModule.forRoot({
           transport: 'sse',
-          authenticator: { authenticate: async () => null },
+          authenticator: { authenticate: async () => null }
         }),
-        HostModule,
-      ],
+        HostModule
+      ]
     }).compile()
     const registry = new Registry()
     module.get(RealtimeMetrics).registerMetrics(registry)
     expect((await registry.getMetricsAsJSON()).length).toBe(6)
     await expect(module.get(RealtimePubSubHealthIndicator).check()).resolves.toEqual({
-      status: 'up',
+      status: 'up'
     })
     await module.close()
   })

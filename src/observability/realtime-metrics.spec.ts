@@ -19,7 +19,7 @@ function record(connectionId: string, transport: 'sse' | 'websocket'): Connectio
     userId: SENTINEL,
     tenantId: SENTINEL,
     transport,
-    connectedAt: new Date(0),
+    connectedAt: new Date(0)
   } as unknown as ConnectionRecord
 }
 
@@ -61,26 +61,26 @@ describe('RealtimeMetrics', () => {
     const { registry } = build()
     expect(await samples(registry, 'bymax_realtime_connections')).toEqual({
       'transport=sse': 0,
-      'transport=websocket': 0,
+      'transport=websocket': 0
     })
     expect(await samples(registry, 'bymax_realtime_connections_refused_total')).toEqual({
       'reason=limit': 0,
       'reason=unauthorized': 0,
       'reason=unavailable': 0,
-      'reason=error': 0,
+      'reason=error': 0
     })
     expect(await samples(registry, 'bymax_realtime_evictions_total')).toEqual({
       'reason=per_user_cap': 0,
       'reason=slow_consumer': 0,
-      'reason=revoked': 0,
+      'reason=revoked': 0
     })
     expect(await samples(registry, 'bymax_realtime_events_emitted_total')).toEqual({
       'transport=sse': 0,
-      'transport=websocket': 0,
+      'transport=websocket': 0
     })
     expect(await samples(registry, 'bymax_realtime_slow_consumer_drops_total')).toEqual({ '': 0 })
     expect(await samples(registry, 'bymax_realtime_adapter_publish_failures_total')).toEqual({
-      '': 0,
+      '': 0
     })
   })
 
@@ -92,12 +92,12 @@ describe('RealtimeMetrics', () => {
     connections.register(record('c', 'websocket'))
     expect(await samples(registry, 'bymax_realtime_connections')).toEqual({
       'transport=sse': 2,
-      'transport=websocket': 1,
+      'transport=websocket': 1
     })
     connections.unregister('a')
     expect(await samples(registry, 'bymax_realtime_connections')).toEqual({
       'transport=sse': 1,
-      'transport=websocket': 1,
+      'transport=websocket': 1
     })
   })
 
@@ -120,16 +120,16 @@ describe('RealtimeMetrics', () => {
         'reason=limit': 2,
         'reason=unauthorized': 1,
         'reason=unavailable': 0,
-        'reason=error': 0,
+        'reason=error': 0
       })
       expect(await samples(registry, 'bymax_realtime_evictions_total')).toEqual({
         'reason=per_user_cap': 1,
         'reason=slow_consumer': 0,
-        'reason=revoked': 2,
+        'reason=revoked': 2
       })
       expect(await samples(registry, 'bymax_realtime_events_emitted_total')).toEqual({
         'transport=sse': 1,
-        'transport=websocket': 2,
+        'transport=websocket': 2
       })
       expect(await samples(registry, 'bymax_realtime_slow_consumer_drops_total')).toEqual({ '': 1 })
     }
@@ -145,8 +145,8 @@ describe('RealtimeMetrics', () => {
     expect(text).not.toContain('connectionId')
     const labelNames = new Set(
       (await registry.getMetricsAsJSON()).flatMap((m) =>
-        (m.values ?? []).flatMap((v) => Object.keys(v.labels)),
-      ),
+        (m.values ?? []).flatMap((v) => Object.keys(v.labels))
+      )
     )
     expect([...labelNames].sort()).toEqual(['reason', 'transport'])
   })
@@ -161,7 +161,7 @@ describe('RealtimeMetrics', () => {
       'bymax_realtime_connections_refused_total',
       'bymax_realtime_events_emitted_total',
       'bymax_realtime_evictions_total',
-      'bymax_realtime_slow_consumer_drops_total',
+      'bymax_realtime_slow_consumer_drops_total'
     ])
     for (const metric of all) expect(metric.help.length).toBeGreaterThan(10)
 

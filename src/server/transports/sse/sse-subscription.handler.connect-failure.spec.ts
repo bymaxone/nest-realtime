@@ -13,7 +13,7 @@ import {
   mkOptions,
   mkReq,
   mkRes,
-  mkTransport,
+  mkTransport
 } from '../../../../test/fixtures/sse/subscription-harness'
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
@@ -29,39 +29,39 @@ describe('SseSubscriptionHandler — onConnectFailure', () => {
 
   async function open(
     onConnect: () => void | Promise<void>,
-    onConnectFailure?: 'ignore' | 'close',
+    onConnectFailure?: 'ignore' | 'close'
   ): Promise<{ closed: () => boolean; completed: () => boolean; stopped: jest.Mock }> {
     const heartbeat = mkHeartbeat()
     const handler = build(
       mkTransport(),
       heartbeat,
       mkOptions(onConnectFailure === undefined ? {} : { onConnectFailure }),
-      { onConnect },
+      { onConnect }
     )
     let completed = false
     const sub = (await handler.handle(mkReq(), mkRes())).subscribe({
-      complete: () => void (completed = true),
+      complete: () => void (completed = true)
     })
     await settle()
     return {
       closed: () => sub.closed,
       completed: () => completed,
-      stopped: heartbeat.stop as jest.Mock,
+      stopped: heartbeat.stop as jest.Mock
     }
   }
 
   // The default is the documented best-effort behaviour: nothing changes unless the host opts in.
   it.each([
     ['unset', undefined],
-    ["'ignore'", 'ignore' as const],
+    ["'ignore'", 'ignore' as const]
   ])('keeps the stream open when onConnect fails and the option is %s', async (_label, option) => {
     const run = await open(async () => Promise.reject(new Error('presence store down')), option)
     expect(run.closed()).toBe(false)
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'Lifecycle hook failed',
-        err: expect.objectContaining({ message: 'presence store down' }),
-      }),
+        err: expect.objectContaining({ message: 'presence store down' })
+      })
     )
   })
 
@@ -72,8 +72,8 @@ describe('SseSubscriptionHandler — onConnectFailure', () => {
       'throws',
       () => {
         throw new Error('presence store down')
-      },
-    ],
+      }
+    ]
   ])("ends the stream when onConnect %s and the option is 'close'", async (_label, onConnect) => {
     const run = await open(onConnect, 'close')
     expect(run.completed()).toBe(true)
@@ -81,8 +81,8 @@ describe('SseSubscriptionHandler — onConnectFailure', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'Lifecycle hook failed',
-        err: expect.objectContaining({ message: 'presence store down' }),
-      }),
+        err: expect.objectContaining({ message: 'presence store down' })
+      })
     )
   })
 

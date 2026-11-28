@@ -13,14 +13,14 @@ function bufferWith(sse: BymaxRealtimeModuleOptions['sse'] = {}): EventReplayBuf
   return new EventReplayBuffer({
     transport: 'sse',
     authenticator: { authenticate: async () => null },
-    sse,
+    sse
   })
 }
 
 /** Every Map the buffer holds: what it keeps per user lives in one of them. */
 function held(buffer: object): Array<Map<unknown, unknown>> {
   return Object.values(buffer).filter(
-    (value): value is Map<unknown, unknown> => value instanceof Map,
+    (value): value is Map<unknown, unknown> => value instanceof Map
   )
 }
 
@@ -246,7 +246,7 @@ describe('EventReplayBuffer: the idle users it keeps', () => {
     for (const user of ['u1', 'u2', 'u3', 'u4', 'u5']) visit(buffer, user)
 
     expect(['u1', 'u2', 'u3', 'u4', 'u5'].map((user) => buffer.size(user))).toStrictEqual([
-      0, 0, 1, 1, 1,
+      0, 0, 1, 1, 1
     ])
   })
 
@@ -286,7 +286,7 @@ describe('EventReplayBuffer: the idle users it keeps', () => {
     buffer.append('u6', event('a'))
 
     expect(['idle', ...live, 'u6'].map((user) => buffer.size(user))).toStrictEqual([
-      1, 1, 1, 1, 1, 1, 1,
+      1, 1, 1, 1, 1, 1, 1
     ])
   })
 

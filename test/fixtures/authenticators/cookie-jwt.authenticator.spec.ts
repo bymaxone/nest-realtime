@@ -17,7 +17,7 @@ function mkCtx(overrides: Partial<ConnectionAuthContext> = {}): ConnectionAuthCo
     ip: '127.0.0.1',
     userAgent: 'jest',
     transport: 'sse',
-    ...overrides,
+    ...overrides
   }
 }
 

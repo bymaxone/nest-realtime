@@ -11,7 +11,7 @@ function bus(isSubscribed?: () => boolean): IRealtimePubSub & { publish: jest.Mo
   return {
     publish: jest.fn(),
     subscribe: jest.fn(),
-    ...(isSubscribed ? { isSubscribed } : {}),
+    ...(isSubscribed ? { isSubscribed } : {})
   } as unknown as IRealtimePubSub & { publish: jest.Mock }
 }
 
@@ -19,7 +19,7 @@ describe('RealtimePubSubHealthIndicator', () => {
   // Scenario: nest-core discovers it. Expected: the marker and a stable name.
   it('is marked as a health indicator and named', () => {
     expect(
-      Reflect.getMetadata(BYMAX_HEALTH_INDICATOR_METADATA, RealtimePubSubHealthIndicator),
+      Reflect.getMetadata(BYMAX_HEALTH_INDICATOR_METADATA, RealtimePubSubHealthIndicator)
     ).toBe(true)
     expect(new RealtimePubSubHealthIndicator(bus()).name).toBe('realtime-pubsub')
   })
@@ -36,7 +36,7 @@ describe('RealtimePubSubHealthIndicator', () => {
   // Scenario: the bus reports it is subscribed. Expected: up.
   it('is up while the bus is subscribed', async () => {
     await expect(new RealtimePubSubHealthIndicator(bus(() => true)).check()).resolves.toEqual({
-      status: 'up',
+      status: 'up'
     })
   })
 
@@ -44,7 +44,7 @@ describe('RealtimePubSubHealthIndicator', () => {
   // Expected: down, with no detail that could carry a host name or a credential.
   it('is down when the bus is not subscribed', async () => {
     await expect(new RealtimePubSubHealthIndicator(bus(() => false)).check()).resolves.toEqual({
-      status: 'down',
+      status: 'down'
     })
   })
 
@@ -52,7 +52,7 @@ describe('RealtimePubSubHealthIndicator', () => {
   // Expected: up, because there is no signal to be alarmed by.
   it('is up for a bus that does not report its state', async () => {
     await expect(new RealtimePubSubHealthIndicator(new InMemoryPubSub()).check()).resolves.toEqual({
-      status: 'up',
+      status: 'up'
     })
   })
 

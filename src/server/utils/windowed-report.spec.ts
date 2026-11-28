@@ -19,7 +19,7 @@ function counter(): { report: WindowedReport<number>; reports: number[] } {
   const reports: number[] = []
   const report = windowedReport(
     () => 0,
-    (count) => reports.push(count),
+    (count) => reports.push(count)
   )
   return { report, reports }
 }
@@ -98,7 +98,7 @@ describe('windowedReport', () => {
     const handed: { a: number }[] = []
     const report = windowedReport(
       () => ({ a: 0 }),
-      (accumulated) => handed.push(accumulated),
+      (accumulated) => handed.push(accumulated)
     )
     report(({ a }) => ({ a: a + 1 }))
     jest.advanceTimersByTime(REPORT_WINDOW_MS)

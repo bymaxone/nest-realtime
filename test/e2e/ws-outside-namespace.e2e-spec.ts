@@ -58,16 +58,16 @@ describe('gateways outside websocket.namespace (e2e)', () => {
     websocket: Record<string, unknown>,
     withAdapter = true,
     transport: 'websocket' | 'both' = 'websocket',
-    async = false,
+    async = false
   ): Promise<number> {
     const options = { transport, websocket, authenticator }
     const moduleRef = await Test.createTestingModule({
       imports: [
         async
           ? BymaxRealtimeWebSocketModule.forRootAsync({ transport, useFactory: () => options })
-          : BymaxRealtimeWebSocketModule.forRoot(options),
+          : BymaxRealtimeWebSocketModule.forRoot(options)
       ],
-      providers: hosts,
+      providers: hosts
     }).compile()
     app = moduleRef.createNestApplication()
     if (withAdapter) app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -86,7 +86,7 @@ describe('gateways outside websocket.namespace (e2e)', () => {
   // the remedy and not the namespace.
   it.each([
     ['declares no namespace', [] as unknown[]],
-    ["declares '/'", [{ namespace: '/' }] as unknown[]],
+    ["declares '/'", [{ namespace: '/' }] as unknown[]]
   ])('warns once about a gateway that %s', async (_case, args) => {
     await boot([hostGateway(...args), hostGateway(...args)], { namespace: '/rt-secret' })
 
@@ -101,20 +101,20 @@ describe('gateways outside websocket.namespace (e2e)', () => {
     [
       'the other gateway has a namespace',
       () => [hostGateway({ namespace: '/chat' })],
-      { namespace: '/rt' },
+      { namespace: '/rt' }
     ],
     [
       'the other gateway shares the namespace',
       () => [hostGateway({ namespace: '/rt' })],
-      { namespace: '/rt' },
+      { namespace: '/rt' }
     ],
     [
       'the other gateway has a path of its own',
       () => [hostGateway({ path: '/own' })],
-      { namespace: '/rt' },
+      { namespace: '/rt' }
     ],
     ['websocket.namespace is unset', () => [hostGateway()], {}],
-    ["websocket.namespace is '/'", () => [hostGateway()], { namespace: '/' }],
+    ["websocket.namespace is '/'", () => [hostGateway()], { namespace: '/' }]
   ])('says nothing when %s', async (_case, hosts, websocket) => {
     await boot(hosts(), websocket)
 
@@ -133,14 +133,14 @@ describe('gateways outside websocket.namespace (e2e)', () => {
     ['websocket', false],
     ['websocket', true],
     ['both', false],
-    ['both', true],
+    ['both', true]
   ] as const)(
     'serves the namespace and reports no missing adapter (transport %s, async %s)',
     async (transport, async) => {
       const port = await boot([], { namespace: '/rt' }, true, transport, async)
       const socket = ioClient(`http://127.0.0.1:${port}/rt`, {
         transports: ['websocket'],
-        reconnection: false,
+        reconnection: false
       })
       clients.push(socket)
       const refusal = await new Promise<string>((resolve) => {
@@ -150,9 +150,9 @@ describe('gateways outside websocket.namespace (e2e)', () => {
 
       expect([refusal, written(errors, 'REALTIME_ADAPTER_MISSING')]).toStrictEqual([
         'REALTIME_AUTH_FAILED',
-        [],
+        []
       ])
-    },
+    }
   )
 
   // Scenario: the stock adapter with a namespace and CORS configured. Expected: the namespace is applied and the error says so,
@@ -161,7 +161,7 @@ describe('gateways outside websocket.namespace (e2e)', () => {
     const port = await boot([hostGateway()], { namespace: '/rt', cors: { origin: '*' } }, false)
     const socket = ioClient(`http://127.0.0.1:${port}`, {
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     clients.push(socket)
 

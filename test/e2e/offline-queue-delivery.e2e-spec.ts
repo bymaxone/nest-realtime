@@ -13,13 +13,13 @@ import type { HeartbeatService } from '../../src/server/transports/sse/heartbeat
 import type { BymaxRealtimeModuleOptions } from '../../src/server/interfaces/realtime-module-options.interface'
 import type {
   AuthenticationResult,
-  IConnectionAuthenticator,
+  IConnectionAuthenticator
 } from '../../src/server/interfaces/connection-authenticator.interface'
 import type { ConnectionRecord } from '../../src/server/services/connection-registry.service'
 import { OfflineQueueDeliveryService } from '../../src/server/offline-queue/offline-queue-delivery.service'
 import type {
   IOfflineQueueStorage,
-  OfflineQueuedEvent,
+  OfflineQueuedEvent
 } from '../../src/server/interfaces/offline-queue-storage.interface'
 
 const FIXED_AUTH: AuthenticationResult = { userId: 'oq-u1', tenantId: 't1', roles: [] }
@@ -35,14 +35,14 @@ function mkRecord(userId = 'oq-u1'): ConnectionRecord {
     connectedAt: new Date(),
     subject: new Subject<MessageEvent>(),
     close$: new Subject<void>(),
-    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined },
+    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined }
   }
 }
 
 function mkTransport(
   auth: AuthenticationResult | null,
   record: ConnectionRecord,
-  replayEvents: MessageEvent[] = [],
+  replayEvents: MessageEvent[] = []
 ): SseTransport {
   return {
     admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
@@ -53,7 +53,7 @@ function mkTransport(
     getReplayEvents: jest.fn().mockReturnValue(replayEvents),
     connectionsForUser: jest.fn().mockReturnValue([]),
     getConnection: jest.fn().mockReturnValue(record),
-    emitConnectionEvent: false,
+    emitConnectionEvent: false
   } as unknown as SseTransport
 }
 
@@ -65,7 +65,7 @@ function mkReq(lastEventId?: string): Request {
   return {
     headers: lastEventId !== undefined ? { 'last-event-id': lastEventId } : {},
     query: {},
-    ip: '127.0.0.1',
+    ip: '127.0.0.1'
   } as unknown as Request
 }
 
@@ -77,7 +77,7 @@ function mkOptions(): BymaxRealtimeModuleOptions {
   return {
     transport: 'sse',
     authenticator: {} as IConnectionAuthenticator,
-    sse: { emitConnectionEvent: false },
+    sse: { emitConnectionEvent: false }
   }
 }
 
@@ -85,7 +85,7 @@ function mkStorage(events: OfflineQueuedEvent[]): IOfflineQueueStorage {
   return {
     retrieveSince: jest.fn().mockResolvedValue(events),
     acknowledge: jest.fn().mockResolvedValue(undefined),
-    append: jest.fn().mockResolvedValue(undefined),
+    append: jest.fn().mockResolvedValue(undefined)
   }
 }
 
@@ -94,7 +94,7 @@ describe('Offline queue delivery — integration', () => {
   it('emits offline queue events when Last-Event-ID is set', async () => {
     const queueEvents: OfflineQueuedEvent[] = [
       { id: '10', event: 'chat', data: { text: 'hello' }, emittedAt: new Date() },
-      { id: '11', event: 'chat', data: { text: 'world' }, emittedAt: new Date() },
+      { id: '11', event: 'chat', data: { text: 'world' }, emittedAt: new Date() }
     ]
     const storage = mkStorage(queueEvents)
     const delivery = new OfflineQueueDeliveryService(storage)
@@ -105,7 +105,7 @@ describe('Offline queue delivery — integration', () => {
       mkHeartbeat(),
       mkOptions(),
       undefined,
-      delivery,
+      delivery
     )
     const stream$ = await handler.handle(mkReq('9'), mkRes())
     const events = await firstValueFrom(stream$.pipe(take(2), toArray()))
@@ -119,7 +119,7 @@ describe('Offline queue delivery — integration', () => {
     const replayEvents: MessageEvent[] = [{ id: '10', type: 'chat', data: {} }]
     const queueEvents: OfflineQueuedEvent[] = [
       { id: '10', event: 'chat', data: {}, emittedAt: new Date() },
-      { id: '11', event: 'chat', data: {}, emittedAt: new Date() },
+      { id: '11', event: 'chat', data: {}, emittedAt: new Date() }
     ]
     const storage = mkStorage(queueEvents)
     const delivery = new OfflineQueueDeliveryService(storage)
@@ -130,7 +130,7 @@ describe('Offline queue delivery — integration', () => {
       mkHeartbeat(),
       mkOptions(),
       undefined,
-      delivery,
+      delivery
     )
     const stream$ = await handler.handle(mkReq('9'), mkRes())
     const events = await firstValueFrom(stream$.pipe(take(2), toArray()))
@@ -152,7 +152,7 @@ describe('Offline queue delivery — integration', () => {
       mkHeartbeat(),
       mkOptions(),
       undefined,
-      delivery,
+      delivery
     )
     // No Last-Event-ID header — request without it.
     const stream$ = await handler.handle(mkReq(undefined), mkRes())

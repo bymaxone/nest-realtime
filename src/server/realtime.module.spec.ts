@@ -15,7 +15,7 @@ import {
   REALTIME_OFFLINE_QUEUE_TOKEN,
   REALTIME_PRESENCE_TOKEN,
   REALTIME_PUBSUB_TOKEN,
-  REALTIME_TRANSPORT_TOKEN,
+  REALTIME_TRANSPORT_TOKEN
 } from './constants/injection-tokens.constants'
 import type {
   BymaxRealtimeModuleOptions,
@@ -23,7 +23,7 @@ import type {
   IConnectionLifecycleHooks,
   IRealtimePubSub,
   SseRealtimeModuleAsyncOptions,
-  SseRealtimeModuleOptions,
+  SseRealtimeModuleOptions
 } from './interfaces'
 
 const authenticator = { authenticate: async () => null }
@@ -36,7 +36,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
   // The module resolves the public services for an SSE configuration.
   it('wires RealtimeService and ConnectionRegistry for sse', async () => {
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })],
+      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })]
     }).compile()
     expect(mod.get(RealtimeService)).toBeInstanceOf(RealtimeService)
     expect(mod.get(ConnectionRegistry)).toBeInstanceOf(ConnectionRegistry)
@@ -52,16 +52,16 @@ describe('BymaxRealtimeModule.forRoot', () => {
   // Missing authenticator is rejected at bootstrap.
   it('throws when authenticator is missing', () => {
     expect(() => BymaxRealtimeModule.forRoot(asOptions({ transport: 'sse' }))).toThrow(
-      /authenticator is required/,
+      /authenticator is required/
     )
   })
 
   // An interval outside the range every connection enforces stops the application starting.
   it('throws at bootstrap when sse.heartbeatMs is out of range', () => {
     expect(() =>
-      BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator, sse: { heartbeatMs: 1_000 } }),
+      BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator, sse: { heartbeatMs: 1_000 } })
     ).toThrow(
-      '[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.heartbeatMs must be between 5000 and 90000 ms, received 1000',
+      '[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.heartbeatMs must be between 5000 and 90000 ms, received 1000'
     )
   })
 
@@ -70,7 +70,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
     const dynamic = BymaxRealtimeModule.forRoot({
       transport: 'sse',
       authenticator,
-      sse: { endpoint: '/custom-events' },
+      sse: { endpoint: '/custom-events' }
     })
     expect(dynamic.controllers).toHaveLength(1)
   })
@@ -78,7 +78,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
   // Without a pubsub the default in-memory implementation is provided.
   it('defaults to InMemoryPubSub', async () => {
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })],
+      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })]
     }).compile()
     expect(mod.get(REALTIME_PUBSUB_TOKEN)).toBeInstanceOf(InMemoryPubSub)
   })
@@ -87,10 +87,10 @@ describe('BymaxRealtimeModule.forRoot', () => {
   it('uses a provided pubsub', async () => {
     const pubsub: IRealtimePubSub = {
       publish: async () => undefined,
-      subscribe: async () => async () => undefined,
+      subscribe: async () => async () => undefined
     }
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator, pubsub })],
+      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator, pubsub })]
     }).compile()
     expect(mod.get(REALTIME_PUBSUB_TOKEN)).toBe(pubsub)
   })
@@ -103,7 +103,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
     try {
       BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('single-instance') }),
+        expect.objectContaining({ message: expect.stringContaining('single-instance') })
       )
     } finally {
       process.env['NODE_ENV'] = original
@@ -114,7 +114,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
   // Hooks default to an empty object when none are provided.
   it('defaults hooks to an empty object', async () => {
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })],
+      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })]
     }).compile()
     expect(mod.get(REALTIME_HOOKS_TOKEN)).toEqual({})
   })
@@ -123,7 +123,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
   it('uses provided hooks', async () => {
     const hooks: IConnectionLifecycleHooks = { onConnect: async () => undefined }
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator, hooks })],
+      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator, hooks })]
     }).compile()
     expect(mod.get(REALTIME_HOOKS_TOKEN)).toBe(hooks)
   })
@@ -132,7 +132,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
   // Kills mutations that swap the 'sse' branch with the 'both' or default branch.
   it('binds REALTIME_TRANSPORT_TOKEN to SseTransport for transport sse', async () => {
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })],
+      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })]
     }).compile()
     expect(mod.get(REALTIME_TRANSPORT_TOKEN)).toBeInstanceOf(SseTransport)
   })
@@ -142,7 +142,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
   it('does not warn in production when pubsub is provided', () => {
     const pubsub: IRealtimePubSub = {
       publish: async () => undefined,
-      subscribe: async () => async () => undefined,
+      subscribe: async () => async () => undefined
     }
     const original = process.env['NODE_ENV']
     process.env['NODE_ENV'] = 'production'
@@ -150,7 +150,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
     try {
       BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator, pubsub })
       expect(warnSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('single-instance') }),
+        expect.objectContaining({ message: expect.stringContaining('single-instance') })
       )
     } finally {
       process.env['NODE_ENV'] = original
@@ -179,7 +179,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
     try {
       BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })
       expect(warnSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('single-instance') }),
+        expect.objectContaining({ message: expect.stringContaining('single-instance') })
       )
     } finally {
       process.env['NODE_ENV'] = original
@@ -198,20 +198,20 @@ describe('BymaxRealtimeModule.forRoot', () => {
   // so the error has to name the entry point that does serve it.
   it('rejects the websocket transport and names the WebSocket module', () => {
     expect(() =>
-      BymaxRealtimeModule.forRoot(asOptions({ transport: 'websocket', authenticator })),
+      BymaxRealtimeModule.forRoot(asOptions({ transport: 'websocket', authenticator }))
     ).toThrow(/BymaxRealtimeWebSocketModule/)
   })
 
   it('rejects the both transport and names the websocket entry point', () => {
     expect(() =>
-      BymaxRealtimeModule.forRoot(asOptions({ transport: 'both', authenticator })),
+      BymaxRealtimeModule.forRoot(asOptions({ transport: 'both', authenticator }))
     ).toThrow(/@bymax-one\/nest-realtime\/websocket/)
   })
 
   // The rejection names the mode it refused, so the message identifies the call.
   it('names the refused transport in the rejection', () => {
     expect(() =>
-      BymaxRealtimeModule.forRoot(asOptions({ transport: 'both', authenticator })),
+      BymaxRealtimeModule.forRoot(asOptions({ transport: 'both', authenticator }))
     ).toThrow(/transport 'both' is not served/)
   })
 
@@ -219,7 +219,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
   // wrong import from a wrong mode without opening the source.
   it('lists the transport it serves in the rejection', () => {
     expect(() =>
-      BymaxRealtimeModule.forRoot(asOptions({ transport: 'websocket', authenticator })),
+      BymaxRealtimeModule.forRoot(asOptions({ transport: 'websocket', authenticator }))
     ).toThrow(/it serves 'sse'/)
   })
 
@@ -228,7 +228,7 @@ describe('BymaxRealtimeModule.forRoot', () => {
   it('registers no provider whose name mentions WebSocket', () => {
     const dynamic = BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })
     const names = (dynamic.providers ?? []).map((p) =>
-      typeof p === 'function' ? p.name : String((p as { provide?: unknown }).provide ?? ''),
+      typeof p === 'function' ? p.name : String((p as { provide?: unknown }).provide ?? '')
     )
     expect(names.some((n) => /WebSocket|Gateway|Composite/.test(n))).toBe(false)
   })
@@ -239,10 +239,10 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('wires RealtimeService when useFactory returns valid options', async () => {
     const asyncOptions: SseRealtimeModuleAsyncOptions = {
       transport: 'sse',
-      useFactory: async () => ({ transport: 'sse', authenticator }),
+      useFactory: async () => ({ transport: 'sse', authenticator })
     }
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)],
+      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)]
     }).compile()
     expect(mod.get(RealtimeService)).toBeInstanceOf(RealtimeService)
     expect(mod.get(ConnectionRegistry)).toBeInstanceOf(ConnectionRegistry)
@@ -254,9 +254,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: async () => ({ transport: 'sse', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'sse', authenticator })
+        })
+      ]
     }).compile()
 
     expect(mod.get(REALTIME_AUTHENTICATOR_TOKEN)).toBe(authenticator)
@@ -266,7 +266,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('produces a dynamic module with one controller', () => {
     const dynamic = BymaxRealtimeModule.forRootAsync({
       transport: 'sse',
-      useFactory: async () => ({ transport: 'sse', authenticator }),
+      useFactory: async () => ({ transport: 'sse', authenticator })
     })
     expect(dynamic.module).toBe(BymaxRealtimeModule)
     expect(dynamic.controllers).toHaveLength(1)
@@ -276,10 +276,10 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('throws during module compilation when useFactory returns null', async () => {
     const asyncOptions: SseRealtimeModuleAsyncOptions = {
       transport: 'sse',
-      useFactory: async () => null as unknown as BymaxRealtimeModuleOptions,
+      useFactory: async () => null as unknown as BymaxRealtimeModuleOptions
     }
     const testModule = Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)],
+      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)]
     })
     await expect(testModule.compile()).rejects.toThrow(/REALTIME_INVALID_OPTIONS/)
   })
@@ -290,9 +290,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: async () => ({ transport: 'sse', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'sse', authenticator })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_PUBSUB_TOKEN)).toBeInstanceOf(InMemoryPubSub)
   })
@@ -307,13 +307,13 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
         imports: [
           BymaxRealtimeModule.forRootAsync({
             transport: 'sse',
-            useFactory: async () => ({ transport: 'sse', authenticator }),
-          }),
-        ],
+            useFactory: async () => ({ transport: 'sse', authenticator })
+          })
+        ]
       }).compile()
       await mod.init()
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('single-instance') }),
+        expect.objectContaining({ message: expect.stringContaining('single-instance') })
       )
       await mod.close()
     } finally {
@@ -326,15 +326,15 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('uses a provided pubsub from the factory result', async () => {
     const pubsub: IRealtimePubSub = {
       publish: async () => undefined,
-      subscribe: async () => async () => undefined,
+      subscribe: async () => async () => undefined
     }
     const mod = await Test.createTestingModule({
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: async () => ({ transport: 'sse', authenticator, pubsub }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'sse', authenticator, pubsub })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_PUBSUB_TOKEN)).toBe(pubsub)
   })
@@ -345,9 +345,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: async () => ({ transport: 'sse', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'sse', authenticator })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_HOOKS_TOKEN)).toEqual({})
   })
@@ -359,9 +359,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: async () => ({ transport: 'sse', authenticator, hooks }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'sse', authenticator, hooks })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_HOOKS_TOKEN)).toBe(hooks)
   })
@@ -372,10 +372,10 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
     const asyncOptions: SseRealtimeModuleAsyncOptions = {
       transport: 'sse',
       useFactory: async () => ({ transport: 'sse', authenticator }),
-      extraProviders: [{ provide: EXTRA_TOKEN, useValue: 'extra' }],
+      extraProviders: [{ provide: EXTRA_TOKEN, useValue: 'extra' }]
     }
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)],
+      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)]
     }).compile()
     expect(mod.get(EXTRA_TOKEN)).toBe('extra')
   })
@@ -384,7 +384,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('passes through empty imports when not provided', () => {
     const dynamic = BymaxRealtimeModule.forRootAsync({
       transport: 'sse',
-      useFactory: async () => ({ transport: 'sse', authenticator }),
+      useFactory: async () => ({ transport: 'sse', authenticator })
     })
     expect(dynamic.imports).toEqual([])
   })
@@ -395,7 +395,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
     const dynamic = BymaxRealtimeModule.forRootAsync({
       transport: 'sse',
       imports: [Dependency],
-      useFactory: async () => ({ transport: 'sse', authenticator }),
+      useFactory: async () => ({ transport: 'sse', authenticator })
     })
     expect(dynamic.imports).toEqual([Dependency])
   })
@@ -412,9 +412,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useClass: TestOptionsFactory,
-        }),
-      ],
+          useClass: TestOptionsFactory
+        })
+      ]
     }).compile()
     expect(mod.get(RealtimeService)).toBeInstanceOf(RealtimeService)
   })
@@ -432,9 +432,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
           useExisting: ExistingFactory,
-          extraProviders: [ExistingFactory],
-        }),
-      ],
+          extraProviders: [ExistingFactory]
+        })
+      ]
     }).compile()
     expect(mod.get(RealtimeService)).toBeInstanceOf(RealtimeService)
   })
@@ -451,9 +451,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useClass: NullFactory,
-        }),
-      ],
+          useClass: NullFactory
+        })
+      ]
     })
     await expect(testModule.compile()).rejects.toThrow(/REALTIME_INVALID_OPTIONS/)
   })
@@ -462,8 +462,8 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('throws when no async-options pattern is provided', () => {
     expect(() =>
       BymaxRealtimeModule.forRootAsync({
-        transport: 'sse',
-      }),
+        transport: 'sse'
+      })
     ).toThrow(/forRootAsync requires exactly one of useFactory, useClass, or useExisting/)
   })
 
@@ -478,8 +478,8 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       BymaxRealtimeModule.forRootAsync({
         transport: 'sse',
         useFactory: () => ({ transport: 'sse', authenticator }),
-        useClass: DummyFactory,
-      }),
+        useClass: DummyFactory
+      })
     ).toThrow(/forRootAsync requires exactly one/)
   })
 
@@ -489,9 +489,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: async () => ({ transport: 'sse', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'sse', authenticator })
+        })
+      ]
     }).compile()
     expect(mod.get(RealtimeService)).toBeInstanceOf(RealtimeService)
   })
@@ -504,9 +504,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: async () => ({ transport: 'sse', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'sse', authenticator })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_TRANSPORT_TOKEN)).toBeInstanceOf(SseTransport)
   })
@@ -518,9 +518,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: async () => ({ transport: 'sse', authenticator }),
-        }),
-      ],
+          useFactory: async () => ({ transport: 'sse', authenticator })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_TRANSPORT_TOKEN)).toBeInstanceOf(SseTransport)
   })
@@ -530,7 +530,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('does not warn in production when pubsub is provided via factory', async () => {
     const pubsub: IRealtimePubSub = {
       publish: async () => undefined,
-      subscribe: async () => async () => undefined,
+      subscribe: async () => async () => undefined
     }
     const original = process.env['NODE_ENV']
     process.env['NODE_ENV'] = 'production'
@@ -540,13 +540,13 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
         imports: [
           BymaxRealtimeModule.forRootAsync({
             transport: 'sse',
-            useFactory: async () => ({ transport: 'sse', authenticator, pubsub }),
-          }),
-        ],
+            useFactory: async () => ({ transport: 'sse', authenticator, pubsub })
+          })
+        ]
       }).compile()
       await mod.init()
       expect(warnSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('single-instance') }),
+        expect.objectContaining({ message: expect.stringContaining('single-instance') })
       )
       await mod.close()
     } finally {
@@ -564,9 +564,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
         imports: [
           BymaxRealtimeModule.forRootAsync({
             transport: 'sse',
-            useFactory: async () => ({ transport: 'sse', authenticator }),
-          }),
-        ],
+            useFactory: async () => ({ transport: 'sse', authenticator })
+          })
+        ]
       }).compile()
       await mod.init()
       expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Bootstrapped'))
@@ -586,13 +586,13 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
         imports: [
           BymaxRealtimeModule.forRootAsync({
             transport: 'sse',
-            useFactory: async () => ({ transport: 'sse', authenticator }),
-          }),
-        ],
+            useFactory: async () => ({ transport: 'sse', authenticator })
+          })
+        ]
       }).compile()
       await mod.init()
       expect(warnSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('single-instance') }),
+        expect.objectContaining({ message: expect.stringContaining('single-instance') })
       )
       await mod.close()
     } finally {
@@ -607,7 +607,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
     const offlineQueue = {
       append: async () => undefined,
       retrieveSince: async () => [],
-      acknowledge: async () => undefined,
+      acknowledge: async () => undefined
     } as unknown
     const mod = await Test.createTestingModule({
       imports: [
@@ -616,10 +616,10 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
           useFactory: async () => ({
             transport: 'sse',
             authenticator,
-            offlineQueue: offlineQueue as never,
-          }),
-        }),
-      ],
+            offlineQueue: offlineQueue as never
+          })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_OFFLINE_QUEUE_TOKEN, { strict: false })).toBe(offlineQueue)
     await mod.close()
@@ -633,7 +633,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       setOffline: async () => undefined,
       isOnline: async () => false,
       listOnlineByTenant: async () => [],
-      countOnline: async () => 0,
+      countOnline: async () => 0
     } as unknown
     const mod = await Test.createTestingModule({
       imports: [
@@ -642,10 +642,10 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
           useFactory: async () => ({
             transport: 'sse',
             authenticator,
-            presence: presence as never,
-          }),
-        }),
-      ],
+            presence: presence as never
+          })
+        })
+      ]
     }).compile()
     expect(mod.get(REALTIME_PRESENCE_TOKEN, { strict: false })).toBe(presence)
     await mod.close()
@@ -656,7 +656,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
     // Kills ArrayDeclaration/BlockStatement mutation that empties the exports array.
     const dynamic = BymaxRealtimeModule.forRootAsync({
       transport: 'sse',
-      useFactory: async () => ({ transport: 'sse', authenticator }),
+      useFactory: async () => ({ transport: 'sse', authenticator })
     })
     expect(dynamic.exports).toContain(RealtimeService)
   })
@@ -665,7 +665,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('SSE controller has route path "events" when transport hint is sse', () => {
     const dynamic = BymaxRealtimeModule.forRootAsync({
       transport: 'sse',
-      useFactory: async () => ({ transport: 'sse', authenticator }),
+      useFactory: async () => ({ transport: 'sse', authenticator })
     })
     const ctrl = dynamic.controllers?.[0] as (new (...args: unknown[]) => unknown) & {
       prototype: Record<string, unknown>
@@ -677,7 +677,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('SSE controller has route path "events" when no transport hint is supplied', () => {
     const dynamic = BymaxRealtimeModule.forRootAsync({
       transport: 'sse',
-      useFactory: async () => ({ transport: 'sse', authenticator }),
+      useFactory: async () => ({ transport: 'sse', authenticator })
     })
     const ctrl = dynamic.controllers?.[0] as (new (...args: unknown[]) => unknown) & {
       prototype: Record<string, unknown>
@@ -689,10 +689,10 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
   it('null useFactory error message identifies the source as useFactory', async () => {
     const asyncOptions: SseRealtimeModuleAsyncOptions = {
       transport: 'sse',
-      useFactory: async () => null as unknown as BymaxRealtimeModuleOptions,
+      useFactory: async () => null as unknown as BymaxRealtimeModuleOptions
     }
     const testModule = Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)],
+      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)]
     })
     await expect(testModule.compile()).rejects.toThrow(/useFactory/)
   })
@@ -704,7 +704,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
     const asyncOptions: SseRealtimeModuleAsyncOptions = {
       transport: 'sse',
       useFactory: async () => ({ transport: 'sse', authenticator }),
-      inject: [SENTINEL],
+      inject: [SENTINEL]
     }
     const dynamic = BymaxRealtimeModule.forRootAsync(asyncOptions)
     // Find the provider that wires the custom inject array (the resolved options provider).
@@ -714,7 +714,7 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
         p !== null &&
         'inject' in p &&
         Array.isArray((p as { inject: unknown }).inject) &&
-        ((p as { inject: unknown[] }).inject as unknown[]).includes(SENTINEL),
+        ((p as { inject: unknown[] }).inject as unknown[]).includes(SENTINEL)
     )
     expect(hasInjected).toBe(true)
   })
@@ -732,9 +732,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useClass: NullClassFactory,
-        }),
-      ],
+          useClass: NullClassFactory
+        })
+      ]
     })
     await expect(testModule.compile()).rejects.toThrow(/createRealtimeOptions/)
   })
@@ -745,8 +745,8 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
     expect(() =>
       BymaxRealtimeModule.forRootAsync({
         transport: 'websocket',
-        useFactory: async () => ({ transport: 'websocket', authenticator }),
-      } as unknown as SseRealtimeModuleAsyncOptions),
+        useFactory: async () => ({ transport: 'websocket', authenticator })
+      } as unknown as SseRealtimeModuleAsyncOptions)
     ).toThrow(/BymaxRealtimeWebSocketModule/)
   })
 
@@ -758,9 +758,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
           useFactory: async () =>
-            ({ transport: 'websocket', authenticator }) as unknown as BymaxRealtimeModuleOptions,
-        }),
-      ],
+            ({ transport: 'websocket', authenticator }) as unknown as BymaxRealtimeModuleOptions
+        })
+      ]
     })
     await expect(testModule.compile()).rejects.toThrow(/was registered for transport 'sse'/)
   })
@@ -771,9 +771,9 @@ describe('BymaxRealtimeModule.forRootAsync', () => {
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
           useFactory: async () =>
-            ({ transport: 'both', authenticator }) as unknown as BymaxRealtimeModuleOptions,
-        }),
-      ],
+            ({ transport: 'both', authenticator }) as unknown as BymaxRealtimeModuleOptions
+        })
+      ]
     })
     await expect(testModule.compile()).rejects.toThrow(/resolved 'both'/)
   })

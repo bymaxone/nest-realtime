@@ -8,12 +8,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import {
   REALTIME_AUTHENTICATOR_TOKEN,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '../constants/injection-tokens.constants'
 import type {
   AuthenticationResult,
   ConnectionAuthContext,
-  IConnectionAuthenticator,
+  IConnectionAuthenticator
 } from '../interfaces/connection-authenticator.interface'
 import type { BymaxRealtimeModuleOptions } from '../interfaces/realtime-module-options.interface'
 import { logEvent } from '../utils/log-event'
@@ -23,7 +23,7 @@ import {
   isPlainResult,
   shielded,
   unboxed,
-  withinDeadline,
+  withinDeadline
 } from '../utils/within-deadline'
 import { windowedReport } from '../utils/windowed-report'
 
@@ -41,7 +41,7 @@ export class AuthenticationUnavailableError extends Error {
     super(
       reason === 'saturated'
         ? 'too many handshakes are waiting for the authenticator'
-        : 'the authenticator did not answer in time',
+        : 'the authenticator did not answer in time'
     )
   }
 }
@@ -74,15 +74,15 @@ export class AuthenticationGate implements OnApplicationShutdown {
           saturated,
           timedOut: timeout,
           maxPendingHandshakes: this.maxPending,
-          authenticateTimeoutMs: this.timeoutMs,
-        },
+          authenticateTimeoutMs: this.timeoutMs
+        }
       )
-    },
+    }
   )
 
   constructor(
     @Inject(REALTIME_OPTIONS_TOKEN) options: BymaxRealtimeModuleOptions,
-    @Inject(REALTIME_AUTHENTICATOR_TOKEN) private readonly authenticator: IConnectionAuthenticator,
+    @Inject(REALTIME_AUTHENTICATOR_TOKEN) private readonly authenticator: IConnectionAuthenticator
   ) {
     this.maxPending = options.maxPendingHandshakes ?? 1_000
     this.timeoutMs = options.authenticateTimeoutMs ?? 10_000
@@ -128,7 +128,7 @@ export class AuthenticationGate implements OnApplicationShutdown {
         // The last thing before the return: resolving this promise with an object asks it, and everything it inherits from,
         // for a `then`.
         return returnable(answer)
-      })(),
+      })()
     )
     const decided = await withinDeadline(call, this.timeoutMs, {
       // Counted before the wait is rejected, and the abort is dispatched after it, so an answer given from an abort
@@ -140,7 +140,7 @@ export class AuthenticationGate implements OnApplicationShutdown {
       onExpire: () => controller.abort(),
       onSettled: () => {
         this.pending -= 1
-      },
+      }
     })
     return unboxed(decided)
   }

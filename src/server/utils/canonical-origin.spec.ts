@@ -33,7 +33,7 @@ describe('isCanonicalOrigin', () => {
     'https://a-.example',
     'chrome-extension://AbCd',
     'myapp://Local_Host.',
-    'myapp://-x-:8080',
+    'myapp://-x-:8080'
   ])('accepts %s', (origin) => {
     expect(isCanonicalOrigin(origin)).toBe(true)
   })
@@ -82,7 +82,7 @@ describe('isCanonicalOrigin', () => {
     ['a single decimal number host', 'http://2130706433'],
     ['an IPv6 a browser compresses', 'http://[0:0:0:0:0:0:0:1]'],
     ['an uppercase IPv6', 'http://[::A]'],
-    ['brackets that are not an address', 'http://[abc]'],
+    ['brackets that are not an address', 'http://[abc]']
   ])('refuses %s', (_name, origin) => {
     expect(isCanonicalOrigin(origin)).toBe(false)
   })

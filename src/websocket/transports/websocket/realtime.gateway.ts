@@ -22,13 +22,13 @@ import {
   assertIdentityIsNotBlank,
   resolveAuthTenant,
   returnable,
-  shielded,
+  shielded
 } from '@bymax-one/nest-realtime/internal'
 import type {
   AdmissionTicket,
   AuthenticationResult,
   ConnectionAuthContext,
-  BymaxRealtimeModuleOptions,
+  BymaxRealtimeModuleOptions
 } from '@bymax-one/nest-realtime/internal'
 import { ConnectHookFailure } from './connect-hook-failure'
 import { wantsPolicy } from './origin-policy'
@@ -43,7 +43,7 @@ const ADAPTER_OPTIONS: ReadonlySet<string> = new Set([
   'pingIntervalMs',
   'pingTimeoutMs',
   'maxHttpBufferSize',
-  'redisAdapter',
+  'redisAdapter'
 ])
 
 /** The servers a library gateway already authenticates: Socket.IO gives one object for each namespace of a server. */
@@ -78,7 +78,7 @@ function firstQueryValue(value: string | string[] | undefined): string | undefin
  * origin to make credentialed connections before the adapter overrides the policy.
  */
 @WebSocketGateway({
-  cors: { origin: false },
+  cors: { origin: false }
 })
 export class RealtimeGateway
   implements OnGatewayInit, OnApplicationBootstrap, OnGatewayConnection, OnGatewayDisconnect
@@ -98,7 +98,7 @@ export class RealtimeGateway
     // Optional so the gateway can be unit-constructed in isolation; the module always provides it.
     @Optional()
     @Inject(RealtimeTracing)
-    private readonly tracing?: RealtimeTracing,
+    private readonly tracing?: RealtimeTracing
   ) {}
 
   /** Set by `afterInit` when the boot has to be refused: it is thrown from `onApplicationBootstrap`. */
@@ -118,14 +118,14 @@ export class RealtimeGateway
    */
   private readonly authenticateHandshake = async (
     socket: Socket,
-    next: (err?: Error) => void,
+    next: (err?: Error) => void
   ): Promise<void> => {
     let outcome: Error | undefined
     const run = async (): Promise<void> => {
       await shielded(
         this.handshake(socket, (err) => {
           outcome = err
-        }),
+        })
       )
       if (outcome) throw outcome
     }
@@ -206,7 +206,7 @@ export class RealtimeGateway
       'REALTIME_HANDSHAKE_FAILED',
       `handshake refused`,
       { socketId: socket.id },
-      err,
+      err
     )
     return new Error('Internal Server Error')
   }
@@ -249,7 +249,7 @@ export class RealtimeGateway
     this.adapterRefusal = realtimeError(
       REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
       'the WebSocket server has no `use` method, so the handshake authenticator cannot be installed. Add app.useWebSocketAdapter(new RealtimeIoAdapter(app)) in main.ts, importing it from "@bymax-one/nest-realtime/websocket".',
-      { who: RealtimeGateway.name },
+      { who: RealtimeGateway.name }
     )
   }
 
@@ -259,7 +259,7 @@ export class RealtimeGateway
     this.adapterRefusal = realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `two registrations in this application bind the WebSocket namespace '${namespace}', so one client would be authenticated by both and hold two identities. Merge them into one forRoot or forRootAsync call, or give each its own websocket.namespace.`,
-      { who: RealtimeGateway.name },
+      { who: RealtimeGateway.name }
     )
   }
 
@@ -274,7 +274,7 @@ export class RealtimeGateway
       this.adapterRefusal = realtimeError(
         REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
         'websocket.allowedOrigins or websocket.websocketOnly is set but RealtimeIoAdapter is not the active WebSocket adapter, so neither would apply. Add app.useWebSocketAdapter(new RealtimeIoAdapter(app)) in main.ts, importing it from "@bymax-one/nest-realtime/websocket".',
-        { who: RealtimeGateway.name },
+        { who: RealtimeGateway.name }
       )
       return
     }
@@ -290,7 +290,7 @@ export class RealtimeGateway
     this.adapterRefusal = realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `registrations in one application share one Socket.IO server, built from one of them, and it does not have this registration's websocket.allowedOrigins or websocket.websocketOnly: ${mismatch}. Call forRoot once, or give every registration the same two.`,
-      { who: RealtimeGateway.name },
+      { who: RealtimeGateway.name }
     )
   }
 
@@ -311,7 +311,7 @@ export class RealtimeGateway
           ? ''
           : " websocket.namespace is applied without it: the library is served there, and the library's authenticator " +
             "does not run for the clients of '/' or of any other gateway's namespace. Isolation from your gateways' " +
-            'namespaces is not guaranteed without RealtimeIoAdapter.'),
+            'namespaces is not guaranteed without RealtimeIoAdapter.')
     )
   }
 
@@ -368,7 +368,7 @@ export class RealtimeGateway
       ip: handshake.address,
       remoteAddress: handshake.address,
       userAgent: handshake.headers['user-agent'],
-      transport: 'websocket',
+      transport: 'websocket'
     }
   }
 
@@ -391,7 +391,7 @@ export class RealtimeGateway
       if (this.options.websocket?.emitConnectionEvent !== false) {
         socket.emit(RESERVED_EVENT_NAMES.CONNECTION_ESTABLISHED, {
           connectionId: socket.id,
-          traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles },
+          traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles }
         })
       }
     } catch (err) {
@@ -408,7 +408,7 @@ export class RealtimeGateway
           'REALTIME_HANDSHAKE_FAILED',
           `handleConnection threw — disconnecting`,
           { socketId: socket.id },
-          err,
+          err
         )
       }
       socket.disconnect(true)
@@ -431,7 +431,7 @@ export class RealtimeGateway
         socket.conn.off('close', onClose)
         held.release()
       },
-      renew: () => held.renew(),
+      renew: () => held.renew()
     }
   }
 
@@ -441,7 +441,7 @@ export class RealtimeGateway
    * has been disconnected here.
    */
   private async takeHandshake(
-    socket: Socket,
+    socket: Socket
   ): Promise<{ auth: AuthenticationResult; ticket: AdmissionTicket | undefined } | undefined> {
     const auth = this.authenticated.get(socket)
     const ticket = this.tickets.get(socket)
@@ -491,7 +491,7 @@ export class RealtimeGateway
    * single string, matching the shape expected by `ConnectionAuthContext.headers`.
    */
   private normalizeHeaders(
-    input: Record<string, string | string[] | undefined>,
+    input: Record<string, string | string[] | undefined>
   ): Record<string, string | undefined> {
     const out: Record<string, string | undefined> = {}
     for (const [k, v] of Object.entries(input)) {

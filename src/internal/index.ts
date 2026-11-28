@@ -23,7 +23,7 @@
 export { composeForRoot, composeForRootAsync } from '../server/composition/realtime-module.factory'
 export type {
   TransportRegistration,
-  TransportWiring,
+  TransportWiring
 } from '../server/composition/transport-wiring.interface'
 export { sseWiring } from '../server/composition/sse-wiring'
 export { BymaxRealtimeModule } from '../server/realtime.module'
@@ -37,7 +37,7 @@ export {
   REALTIME_OPTIONS_TOKEN,
   REALTIME_PRESENCE_TOKEN,
   REALTIME_PUBSUB_TOKEN,
-  REALTIME_TRANSPORT_TOKEN,
+  REALTIME_TRANSPORT_TOKEN
 } from '../server/constants/injection-tokens.constants'
 export { DEFAULT_HOOK_TIMEOUT_MS } from '../server/constants/injection-tokens.constants'
 
@@ -48,12 +48,12 @@ export { RealtimeService } from '../server/services/realtime.service'
 export { ReauthenticationService } from '../server/services/reauthentication.service'
 export {
   AuthenticationGate,
-  AuthenticationUnavailableError,
+  AuthenticationUnavailableError
 } from '../server/services/authentication-gate.service'
 export {
   ConnectionAdmission,
   ConnectionLimitError,
-  UNBOUNDED_TICKET,
+  UNBOUNDED_TICKET
 } from '../server/services/connection-admission.service'
 export type { AdmissionTicket } from '../server/services/connection-admission.service'
 export { RoomRegistry } from '../server/services/room-registry.service'
@@ -74,17 +74,17 @@ export {
   EVICTION_REASONS,
   REFUSAL_REASONS,
   RealtimeMetricsTally,
-  TALLY_TRANSPORTS,
+  TALLY_TRANSPORTS
 } from '../server/observability/realtime-metrics-tally'
 export { RealtimeTracing } from '../server/observability/realtime-tracing'
 export type {
   RealtimeSpanAttributes,
-  RealtimeSpanName,
+  RealtimeSpanName
 } from '../server/observability/realtime-tracing'
 export type {
   EvictionReason,
   RefusalReason,
-  TallyTransport,
+  TallyTransport
 } from '../server/observability/realtime-metrics-tally'
 
 // Pub/sub.
@@ -103,7 +103,7 @@ export { admitRooms } from '../server/utils/admit-rooms'
 export {
   assertBuiltinsIntact,
   replacedBuiltinCount,
-  returnable,
+  returnable
 } from '../server/utils/builtin-baseline'
 export { composeRoomId } from '../server/utils/compose-room-id'
 export { awaitable, shielded, started } from '../server/utils/within-deadline'
@@ -125,7 +125,7 @@ export {
   ADMISSION_ROOM_LIMITS,
   ROOM_PREFIXES,
   RESERVED_EVENT_NAMES,
-  REALTIME_ERROR_CODES,
+  REALTIME_ERROR_CODES
 } from '../shared'
 export type {
   PublicConnectionMeta,
@@ -133,5 +133,5 @@ export type {
   RealtimeEvent,
   ReservedEventName,
   RoomPrefix,
-  TransportMode,
+  TransportMode
 } from '../shared'

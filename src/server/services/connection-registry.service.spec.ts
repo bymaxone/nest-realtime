@@ -5,7 +5,7 @@
 import { ConnectionRegistry, type ConnectionRecord } from './connection-registry.service'
 
 function mkRecord(
-  over: Partial<ConnectionRecord> & { connectionId: string; userId: string },
+  over: Partial<ConnectionRecord> & { connectionId: string; userId: string }
 ): ConnectionRecord {
   return {
     connectionId: over.connectionId,
@@ -21,8 +21,8 @@ function mkRecord(
       userId: over.userId,
       tenantId: over.tenantId,
       roles: undefined,
-      metadata: undefined,
-    },
+      metadata: undefined
+    }
   }
 }
 
@@ -62,10 +62,10 @@ describe('ConnectionRegistry', () => {
   // byTenant filters by transport when a transport is supplied.
   it('filters byTenant by transport', () => {
     registry.register(
-      mkRecord({ connectionId: 'c1', userId: 'u1', tenantId: 't1', transport: 'sse' }),
+      mkRecord({ connectionId: 'c1', userId: 'u1', tenantId: 't1', transport: 'sse' })
     )
     registry.register(
-      mkRecord({ connectionId: 'c2', userId: 'u2', tenantId: 't1', transport: 'websocket' }),
+      mkRecord({ connectionId: 'c2', userId: 'u2', tenantId: 't1', transport: 'websocket' })
     )
     expect(registry.byTenant('t1', 'sse')).toHaveLength(1)
     expect(registry.byTenant('t1')).toHaveLength(2)

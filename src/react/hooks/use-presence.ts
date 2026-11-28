@@ -75,6 +75,6 @@ export function usePresence(): UsePresenceReturn {
     // Sorted for stable, deterministic rendering (matches UsePresenceReturn docs).
     onlineUserIds: Array.from(online).sort(),
     isOnline: (userId: string) => online.has(userId),
-    count: online.size,
+    count: online.size
   }
 }

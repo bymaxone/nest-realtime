@@ -46,7 +46,7 @@ const EXPORTED_TOKENS = [
   'REALTIME_HOOKS_TOKEN',
   'REALTIME_OFFLINE_QUEUE_TOKEN',
   'REALTIME_PRESENCE_TOKEN',
-  'REALTIME_TRANSPORT_TOKEN',
+  'REALTIME_TRANSPORT_TOKEN'
 ]
 
 /** Values the package root must expose, whatever the resolution mode. */
@@ -59,7 +59,7 @@ const ROOT_EXPORTS = [
   'ROOM_PREFIXES',
   'RESERVED_EVENT_NAMES',
   'REALTIME_ERROR_CODES',
-  'composeRoomId',
+  'composeRoomId'
 ]
 
 /** Values the WebSocket subpath must expose. */
@@ -68,7 +68,7 @@ const WEBSOCKET_EXPORTS = [
   'WebSocketTransport',
   'RealtimeGateway',
   'RealtimeIoAdapter',
-  'CompositeTransport',
+  'CompositeTransport'
 ]
 
 /** Values the observability subpath must expose. */
@@ -548,7 +548,7 @@ function packRepository() {
   delete packEnv['npm_config_dry_run']
   run('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', packDir], {
     cwd: rootDir,
-    env: packEnv,
+    env: packEnv
   })
   const packed = readdirSync(packDir).filter((name) => name.endsWith('.tgz'))
   if (packed.length !== 1) {
@@ -586,7 +586,7 @@ try {
 
   writeFileSync(
     join(consumerDir, 'package.json'),
-    `${JSON.stringify({ name: 'consumer-runtime-check', private: true, version: '0.0.0', type: 'module' }, null, 2)}\n`,
+    `${JSON.stringify({ name: 'consumer-runtime-check', private: true, version: '0.0.0', type: 'module' }, null, 2)}\n`
   )
   writeFileSync(join(consumerDir, 'probe.mjs'), esmProbe)
   writeFileSync(join(consumerDir, 'probe.cjs'), cjsProbe)
@@ -602,11 +602,11 @@ try {
   // build tool, resolved from it so nothing new is installed), must load and register the adapter.
   const requireFromHere = createRequire(import.meta.url)
   const esbuildPath = requireFromHere.resolve('esbuild', {
-    paths: [dirname(requireFromHere.resolve('tsup/package.json'))],
+    paths: [dirname(requireFromHere.resolve('tsup/package.json'))]
   })
   writeFileSync(
     join(consumerDir, 'probe-rebundle.mjs'),
-    esmProbe.replace("const FORMAT = 'ESM'", "const FORMAT = 'ESM re-bundled to CommonJS'"),
+    esmProbe.replace("const FORMAT = 'ESM'", "const FORMAT = 'ESM re-bundled to CommonJS'")
   )
   await requireFromHere(esbuildPath).build({
     absWorkingDir: consumerDir,
@@ -622,7 +622,7 @@ try {
       'socket.io',
       '@socket.io/redis-adapter',
       'ioredis',
-      'ioredis-mock',
+      'ioredis-mock'
     ],
     // Inside this repository esbuild would resolve the package name to the repository itself;
     // every entry point is pinned to the extracted tarball so the bundle holds one copy of it.
@@ -631,9 +631,9 @@ try {
       [`${packageName}/websocket`]: join(packageDir, 'dist/websocket/index.mjs'),
       [`${packageName}/observability`]: join(packageDir, 'dist/observability/index.mjs'),
       [`${packageName}/internal`]: join(packageDir, 'dist/internal/index.mjs'),
-      [`${packageName}/shared`]: join(packageDir, 'dist/shared/index.mjs'),
+      [`${packageName}/shared`]: join(packageDir, 'dist/shared/index.mjs')
     },
-    logLevel: 'silent',
+    logLevel: 'silent'
   })
 
   for (const probe of [
@@ -645,7 +645,7 @@ try {
     'rejections.mjs',
     'rejections.cjs',
     'engine.mjs',
-    'engine.cjs',
+    'engine.cjs'
   ]) {
     try {
       process.stdout.write(run('node', [probe], { cwd: consumerDir, stdio: 'pipe' }))
@@ -659,7 +659,7 @@ try {
     rootDir,
     tarball,
     packageName,
-    workDir: consumerDir,
+    workDir: consumerDir
   })) {
     console.error(`✗ ${failure}`)
     failed = true

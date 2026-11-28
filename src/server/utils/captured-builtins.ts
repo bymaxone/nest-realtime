@@ -35,7 +35,7 @@ export const keys = Object.keys
 
 /** The type tag of a value, by `Object.prototype.toString` as it was when the library was imported. */
 export const typeTag: (value: unknown) => string = Function.prototype.call.bind(
-  Object.prototype.toString,
+  Object.prototype.toString
 )
 
 /** `Array.prototype.includes` as it was when the library was imported. */

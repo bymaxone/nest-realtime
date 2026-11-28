@@ -27,7 +27,7 @@ describe('the shared value tables', () => {
       TRANSPORT_UNAVAILABLE: 'REALTIME_TRANSPORT_UNAVAILABLE',
       REDIS_ADAPTER_FAILED: 'REALTIME_REDIS_ADAPTER_FAILED',
       PAYLOAD_TOO_LARGE: 'REALTIME_PAYLOAD_TOO_LARGE',
-      REPLAY_BUFFER_MISS: 'REALTIME_REPLAY_BUFFER_MISS',
+      REPLAY_BUFFER_MISS: 'REALTIME_REPLAY_BUFFER_MISS'
     })
   })
 
@@ -35,7 +35,7 @@ describe('the shared value tables', () => {
     expect(ROOM_PREFIXES).toStrictEqual({
       USER: 'user',
       TENANT: 'tenant',
-      RESOURCE: 'resource',
+      RESOURCE: 'resource'
     })
   })
 
@@ -50,14 +50,14 @@ describe('the shared value tables', () => {
       CONNECTION_CREDENTIAL_EXPIRING: 'connection:credential-expiring',
       ROOM_JOINED: 'room:joined',
       ROOM_LEFT: 'room:left',
-      ERROR: 'error',
+      ERROR: 'error'
     })
   })
 
   it('PRESENCE_EVENT_NAMES holds exactly the presence event names', () => {
     expect(PRESENCE_EVENT_NAMES).toStrictEqual({
       ONLINE: 'presence:online',
-      OFFLINE: 'presence:offline',
+      OFFLINE: 'presence:offline'
     })
   })
 })

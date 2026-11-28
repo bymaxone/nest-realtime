@@ -32,7 +32,7 @@ function mkRecord(userId = 'u1'): ConnectionRecord {
     connectedAt: new Date(),
     subject: new Subject<MessageEvent>(),
     close$: new Subject<void>(),
-    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined },
+    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined }
   }
 }
 
@@ -48,7 +48,7 @@ function mkTransport(authenticator: BymaxRealtimeModuleOptions['authenticator'])
     getReplayEvents: jest.fn().mockReturnValue([]),
     connectionsForUser: jest.fn().mockReturnValue([]),
     getConnection: jest.fn().mockReturnValue(record),
-    emitConnectionEvent: true,
+    emitConnectionEvent: true
   } as unknown as SseTransport
 }
 
@@ -61,12 +61,12 @@ function mkReq(
     cookies: Record<string, string>
     query: Record<string, string>
     headers: Record<string, string>
-  }> = {},
+  }> = {}
 ): Request {
   return {
     headers: overrides.headers ?? {},
     query: overrides.query ?? {},
-    ip: '127.0.0.1',
+    ip: '127.0.0.1'
   } as unknown as Request
 }
 
@@ -75,7 +75,7 @@ function mkRes(): Response {
 }
 
 function mkOptions(
-  authenticator: BymaxRealtimeModuleOptions['authenticator'],
+  authenticator: BymaxRealtimeModuleOptions['authenticator']
 ): BymaxRealtimeModuleOptions {
   return { transport: 'sse', authenticator }
 }
@@ -191,7 +191,7 @@ describe('SseSubscriptionHandler — integration with auth fixtures', () => {
       // Subscribe so the Observable's subscriber callback wires registration.
       stream.subscribe().unsubscribe()
       expect(transport.registerConnection).toHaveBeenCalledWith(
-        expect.objectContaining({ auth: expect.objectContaining({ userId: 'u1' }) }),
+        expect.objectContaining({ auth: expect.objectContaining({ userId: 'u1' }) })
       )
     })
 
@@ -205,7 +205,7 @@ describe('SseSubscriptionHandler — integration with auth fixtures', () => {
         transport,
         mkHeartbeat(),
         mkOptions(cookieAuth),
-        hooks,
+        hooks
       )
       const stream = await handler.handle(req, mkRes())
       // Subscribe so the Observable's subscriber callback wires registration.

@@ -29,7 +29,7 @@ export function createSseController(endpoint: string): Type<unknown> {
       const http = context.switchToHttp()
       await this.handler.authenticateBeforeCommit(
         http.getRequest<SseRequest>(),
-        http.getResponse<SseResponse>(),
+        http.getResponse<SseResponse>()
       )
       return true
     }
@@ -46,7 +46,7 @@ export function createSseController(endpoint: string): Type<unknown> {
     @Sse(ssePath)
     subscribe(
       @Req() req: SseRequest,
-      @Res({ passthrough: true }) res: SseResponse,
+      @Res({ passthrough: true }) res: SseResponse
     ): Promise<Observable<MessageEvent>> {
       // Anti-buffering headers are set by SseSubscriptionHandler.handle — no duplication here.
       return this.handler.handle(req, res)

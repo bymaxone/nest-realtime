@@ -11,7 +11,7 @@
 import { HttpException } from '@nestjs/common'
 import {
   REALTIME_ERROR_CODES,
-  type RealtimeErrorCode,
+  type RealtimeErrorCode
 } from '../../shared/constants/error-codes.constants'
 import { realtimeError } from './realtime-error'
 import { unavailableError } from './unavailable-error'
@@ -26,7 +26,7 @@ const POISONED_OBJECT = { reason: POISON, host: '10.0.0.5' }
 const CAUSES: readonly [string, unknown][] = [
   ['an Error', new Error(POISON)],
   ['a plain object', POISONED_OBJECT],
-  ['a string', POISON],
+  ['a string', POISON]
 ]
 
 const MAKERS: Partial<Record<RealtimeErrorCode, (cause: unknown) => Error>> = {
@@ -35,20 +35,20 @@ const MAKERS: Partial<Record<RealtimeErrorCode, (cause: unknown) => Error>> = {
       REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE,
       'SseTransport',
       'a revocation',
-      cause,
+      cause
     ),
   [REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE]: (cause) =>
     unavailableError(
       REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
       'SseTransport',
       'an emit with no delivery path',
-      cause,
+      cause
     ),
   [REALTIME_ERROR_CODES.REDIS_ADAPTER_FAILED]: (cause) =>
     realtimeError(REALTIME_ERROR_CODES.REDIS_ADAPTER_FAILED, `could not be installed (${POISON})`, {
       who: 'RealtimeIoAdapter',
-      cause,
-    }),
+      cause
+    })
 }
 
 /** Why a code is not in the table: it is raised with fixed text only, or never raised. */
@@ -63,7 +63,7 @@ const EXEMPT: Partial<Record<RealtimeErrorCode, string>> = {
   [REALTIME_ERROR_CODES.SLOW_CONSUMER]: 'only the bare code, as a close reason',
   [REALTIME_ERROR_CODES.INVALID_TICKET]: 'no call site raises it',
   [REALTIME_ERROR_CODES.PAYLOAD_TOO_LARGE]: 'no call site raises it',
-  [REALTIME_ERROR_CODES.REPLAY_BUFFER_MISS]: 'no call site raises it',
+  [REALTIME_ERROR_CODES.REPLAY_BUFFER_MISS]: 'no call site raises it'
 }
 
 describe('the text of a third party in a serialised error', () => {
@@ -86,13 +86,13 @@ describe('the text of a third party in a serialised error', () => {
         const error = (make as (cause: unknown) => Error)(cause)
         const serialised = [
           JSON.stringify(error),
-          ...(error instanceof HttpException ? [JSON.stringify(error.getResponse())] : []),
+          ...(error instanceof HttpException ? [JSON.stringify(error.getResponse())] : [])
         ].join('\n')
 
         for (const fragment of FRAGMENTS) expect(serialised).not.toContain(fragment)
         expect(error.cause).toBe(cause)
         expect(error.message).toContain(_code)
-      },
+      }
     )
   })
 
@@ -106,14 +106,14 @@ describe('the text of a third party in a serialised error', () => {
       expect(Object.getOwnPropertyDescriptor(error, field)).toMatchObject({
         enumerable: false,
         writable: true,
-        configurable: true,
+        configurable: true
       })
       expect(() => {
         error[field] = 'replaced'
         Object.defineProperty(error, field, { value: 'redefined' })
       }).not.toThrow()
       expect(error[field]).toBe('redefined')
-    },
+    }
   )
 
   // Scenario: the code is still what a caller branches on. Expected: it survives serialisation.

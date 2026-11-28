@@ -17,7 +17,7 @@ export const CORS_OWN_NAMES = [
   'credentials',
   'exposedHeaders',
   'headers',
-  'maxAge',
+  'maxAge'
 ] as const
 
 /** The names engine.io and Socket.IO read off the server options that no default names. */
@@ -35,7 +35,7 @@ export const SERVER_OWN_NAMES = [
   'parser',
   'path',
   'perMessageDeflate',
-  'serveClient',
+  'serveClient'
 ] as const
 
 /** The names the `cookie` package reads off the options of a cookie that engine.io's own defaults (name, path, httpOnly, sameSite) do not name. */
@@ -46,7 +46,7 @@ export const COOKIE_OWN_NAMES = [
   'maxAge',
   'partitioned',
   'priority',
-  'secure',
+  'secure'
 ] as const
 
 /** The names `ws` reads off the options of per-message deflate that engine.io's default (threshold) does not name. */
@@ -57,7 +57,7 @@ export const DEFLATE_OWN_NAMES = [
   'serverMaxWindowBits',
   'serverNoContextTakeover',
   'zlibDeflateOptions',
-  'zlibInflateOptions',
+  'zlibInflateOptions'
 ] as const
 
 /** The options of a zlib stream and the threshold under which engine.io does not compress, for `httpCompression`. */
@@ -73,7 +73,7 @@ export const COMPRESSION_OWN_NAMES = [
   'params',
   'strategy',
   'threshold',
-  'windowBits',
+  'windowBits'
 ] as const
 
 /** `base` with an own `undefined` for every name in `names` that it does not hold, in an object with no prototype. */
@@ -108,7 +108,7 @@ export function corsWithOwnNames(cors: unknown): unknown {
     return (request: unknown, done: (error: unknown, options?: unknown) => void): void =>
       (cors as (request: unknown, done: (error: unknown, options?: unknown) => void) => void)(
         request,
-        (error, options) => done(error, nested(CORS_OWN_NAMES, options)),
+        (error, options) => done(error, nested(CORS_OWN_NAMES, options))
       )
   }
   return nested(CORS_OWN_NAMES, cors)
@@ -208,7 +208,7 @@ const clean: Clean = made ?? {
   define: Object.defineProperty,
   unshift: Array.prototype.unshift,
   source: Function.prototype.toString,
-  prototype: Object.prototype,
+  prototype: Object.prototype
 }
 const hasOwn = clean.hasOwn
 const apply = clean.apply
@@ -235,7 +235,7 @@ function shadow(target: object, names: readonly string[]): void {
       value: undefined,
       configurable: true,
       enumerable: true,
-      writable: true,
+      writable: true
     } as PropertyDescriptor)
   }
 }
@@ -311,7 +311,7 @@ export const STANDARD_OBJECT_PROTOTYPE_NAMES = [
   'propertyIsEnumerable',
   'toLocaleString',
   'toString',
-  'valueOf',
+  'valueOf'
 ] as const
 
 /** The root prototype of this realm, and what it held under each standard name when the library was loaded. */
@@ -354,7 +354,7 @@ const FIELDS = ['value', 'get', 'set', 'writable', 'enumerable', 'configurable']
 /** Whether `now` is not the descriptor `before` was: another value, accessor, or attribute, or one that appeared or went. */
 function changed(
   before: PropertyDescriptor | undefined,
-  now: PropertyDescriptor | undefined,
+  now: PropertyDescriptor | undefined
 ): boolean {
   if (before === undefined || now === undefined) return before !== now
   for (let i = 0; i !== FIELDS.length; i += 1) {

@@ -37,14 +37,14 @@ describe('RealtimeTracing', () => {
     const result = await tracing.span(
       'realtime.handshake',
       { 'bymax.realtime.transport': 'sse' },
-      async () => 42,
+      async () => 42
     )
     expect(result).toBe(42)
     expect(spans).toHaveLength(1)
     expect(spans[0]).toMatchObject({
       name: 'realtime.handshake',
       attributes: { 'bymax.realtime.transport': 'sse' },
-      ended: 1,
+      ended: 1
     })
     expect(spans[0]?.status).toBeUndefined()
   })
@@ -55,7 +55,7 @@ describe('RealtimeTracing', () => {
     const tracing = await ready()
     const failure = Object.assign(new Error(`leaks ${SENTINEL}`), { code: 'REALTIME_AUTH_FAILED' })
     await expect(
-      tracing.span('realtime.handshake', {}, async () => Promise.reject(failure)),
+      tracing.span('realtime.handshake', {}, async () => Promise.reject(failure))
     ).rejects.toBe(failure)
     expect(spans[0]?.status).toEqual({ code: 2, message: 'REALTIME_AUTH_FAILED' })
     expect(JSON.stringify(spans)).not.toContain(SENTINEL)
@@ -69,19 +69,19 @@ describe('RealtimeTracing', () => {
     [new Error(`boom ${SENTINEL}`), 'REALTIME_ERROR'],
     [
       Object.assign(new Error('REALTIME_AUTH_FAILED'), { getStatus: () => 401 }),
-      'REALTIME_AUTH_FAILED',
+      'REALTIME_AUTH_FAILED'
     ],
     ['a string', 'REALTIME_ERROR'],
     [
       Object.assign(new Error('Internal Server Error'), {
-        data: { code: 'REALTIME_TRANSPORT_UNAVAILABLE' },
+        data: { code: 'REALTIME_TRANSPORT_UNAVAILABLE' }
       }),
-      'REALTIME_TRANSPORT_UNAVAILABLE',
-    ],
+      'REALTIME_TRANSPORT_UNAVAILABLE'
+    ]
   ])('names the error %p as %s', async (error, code) => {
     const tracing = await ready()
     await expect(tracing.span('realtime.handshake', {}, () => Promise.reject(error))).rejects.toBe(
-      error,
+      error
     )
     expect(spans[0]?.status).toEqual({ code: 2, message: code })
   })
@@ -92,7 +92,7 @@ describe('RealtimeTracing', () => {
     const { trace } = await import('@opentelemetry/api')
     const getTracer = jest.fn((..._args: unknown[]) => ({
       startSpan: () => undefined,
-      startActiveSpan: () => undefined,
+      startActiveSpan: () => undefined
     }))
     trace.setGlobalTracerProvider({ getTracer } as never)
     const tracing = await ready()
@@ -110,11 +110,11 @@ describe('RealtimeTracing', () => {
     ['a code inside a longer text', new Error('x REALTIME_AUTH_FAILED')],
     ['a code followed by text', new Error('REALTIME_AUTH_FAILED and more')],
     ['a lower-case code', new Error('realtime_auth_failed')],
-    ['an error with a non-string message', Object.assign(new Error('x'), { message: 7 })],
+    ['an error with a non-string message', Object.assign(new Error('x'), { message: 7 })]
   ])('names %s as the generic marker', async (_name, error) => {
     const tracing = await ready()
     await expect(tracing.span('realtime.handshake', {}, () => Promise.reject(error))).rejects.toBe(
-      error,
+      error
     )
     expect(spans[0]?.status).toEqual({ code: 2, message: 'REALTIME_ERROR' })
   })
@@ -144,7 +144,7 @@ describe('RealtimeTracing', () => {
   // after it ran it, the operation's own result comes back and it is not run a second time.
   it.each([
     ['before', false],
-    ['after', true],
+    ['after', true]
   ])('runs the operation once when the tracer throws %s starting it', async (_when, after) => {
     stop()
     const { trace } = await import('@opentelemetry/api')
@@ -155,8 +155,8 @@ describe('RealtimeTracing', () => {
           if (after)
             (args[args.length - 1] as (span: unknown) => unknown)({ setStatus() {}, end() {} })
           throw new Error('tracer down')
-        },
-      }),
+        }
+      })
     } as never)
     const tracing = await ready()
     const run = jest.fn(async () => 'ok')
@@ -174,12 +174,12 @@ describe('RealtimeTracing', () => {
   }
 
   async function withTracer(
-    startActiveSpan: (...args: unknown[]) => unknown,
+    startActiveSpan: (...args: unknown[]) => unknown
   ): Promise<RealtimeTracing> {
     stop()
     const { trace } = await import('@opentelemetry/api')
     trace.setGlobalTracerProvider({
-      getTracer: () => ({ startSpan: () => undefined, startActiveSpan }),
+      getTracer: () => ({ startSpan: () => undefined, startActiveSpan })
     } as never)
     return ready()
   }
@@ -224,12 +224,12 @@ describe('RealtimeTracing', () => {
       const tracing = await withTracer((...args: unknown[]) =>
         callback(args)({
           setStatus: () => Promise.reject(new Error('status down')),
-          end: () => Promise.reject(new Error('end down')),
-        }),
+          end: () => Promise.reject(new Error('end down'))
+        })
       )
       const failure = new Error('operation failed')
       await expect(
-        tracing.span('realtime.handshake', {}, () => Promise.reject(failure)),
+        tracing.span('realtime.handshake', {}, () => Promise.reject(failure))
       ).rejects.toBe(failure)
       await new Promise((resolve) => setImmediate(resolve))
       expect(unhandled).toEqual([])
@@ -244,8 +244,8 @@ describe('RealtimeTracing', () => {
         setStatus() {},
         end() {
           throw new Error('end down')
-        },
-      }),
+        }
+      })
     )
     await expect(tracing.span('realtime.handshake', {}, async () => 'ok')).resolves.toBe('ok')
   })
@@ -256,12 +256,12 @@ describe('RealtimeTracing', () => {
         setStatus() {
           throw new Error('status down')
         },
-        end() {},
-      }),
+        end() {}
+      })
     )
     const failure = new Error('operation failed')
     await expect(
-      tracing.span('realtime.handshake', {}, () => Promise.reject(failure)),
+      tracing.span('realtime.handshake', {}, () => Promise.reject(failure))
     ).rejects.toBe(failure)
   })
 

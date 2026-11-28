@@ -22,7 +22,7 @@ describe('runHook', () => {
     await expect(
       runHook(() => {
         throw error
-      }),
+      })
     ).resolves.toStrictEqual({ error })
   })
 
@@ -68,7 +68,7 @@ describe('runHook', () => {
       await jest.advanceTimersByTimeAsync(1)
 
       await expect(result).resolves.toStrictEqual({
-        error: new Error('did not settle within 500 ms'),
+        error: new Error('did not settle within 500 ms')
       })
       expect(jest.getTimerCount()).toBe(0)
     })

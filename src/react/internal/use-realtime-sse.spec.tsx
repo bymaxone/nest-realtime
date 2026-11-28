@@ -17,7 +17,7 @@ import {
   emitNamedEvent,
   emitNativeReconnect,
   emitRawNamedEvent,
-  EventSourceMock,
+  EventSourceMock
 } from '../../../test/setup/react-setup'
 import { useRealtimeSse } from './use-realtime-sse'
 
@@ -179,7 +179,7 @@ describe('useRealtimeSse', () => {
     // Each onerror should double the reconnect delay (initial=1000, max=30000).
     jest.useFakeTimers()
     const { result } = renderHook(() =>
-      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 30_000 }),
+      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 30_000 })
     )
     // Open the connection (manually fire the deferred open since fake timers).
     act(() => {
@@ -226,7 +226,7 @@ describe('useRealtimeSse', () => {
     ['reconnectInitialMs', { reconnectInitialMs: Number.NaN }],
     ['reconnectInitialMs', { reconnectInitialMs: -1 }],
     ['reconnectMaxMs', { reconnectMaxMs: Number.NaN }],
-    ['reconnectMaxMs', { reconnectMaxMs: Infinity }],
+    ['reconnectMaxMs', { reconnectMaxMs: Infinity }]
   ])('keeps the default backoff when %s is not a usable delay', (_name, bad) => {
     jest.useFakeTimers()
     try {
@@ -310,7 +310,7 @@ describe('useRealtimeSse', () => {
     // After a successful open, reconnectMsRef should be reset to the initial value.
     jest.useFakeTimers()
     renderHook(() =>
-      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 30_000 }),
+      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 30_000 })
     )
 
     // Open connection.
@@ -352,7 +352,7 @@ describe('useRealtimeSse', () => {
     // EventSource routes a named event only to a listener registered for that exact
     // name, so an application-level name is invisible unless the caller opts in.
     const { result } = renderHook(() =>
-      useRealtimeSse({ url: '/realtime/sse', eventNames: ['order.created'] }),
+      useRealtimeSse({ url: '/realtime/sse', eventNames: ['order.created'] })
     )
     await act(async () => {
       await Promise.resolve()
@@ -363,7 +363,7 @@ describe('useRealtimeSse', () => {
     expect(result.current.lastEvent).toEqual({
       type: 'order.created',
       data: { orderId: 'o-1' },
-      id: '7',
+      id: '7'
     })
   })
 
@@ -373,7 +373,7 @@ describe('useRealtimeSse', () => {
     // reopen the stream on each render.
     const { rerender } = renderHook(
       ({ name }: { name: string }) => useRealtimeSse({ url: '/realtime/sse', eventNames: [name] }),
-      { initialProps: { name: 'order.created' } },
+      { initialProps: { name: 'order.created' } }
     )
     await act(async () => {
       await Promise.resolve()
@@ -393,7 +393,7 @@ describe('useRealtimeSse', () => {
     // A different name needs a listener the current source does not have.
     const { rerender } = renderHook(
       ({ name }: { name: string }) => useRealtimeSse({ url: '/realtime/sse', eventNames: [name] }),
-      { initialProps: { name: 'order.created' } },
+      { initialProps: { name: 'order.created' } }
     )
     await act(async () => {
       await Promise.resolve()
@@ -416,8 +416,8 @@ describe('useRealtimeSse', () => {
     renderHook(() =>
       useRealtimeSse({
         url: '/realtime/sse',
-        eventNames: ['message', 'error', 'open', 'presence:online', '', 'order.created'],
-      }),
+        eventNames: ['message', 'error', 'open', 'presence:online', '', 'order.created']
+      })
     )
     await act(async () => {
       await Promise.resolve()
@@ -438,7 +438,7 @@ describe('useRealtimeSse', () => {
     // treated as a subscription change that warrants a fresh EventSource.
     const { rerender } = renderHook(
       ({ name }: { name: string }) => useRealtimeSse({ url: '/realtime/sse', eventNames: [name] }),
-      { initialProps: { name: 'message' } },
+      { initialProps: { name: 'message' } }
     )
     await act(async () => {
       await Promise.resolve()
@@ -457,7 +457,7 @@ describe('useRealtimeSse', () => {
     // A non-JSON frame must not raise inside a DOM listener, where the exception
     // escapes to window.onerror and the consumer of the hook never sees it.
     const { result } = renderHook(() =>
-      useRealtimeSse({ url: '/realtime/sse', eventNames: ['order.created'] }),
+      useRealtimeSse({ url: '/realtime/sse', eventNames: ['order.created'] })
     )
     await act(async () => {
       await Promise.resolve()
@@ -466,7 +466,7 @@ describe('useRealtimeSse', () => {
     expect(() =>
       act(() => {
         emitRawNamedEvent(lastInstance(), 'order.created', 'not json at all')
-      }),
+      })
     ).not.toThrow()
     expect(result.current.error?.message).toContain('order.created')
     expect(result.current.events).toHaveLength(0)
@@ -478,7 +478,7 @@ describe('useRealtimeSse', () => {
     // must accumulate across retries that never manage to open.
     jest.useFakeTimers()
     const { result } = renderHook(() =>
-      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000 }),
+      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000 })
     )
     expect(result.current.reconnectAttempts).toBe(0)
 
@@ -554,7 +554,7 @@ describe('useRealtimeSse', () => {
     // browser tracks per instance — so events can be missed on a stream that was fine.
     jest.useFakeTimers()
     const { result } = renderHook(() =>
-      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000 }),
+      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000 })
     )
     const source = lastInstance()
     act(() => {
@@ -583,7 +583,7 @@ describe('useRealtimeSse', () => {
     // one, and then tears down the healthy stream anyway.
     jest.useFakeTimers()
     const { result } = renderHook(() =>
-      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000 }),
+      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000 })
     )
     const source = lastInstance()
     act(() => {
@@ -654,8 +654,8 @@ describe('useRealtimeSse', () => {
         'room:joined',
         'room:left',
         'presence:online',
-        'presence:offline',
-      ].sort(),
+        'presence:offline'
+      ].sort()
     )
   })
 
@@ -677,7 +677,7 @@ describe('useRealtimeSse', () => {
     // The delays are 2x, 4x, then the cap; a retry that fires early or late is a different policy.
     jest.useFakeTimers()
     renderHook(() =>
-      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 3_000 }),
+      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 3_000 })
     )
     const opened = (): number => instances.length
     // A stream that never opens: the mock's deferred open would otherwise recover it and cancel the retry.
@@ -715,7 +715,7 @@ describe('useRealtimeSse', () => {
   it('reconnects with the options of the latest render, not those of the first', () => {
     // A reconnect() bound to the first render would reopen the old URL.
     const { result, rerender } = renderHook(({ url }: { url: string }) => useRealtimeSse({ url }), {
-      initialProps: { url: '/old' },
+      initialProps: { url: '/old' }
     })
     rerender({ url: '/new' })
 

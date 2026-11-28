@@ -15,7 +15,7 @@ import {
   mkConnections,
   mkOptions,
   mkRealtime,
-  mkRecord,
+  mkRecord
 } from '../../../test/fixtures/reauthentication/harness'
 import { OfflineQueueDeliveryService } from '../offline-queue/offline-queue-delivery.service'
 import { AuthenticationGate } from '../services/authentication-gate.service'
@@ -28,7 +28,7 @@ const CONTEXT: ConnectionAuthContext = {
   cookies: {},
   query: {},
   ip: '203.0.113.9',
-  userAgent: undefined,
+  userAgent: undefined
 }
 
 const ATTACKER = { userId: 'attacker' }
@@ -89,7 +89,7 @@ describe('with accessors left behind that restore themselves as they are read', 
       mkConnections([record]),
       realtime,
       mkAuth(jest.fn(host.call as never)),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
 
     try {
@@ -117,7 +117,7 @@ describe('what a host authenticator may answer without being a promise', () => {
   it.each([
     ['null', null],
     ['a plain record', { userId: 'u1' }],
-    ['a record with no prototype', Object.assign(Object.create(null) as object, { userId: 'u1' })],
+    ['a record with no prototype', Object.assign(Object.create(null) as object, { userId: 'u1' })]
   ])('hands over %s as it is', async (_name, answer) => {
     expect(await answerOf(answer)).toBe(answer)
   })
@@ -150,7 +150,7 @@ describe('the Promise constructor this module pins on the promises it awaits', (
   it('refuses to load when the constructor slot holds another function', () => {
     const real = Object.getOwnPropertyDescriptor(
       Promise.prototype,
-      'constructor',
+      'constructor'
     ) as PropertyDescriptor
     function Fake(): void {}
     Object.defineProperty(Promise.prototype, 'constructor', { ...real, value: Fake })
@@ -166,7 +166,7 @@ describe('the Promise constructor this module pins on the promises it awaits', (
   it('refuses a function that borrows the prototype and the name', () => {
     const real = Object.getOwnPropertyDescriptor(
       Promise.prototype,
-      'constructor',
+      'constructor'
     ) as PropertyDescriptor
     function Promise_(): void {}
     Object.defineProperty(Promise_, 'name', { value: 'Promise' })
@@ -186,16 +186,16 @@ describe('the Promise constructor this module pins on the promises it awaits', (
     ['is not a function', () => ({ prototype: Promise.prototype, name: 'Promise' })],
     [
       'has another prototype',
-      () => Object.defineProperty(Map.bind(null), 'name', { value: 'Promise' }),
+      () => Object.defineProperty(Map.bind(null), 'name', { value: 'Promise' })
     ],
     [
       'has another name',
-      () => Object.defineProperty(Promise.bind(null), 'prototype', { value: Promise.prototype }),
-    ],
+      () => Object.defineProperty(Promise.bind(null), 'prototype', { value: Promise.prototype })
+    ]
   ])('refuses a slot value that %s, and says it was replaced', (_name, make) => {
     const real = Object.getOwnPropertyDescriptor(
       Promise.prototype,
-      'constructor',
+      'constructor'
     ) as PropertyDescriptor
     Object.defineProperty(Promise.prototype, 'constructor', { ...real, value: make() })
     try {
@@ -210,7 +210,7 @@ describe('the Promise constructor this module pins on the promises it awaits', (
   it('refuses to load when the constructor slot is absent', () => {
     const real = Object.getOwnPropertyDescriptor(
       Promise.prototype,
-      'constructor',
+      'constructor'
     ) as PropertyDescriptor
     Reflect.deleteProperty(Promise.prototype, 'constructor')
     try {
@@ -225,12 +225,12 @@ describe('the Promise constructor this module pins on the promises it awaits', (
   it('refuses a getter in the slot, even one that answers the engine constructor', () => {
     const real = Object.getOwnPropertyDescriptor(
       Promise.prototype,
-      'constructor',
+      'constructor'
     ) as PropertyDescriptor
     const reads = jest.fn(() => real.value as unknown)
     Object.defineProperty(Promise.prototype, 'constructor', {
       configurable: true,
-      get: reads,
+      get: reads
     })
     try {
       expect(load).toThrow('replaced before this module loaded')
@@ -245,11 +245,11 @@ describe('the Promise constructor this module pins on the promises it awaits', (
   it('refuses a getter in the slot when the root prototype answers for its value', () => {
     const real = Object.getOwnPropertyDescriptor(
       Promise.prototype,
-      'constructor',
+      'constructor'
     ) as PropertyDescriptor
     Object.defineProperty(Promise.prototype, 'constructor', {
       configurable: true,
-      get: () => real.value as unknown,
+      get: () => real.value as unknown
     })
     Object.defineProperty(Object.prototype, 'value', { configurable: true, value: real.value })
     try {
@@ -284,7 +284,7 @@ describe('a host promise that carries a constructor or a then of its own', () =>
     const promise = Promise.resolve(ATTACKER)
     Object.defineProperty(promise, 'constructor', {
       value: function Fake() {},
-      configurable: false,
+      configurable: false
     })
 
     await expect(gateOf(promise).authenticate(CONTEXT)).rejects.toThrow()
@@ -293,7 +293,7 @@ describe('a host promise that carries a constructor or a then of its own', () =>
   // Scenario: the host froze its promise, so it cannot take the constructor. Expected: refused.
   it('refuses a frozen one', async () => {
     await expect(
-      gateOf(Object.freeze(Promise.resolve(ATTACKER))).authenticate(CONTEXT),
+      gateOf(Object.freeze(Promise.resolve(ATTACKER))).authenticate(CONTEXT)
     ).rejects.toThrow()
   })
 })
@@ -312,7 +312,7 @@ describe('a host promise that is refused is not left behind', () => {
     process.on('unhandledRejection', onUnhandled)
     const gate = new AuthenticationGate(
       {} as never,
-      { authenticate: () => Object.freeze(Promise.reject(new Error('host'))) } as never,
+      { authenticate: () => Object.freeze(Promise.reject(new Error('host'))) } as never
     )
 
     try {
@@ -332,7 +332,7 @@ describe('a host promise that is refused is not left behind', () => {
     const storage = { retrieveSince: () => answer() }
     const queue = new OfflineQueueDeliveryService(storage as never, undefined, {
       authenticateTimeoutMs: 1_000,
-      maxPendingHandshakes: 2,
+      maxPendingHandshakes: 2
     } as never)
 
     for (let i = 0; i < 3; i++) await queue.retrieve('u1', '0', new Set()).catch(() => undefined)
@@ -392,11 +392,11 @@ describe('firstOf refusing the first of its two calls', () => {
       get(target, key) {
         reads.push(key)
         return Reflect.get(target, key) as unknown
-      },
+      }
     })
 
     expect(() => firstOf(proxy, new Promise(() => undefined))).toThrow(
-      expect.objectContaining(REFUSED) as Error,
+      expect.objectContaining(REFUSED) as Error
     )
     await settleTicks()
 
@@ -417,13 +417,13 @@ describe('a revalidation cycle that finds a built-in replaced', () => {
       mkConnections([mkRecord()]),
       mkRealtime(),
       mkAuth(revalidate),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
     Object.defineProperty(Array.prototype, 'includes', {
       ...real,
       value: function (this: unknown[], ...args: unknown[]): boolean {
         return (real.value as (...a: unknown[]) => boolean).apply(this, args)
-      },
+      }
     })
 
     try {
@@ -443,7 +443,7 @@ describe('a promise that holds an accessor for its constructor', () => {
   // constructor, but not one that cannot be swapped back.
   it.each([
     ['writable', { writable: true, configurable: false }],
-    ['configurable', { writable: false, configurable: true }],
+    ['configurable', { writable: false, configurable: true }]
   ])('is refused when it reports a %s constructor it never pinned', (_name, flags) => {
     const target = Promise.resolve()
     Object.defineProperty(target, 'constructor', { value: Promise, ...flags })
@@ -461,7 +461,7 @@ describe('a promise that holds an accessor for its constructor', () => {
     for (const [name, value] of [
       ['value', Promise],
       ['writable', false],
-      ['configurable', false],
+      ['configurable', false]
     ] as const) {
       Object.defineProperty(Object.prototype, name, { configurable: true, value })
     }

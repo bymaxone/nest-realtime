@@ -11,7 +11,7 @@ import {
   mkAuth,
   mkOptions,
   build,
-  withFakeClock,
+  withFakeClock
 } from '../../../test/fixtures/reauthentication/harness'
 
 const REVOKED = 'REALTIME_REAUTHENTICATION_FAILED'
@@ -20,7 +20,7 @@ const REVOKED = 'REALTIME_REAUTHENTICATION_FAILED'
 function heldCollections(svc: object): Array<Map<unknown, unknown> | Set<unknown>> {
   return Object.values(svc).filter(
     (value): value is Map<unknown, unknown> | Set<unknown> =>
-      value instanceof Map || value instanceof Set,
+      value instanceof Map || value instanceof Set
   )
 }
 
@@ -40,14 +40,14 @@ describe('ReauthenticationService: the cycle is bounded', () => {
   // A call that never settles must not keep another connection from being revalidated or revoked.
   it('revokes a connection after a revalidate that never settles, and one revoked behind it', async () => {
     const revalidate = jest.fn((id: string) =>
-      id === 'hung' ? new Promise<boolean>(() => undefined) : Promise.resolve(false),
+      id === 'hung' ? new Promise<boolean>(() => undefined) : Promise.resolve(false)
     )
     const realtime = mkRealtime()
     const svc = build(
       mkConnections([mkRecord('hung'), mkRecord('revoked')]),
       realtime,
       mkAuth(revalidate as never),
-      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 10_000 }),
+      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 10_000 })
     )
 
     const cycle = svc.runCycle()
@@ -59,8 +59,8 @@ describe('ReauthenticationService: the cycle is bounded', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'Reauthentication errored',
-        err: expect.objectContaining({ message: 'revalidate did not settle within 10000 ms' }),
-      }),
+        err: expect.objectContaining({ message: 'revalidate did not settle within 10000 ms' })
+      })
     )
   })
 
@@ -68,13 +68,13 @@ describe('ReauthenticationService: the cycle is bounded', () => {
   it('releases the slot of a revoke that never settles, so the connections behind it are still revoked', async () => {
     const realtime = mkRealtime()
     realtime.disconnect.mockImplementation((id: string) =>
-      id === 'stuck' ? new Promise<void>(() => undefined) : Promise.resolve(),
+      id === 'stuck' ? new Promise<void>(() => undefined) : Promise.resolve()
     )
     const svc = build(
       mkConnections([mkRecord('stuck'), mkRecord('next', 'u2')]),
       realtime,
       mkAuth(jest.fn().mockResolvedValue(false)),
-      mkOptions({ intervalSeconds: 60, concurrency: 1, revalidateTimeoutMs: 1_000 }),
+      mkOptions({ intervalSeconds: 60, concurrency: 1, revalidateTimeoutMs: 1_000 })
     )
 
     const cycle = svc.runCycle()
@@ -87,8 +87,8 @@ describe('ReauthenticationService: the cycle is bounded', () => {
         event: 'REALTIME_REVOCATION_FAILED',
         connectionId: 'stuck',
         message: 'Revocation failed, retrying next cycle',
-        err: expect.objectContaining({ message: 'revocation did not settle within 1000 ms' }),
-      }),
+        err: expect.objectContaining({ message: 'revocation did not settle within 1000 ms' })
+      })
     )
   })
 
@@ -99,7 +99,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkConnections([mkRecord('stuck')]),
       realtime,
       mkAuth(jest.fn().mockResolvedValue(false)),
-      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 }),
+      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 })
     )
 
     const first = svc.runCycle()
@@ -117,7 +117,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       (_id: string, _auth: unknown, options: { signal: AbortSignal }) =>
         new Promise<boolean>((resolve) => {
           options.signal.addEventListener('abort', () => resolve(true))
-        }),
+        })
     )
     const realtime = mkRealtime()
     const record = mkRecord('aborted')
@@ -125,7 +125,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkConnections([record]),
       realtime,
       mkAuth(revalidate as never),
-      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 }),
+      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 })
     )
 
     const cycle = svc.runCycle()
@@ -146,7 +146,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkConnections([record]),
       realtime,
       mkAuth(revalidate as never),
-      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 }),
+      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 })
     )
 
     const cycle = svc.runCycle()
@@ -169,7 +169,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkConnections([mkRecord('c1')]),
       mkRealtime(),
       mkAuth(revalidate as never),
-      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 }),
+      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 })
     )
 
     const cycle = svc.runCycle()
@@ -187,14 +187,14 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       async (_id: string, _auth: unknown, options: { signal: AbortSignal }) => {
         signals.push(options.signal)
         return true
-      },
+      }
     )
     const record = mkRecord('c1')
     const svc = build(
       mkConnections([record]),
       mkRealtime(),
       mkAuth(revalidate as never),
-      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 }),
+      mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 })
     )
 
     await svc.runCycle()
@@ -220,7 +220,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkConnections(records),
       mkRealtime(),
       mkAuth(revalidate as never),
-      mkOptions({ intervalSeconds: 60, concurrency: 4, cacheTtlMs: 0 }),
+      mkOptions({ intervalSeconds: 60, concurrency: 4, cacheTtlMs: 0 })
     )
 
     const cycle = svc.runCycle()
@@ -246,7 +246,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkConnections([mkRecord('a')]),
       mkRealtime(),
       mkAuth(revalidate as never),
-      mkOptions({ intervalSeconds: 5, cacheTtlMs: 0, revalidateTimeoutMs: 60_000 }),
+      mkOptions({ intervalSeconds: 5, cacheTtlMs: 0, revalidateTimeoutMs: 60_000 })
     )
     svc.onModuleInit()
 
@@ -267,7 +267,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkConnections([mkRecord('slow'), mkRecord('fast')]),
       mkRealtime(),
       mkAuth(revalidate as never),
-      mkOptions({ intervalSeconds: 1, cacheTtlMs: 0, revalidateTimeoutMs: 60_000 }),
+      mkOptions({ intervalSeconds: 1, cacheTtlMs: 0, revalidateTimeoutMs: 60_000 })
     )
     svc.onModuleInit()
 
@@ -284,14 +284,14 @@ describe('ReauthenticationService: the cycle is bounded', () => {
     const live = [...records]
     const connections = {
       allByTransport: jest.fn((transport: string) =>
-        live.filter((record) => record.transport === transport),
-      ),
+        live.filter((record) => record.transport === transport)
+      )
     }
     const svc = build(
       connections as never,
       mkRealtime(),
       mkAuth(jest.fn().mockResolvedValue(true)),
-      mkOptions({ intervalSeconds: 60, cacheTtlMs: 600_000 }),
+      mkOptions({ intervalSeconds: 60, cacheTtlMs: 600_000 })
     )
 
     await svc.runCycle()
@@ -299,7 +299,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
     await svc.runCycle()
 
     expect(heldCollections(svc).map((collection) => collection.size)).toStrictEqual(
-      heldCollections(svc).map(() => 0),
+      heldCollections(svc).map(() => 0)
     )
     expect(records[0]?.revalidatedAt).toBeDefined()
   })
@@ -310,7 +310,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkConnections([mkRecord('a')]),
       mkRealtime(),
       mkAuth(revalidate),
-      mkOptions({ intervalSeconds: 60, cacheTtlMs: 60_000 }),
+      mkOptions({ intervalSeconds: 60, cacheTtlMs: 60_000 })
     )
 
     withFakeClock(svc)
@@ -334,7 +334,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkConnections([record]),
       realtime,
       mkAuth(revalidate as never),
-      mkOptions({ intervalSeconds: 60, cacheTtlMs: 600_000 }),
+      mkOptions({ intervalSeconds: 60, cacheTtlMs: 600_000 })
     )
     withFakeClock(svc)
     await svc.runCycle()

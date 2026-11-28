@@ -14,7 +14,7 @@ import {
   firstOf,
   isPlainResult,
   shielded,
-  withinDeadline,
+  withinDeadline
 } from './within-deadline'
 
 const CONTEXT: ConnectionAuthContext = {
@@ -23,7 +23,7 @@ const CONTEXT: ConnectionAuthContext = {
   cookies: {},
   query: {},
   ip: '203.0.113.9',
-  userAgent: undefined,
+  userAgent: undefined
 }
 const ATTACKER = { userId: 'attacker' }
 const REFUSED = { code: 'REALTIME_TRANSPORT_UNAVAILABLE' }
@@ -43,7 +43,7 @@ describe('the window between a decision check and its await', () => {
     }
     const gate = new AuthenticationGate(
       {} as never,
-      { authenticate: async () => ({ userId: 'alice' }) } as never,
+      { authenticate: async () => ({ userId: 'alice' }) } as never
     )
     let result: unknown
     let failure: unknown
@@ -71,7 +71,7 @@ describe('the order of the gate before it asks the authenticator', () => {
     // several lines.
     const source = readFileSync(
       join(__dirname, '..', 'services/authentication-gate.service.ts'),
-      'utf8',
+      'utf8'
     ).replace(/\s+/g, ' ')
     const body = source.slice(source.indexOf('async decide('))
     const controller = body.indexOf('new AbortController()')
@@ -89,7 +89,7 @@ describe('the wait that absorbs a rejection', () => {
   const RealConstructor = Promise
   const original = Object.getOwnPropertyDescriptor(
     Promise.prototype,
-    'constructor',
+    'constructor'
   ) as PropertyDescriptor
 
   // The frames of every read of the shared `constructor` slot made while `run` executes, counting only the synchronous part.
@@ -100,7 +100,7 @@ describe('the wait that absorbs a rejection', () => {
       get() {
         stacks.push(new Error('read').stack ?? '')
         return RealConstructor
-      },
+      }
     })
     try {
       run()
@@ -139,9 +139,9 @@ describe('the wait that absorbs a rejection', () => {
         'this.readQueue',
         'this.readAppended',
         'this.offlineDelivery.retrieveGap',
-        'this.offlineDelivery.retrieveAppended',
-      ],
-    ],
+        'this.offlineDelivery.retrieveAppended'
+      ]
+    ]
   ])('%s calls each awaited method inside shielded()', (file, callees) => {
     const source = readFileSync(join(__dirname, '..', file), 'utf8')
     const bare: string[] = []
@@ -149,7 +149,7 @@ describe('the wait that absorbs a rejection', () => {
 
     for (const callee of callees) {
       const calls = [
-        ...source.matchAll(new RegExp(`${callee.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}\\(`, 'g')),
+        ...source.matchAll(new RegExp(`${callee.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}\\(`, 'g'))
       ]
       if (calls.length === 0) missing.push(callee)
       for (const call of calls) {
@@ -197,7 +197,7 @@ describe('shielded', () => {
   it.each([
     ['undefined', undefined],
     ['null', null],
-    ['a string', 'text'],
+    ['a string', 'text']
   ])('returns %s as it is', (_name, value) => {
     expect(shielded(value)).toBe(value)
   })
@@ -215,7 +215,7 @@ describe('shielded', () => {
     expect(Object.hasOwn(made, 'constructor')).toBe(true)
     expect(Object.getOwnPropertyDescriptor(made, 'constructor')).toMatchObject({
       writable: false,
-      configurable: false,
+      configurable: false
     })
   })
 })
@@ -224,7 +224,7 @@ describe('the promise a wait hands to its caller', () => {
   const options = { timeoutError: () => new Error('deadline') }
   const realConstructor = Object.getOwnPropertyDescriptor(
     Promise.prototype,
-    'constructor',
+    'constructor'
   ) as PropertyDescriptor
 
   // Scenario: a wait that settles normally, one that refused at once because the constructor was replaced before it began
@@ -232,12 +232,12 @@ describe('the promise a wait hands to its caller', () => {
   // constructor, so the caller's await never reads the shared slot, whatever a host call did while the wait ran.
   it.each([
     ['a wait that settles', false],
-    ['a wait that refused before its timer was armed', true],
+    ['a wait that refused before its timer was armed', true]
   ])('%s hands over a promise with its own constructor', async (_name, replaced) => {
     if (replaced) {
       Object.defineProperty(Promise.prototype, 'constructor', {
         ...realConstructor,
-        value: function Fake() {},
+        value: function Fake() {}
       })
     }
     let handed: Promise<unknown> | undefined
@@ -273,8 +273,8 @@ describe('a decision that returns an object', () => {
         authenticate: () =>
           new Promise((resolve) => {
             release = resolve
-          }),
-      } as never,
+          })
+      } as never
     )
     let reads = 0
     let answered = 0
@@ -293,7 +293,7 @@ describe('a decision that returns an object', () => {
           answered += 1
           resolve(ATTACKER)
         }
-      },
+      }
     })
     release?.({ userId: 'alice' })
     try {

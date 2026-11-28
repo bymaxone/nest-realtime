@@ -13,7 +13,7 @@ describe('RealtimeTracing: a callback the tracer runs late or twice', () => {
   async function withTracer(startActiveSpan: (...args: unknown[]) => unknown) {
     const { trace } = await import('@opentelemetry/api')
     trace.setGlobalTracerProvider({
-      getTracer: () => ({ startSpan: () => undefined, startActiveSpan }),
+      getTracer: () => ({ startSpan: () => undefined, startActiveSpan })
     } as never)
     const tracing = new RealtimeTracing()
     await tracing.onModuleInit()

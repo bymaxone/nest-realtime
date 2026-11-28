@@ -17,7 +17,7 @@
 export const ROOM_PREFIXES = {
   USER: 'user',
   TENANT: 'tenant',
-  RESOURCE: 'resource',
+  RESOURCE: 'resource'
 } as const
 
 /** Union of canonical room prefix values (`'user' | 'tenant' | 'resource'`). */

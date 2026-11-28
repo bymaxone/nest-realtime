@@ -33,7 +33,7 @@ describe('SSE: a client that never reads', () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     const hooks: IConnectionLifecycleHooks = {
-      onDisconnect: (meta) => void reasons.push(meta.reason),
+      onDisconnect: (meta) => void reasons.push(meta.reason)
     }
     const module = await Test.createTestingModule({
       imports: [
@@ -41,9 +41,9 @@ describe('SSE: a client that never reads', () => {
           transport: 'sse',
           authenticator: { authenticate: async () => ({ userId: 'u1' }) },
           hooks,
-          sse,
-        }),
-      ],
+          sse
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)
@@ -94,8 +94,8 @@ describe('SSE: a client that never reads', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({
         event: 'REALTIME_SLOW_CONSUMER',
-        message: expect.stringContaining('closing an SSE connection'),
-      }),
+        message: expect.stringContaining('closing an SSE connection')
+      })
     )
   })
 

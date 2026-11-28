@@ -14,7 +14,7 @@ describe('encodeSseEvent', () => {
   // Heartbeat ignores any id or data — the comment string is canonical.
   it('ignores id and data fields for the heartbeat sentinel', () => {
     expect(encodeSseEvent({ id: '99', type: 'heartbeat', data: { foo: 1 } })).toBe(
-      ': keepalive\n\n',
+      ': keepalive\n\n'
     )
   })
 
@@ -134,7 +134,7 @@ describe('encodeSseEvent, with JSON.stringify replaced after the library loaded'
     Object.defineProperty(JSON, 'stringify', {
       value: () => '"replaced"',
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       frame = encodeSseEvent({ id: '1', type: 'e', data: { a: 1 } })

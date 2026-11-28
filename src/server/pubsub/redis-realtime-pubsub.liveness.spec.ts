@@ -89,7 +89,7 @@ async function probeOnce(): Promise<void> {
 /** Client options under which ioredis does not reconnect; an untyped host can pass any value. */
 const GIVES_UP: Array<[string, { retryStrategy: unknown }]> = [
   ['a retryStrategy that returns null', { retryStrategy: () => null }],
-  ['retryStrategy: false', { retryStrategy: false }],
+  ['retryStrategy: false', { retryStrategy: false }]
 ]
 
 const refuses =
@@ -104,7 +104,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     ['a reply', healthyRedis],
     ['NOPERM', refuses('NOPERM no permission to run PING')],
     ['BUSY', refuses('BUSY Redis is busy running a script')],
-    ['LOADING', refuses('LOADING Redis is loading the dataset')],
+    ['LOADING', refuses('LOADING Redis is loading the dataset')]
   ])('leaves alone a connection that answers with %s', async (_label, handler) => {
     const { fake, pubsub, count } = await subscribedBus()
     fake.respond(handler)
@@ -139,7 +139,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
   it('keeps the next connection after one closed with a PING in flight, under auto-pipelining', async () => {
     const { fake, pubsub, count } = await subscribedBus({
       enableAutoPipelining: true,
-      autoResendUnfulfilledCommands: false,
+      autoResendUnfulfilledCommands: false
     })
     const thaw = freeze(fake)
     await probeOnce()
@@ -162,7 +162,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
   // subscribed again on its confirmation, with one SUBSCRIBE for it.
   it.each([
     ['autoResubscribe on', true],
-    ['autoResubscribe off', false],
+    ['autoResubscribe off', false]
   ])('replaces a silent connection once and recovers (%s)', async (_label, autoResubscribe) => {
     const { fake, pubsub, count } = await subscribedBus({ autoResubscribe })
     const before = new Set(fake.sockets)
@@ -179,7 +179,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     expect(count('HELLO')).toBe(handshakes + 1)
     expect([...fake.sockets].filter((socket) => !before.has(socket))).toHaveLength(1)
     expect(warnings()).toEqual([
-      expect.stringMatching(/^not subscribed: no answer to PING within 5000 ms\./),
+      expect.stringMatching(/^not subscribed: no answer to PING within 5000 ms\./)
     ])
 
     thaw()
@@ -251,7 +251,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     ['disconnect', 'waiting'],
     ['quit', 'waiting'],
     ['disconnect', 'connecting'],
-    ['quit', 'connecting'],
+    ['quit', 'connecting']
   ] as const)('stops on %s() during a replacement (%s)', async (close, phase) => {
     const duplicates = jest.spyOn(Redis.prototype, 'duplicate')
     const { fake, count } = await subscribedBus({ retryStrategy: () => null })
@@ -316,7 +316,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     const intervals = jest.spyOn(global, 'setInterval')
     const cleared = jest.spyOn(global, 'clearInterval')
     const fake = new FakeRespServer((command, socket) =>
-      command[0] === 'SUBSCRIBE' ? '-NOPERM no channel\r\n' : healthyRedis(command, socket),
+      command[0] === 'SUBSCRIBE' ? '-NOPERM no channel\r\n' : healthyRedis(command, socket)
     )
     await fake.start()
     servers.push(fake)
@@ -324,7 +324,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     clients.push(redis)
 
     await expect(new RedisRealtimePubSub({ client: redis }).subscribe(jest.fn())).rejects.toThrow(
-      'could not subscribe',
+      'could not subscribe'
     )
 
     const probe = intervals.mock.calls.findIndex(([, ms]) => ms === PROBE_INTERVAL_MS)

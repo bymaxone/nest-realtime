@@ -153,7 +153,7 @@ const NAMED: readonly BuiltinSlot[] = [
   [globalThis, 'Promise'],
   [globalThis, 'Error'],
   [globalThis, 'RegExp'],
-  [globalThis, 'Function'],
+  [globalThis, 'Function']
 ]
 
 /**
@@ -164,7 +164,7 @@ const NAMED: readonly BuiltinSlot[] = [
 const ABSENT: readonly BuiltinSlot[] = [
   [Object.prototype, 'then'],
   [Array.prototype, 'then'],
-  [Function.prototype, 'then'],
+  [Function.prototype, 'then']
 ]
 
 /** The prototypes behind `for...of`, spread and destructuring, which no name in the source calls. */
@@ -177,7 +177,7 @@ function iteratorSlots(): BuiltinSlot[] {
     [arrayIterator, 'next'],
     [stringIterator, 'next'],
     [setIterator, 'next'],
-    [mapIterator, 'next'],
+    [mapIterator, 'next']
   ]
 }
 
@@ -195,7 +195,7 @@ function readBaseline():
     // not meant to be there is never compared on its own.
     const recorded = listed.map((slot) => held(slot[0], slot[1]))
     const kinds = listed.map((slot, i) =>
-      i < NAMED.length + iterators.length ? kindOf(slot[0], slot[1]) : 0,
+      i < NAMED.length + iterators.length ? kindOf(slot[0], slot[1]) : 0
     )
     // `concat` and `map` are the process's own, and a process polluted before the import can make them answer what it likes:
     // a list or a record of the wrong size is not a baseline.
@@ -252,7 +252,7 @@ export function assertBuiltinsIntact(): void {
   const replaced = replacedBuiltinCount()
   if (replaced === 0) return
   throw refusal(
-    `${replaced} built-in${replaced === 1 ? '' : 's'} the library calls ${replaced === 1 ? 'is' : 'are'} not as the library expects`,
+    `${replaced} built-in${replaced === 1 ? '' : 's'} the library calls ${replaced === 1 ? 'is' : 'are'} not as the library expects`
   )
 }
 

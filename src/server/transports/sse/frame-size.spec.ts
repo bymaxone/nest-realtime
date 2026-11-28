@@ -21,7 +21,7 @@ const frame = (over: Partial<FrameFields> = {}): FrameFields => ({
   id: '1-000001',
   type: 'tick',
   data: {},
-  ...over,
+  ...over
 })
 
 describe('frameBytes', () => {
@@ -34,7 +34,7 @@ describe('frameBytes', () => {
     ['no data', { id: '1-000001', type: 'tick' }],
     ['a long event name', frame({ type: 'x'.repeat(5000) })],
     ['no event name', frame({ type: '' })],
-    ['a name and an id with line breaks', frame({ type: 'a\r\nb', id: 'c\nd' })],
+    ['a name and an id with line breaks', frame({ type: 'a\r\nb', id: 'c\nd' })]
   ])('is exactly what Nest writes for %s', (_label, message) => {
     expect(frameBytes(message)).toBe(written(message))
   })

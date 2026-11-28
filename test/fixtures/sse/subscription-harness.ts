@@ -38,7 +38,7 @@ export function mkRecord(
   userId: string,
   connectedAt?: Date,
   roles?: readonly string[],
-  metadata?: Record<string, unknown>,
+  metadata?: Record<string, unknown>
 ): ConnectionRecord {
   return {
     connectionId: id,
@@ -50,7 +50,7 @@ export function mkRecord(
     connectedAt: connectedAt ?? new Date(),
     subject: new Subject(),
     close$: new Subject<void>(),
-    originalAuth: { userId, tenantId: undefined, roles, metadata },
+    originalAuth: { userId, tenantId: undefined, roles, metadata }
   }
 }
 
@@ -68,7 +68,7 @@ export function mkTransport(over: Partial<Record<string, unknown>> = {}): SseTra
     getConnection: jest.fn().mockReturnValue(defaultRecord),
     heartbeatMs: 30_000,
     emitConnectionEvent: true,
-    ...over,
+    ...over
   } as unknown as SseTransport
 }
 
@@ -79,12 +79,12 @@ export function mkHeartbeat(): HeartbeatService {
 
 /** Build minimal SSE module options; `over` merges on top. */
 export function mkOptions(
-  over: Partial<BymaxRealtimeModuleOptions> = {},
+  over: Partial<BymaxRealtimeModuleOptions> = {}
 ): BymaxRealtimeModuleOptions {
   return {
     transport: 'sse',
     authenticator: { authenticate: async () => null },
-    ...over,
+    ...over
   }
 }
 
@@ -94,7 +94,7 @@ export function mkReq(over: Partial<Record<string, unknown>> = {}): Request {
     headers: (over.headers as Request['headers']) ?? {},
     query: over.query ?? {},
     ip: over.ip,
-    socket: over.socket,
+    socket: over.socket
   } as unknown as Request
 }
 
@@ -108,7 +108,7 @@ export function build(
   transport: SseTransport,
   heartbeat: HeartbeatService,
   options: BymaxRealtimeModuleOptions,
-  hooks?: IConnectionLifecycleHooks,
+  hooks?: IConnectionLifecycleHooks
 ): SseSubscriptionHandler {
   return new SseSubscriptionHandler(transport, heartbeat, options, hooks)
 }
@@ -133,7 +133,7 @@ export class StubDelivery extends OfflineQueueDeliveryService {
     const events = (await this.stub.retrieve(
       userId,
       lastEventId,
-      new Set(),
+      new Set()
     )) as OfflineQueuedEvent[]
     return { events, degraded: false }
   }
@@ -141,7 +141,7 @@ export class StubDelivery extends OfflineQueueDeliveryService {
   override async retrieveAppended(
     userId: string,
     lastEventId: string,
-    read: OfflineQueueRead,
+    read: OfflineQueueRead
   ): Promise<OfflineQueuedEvent[]> {
     if (this.stub.retrieveAppended === undefined) return []
     return (await this.stub.retrieveAppended(userId, lastEventId, read)) as OfflineQueuedEvent[]

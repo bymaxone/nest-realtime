@@ -11,7 +11,7 @@ import {
   mkHeartbeat,
   mkOptions,
   mkReq,
-  mkRes,
+  mkRes
 } from '../../../../test/fixtures/sse/subscription-harness'
 import type { OfflineQueuedEvent } from '../../interfaces/offline-queue-storage.interface'
 import { OfflineQueueDeliveryService } from '../../offline-queue/offline-queue-delivery.service'
@@ -27,7 +27,7 @@ const at = (id: string): OfflineQueuedEvent => ({
   id,
   event: 'evt',
   data: {},
-  emittedAt: new Date(),
+  emittedAt: new Date()
 })
 const hangs = (): Promise<never> => new Promise(() => undefined)
 
@@ -53,10 +53,10 @@ function scriptedService(first: First, second: Second) {
         return state.occupying > 0 ? hangs() : (script.shift() ?? (() => Promise.resolve([])))()
       },
       acknowledge: async () => undefined,
-      append: async () => undefined,
+      append: async () => undefined
     },
     undefined,
-    options,
+    options
   )
   const occupy = (): void => {
     state.occupying += 1
@@ -79,11 +79,11 @@ function outcomeOf(result: unknown, reads: number): Outcome {
 async function runGuard(
   handler: SseSubscriptionHandler,
   req: ReturnType<typeof mkReq>,
-  first: First,
+  first: First
 ) {
   const guarded = handler.authenticateBeforeCommit(req, mkRes()).then(
     () => undefined,
-    (error: unknown) => error,
+    (error: unknown) => error
   )
   await jest.advanceTimersByTimeAsync(first === 'timeout' ? 1_000 : 0)
   return guarded
@@ -93,11 +93,11 @@ async function runGuard(
 async function runRoute(
   handler: SseSubscriptionHandler,
   req: ReturnType<typeof mkReq>,
-  second: Second,
+  second: Second
 ) {
   const handled = handler.handle(req, mkRes()).then(
     (stream) => stream,
-    (error: unknown) => error,
+    (error: unknown) => error
   )
   await jest.advanceTimersByTimeAsync(second === 'timeout' ? 1_000 : 0)
   return handled
@@ -112,7 +112,7 @@ async function reconnect(first: First, second: Second): Promise<Outcome> {
   const { service, options, occupy, reads } = scriptedService(first, second)
   const transport = mkTransport({
     emitConnectionEvent: false,
-    admit: () => ({ release: jest.fn(), renew: jest.fn() }),
+    admit: () => ({ release: jest.fn(), renew: jest.fn() })
   })
   const handler = new SseSubscriptionHandler(transport, mkHeartbeat(), options, undefined, service)
   const req = mkReq({ headers: { 'last-event-id': 'q-0' } })
@@ -155,7 +155,7 @@ describe('SseSubscriptionHandler: the two reads of the offline-queue gap, case b
     ['store error', 'ok', { answer: 'served', delivered: [], reads: 1 }],
     ['store error', 'timeout', { answer: 'served', delivered: [], reads: 1 }],
     ['store error', 'cap', { answer: 'served', delivered: [], reads: 1 }],
-    ['store error', 'store error', { answer: 'served', delivered: [], reads: 1 }],
+    ['store error', 'store error', { answer: 'served', delivered: [], reads: 1 }]
   ]
 
   it.each(CELLS)('first read %s, second read %s', async (first, second, expected) => {
@@ -181,8 +181,8 @@ describe('SseSubscriptionHandler: what is logged for a second read that fails af
     expect(error).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'SSE handshake failed — responding 500',
-        err: expect.objectContaining({ message: 'down' }),
-      }),
+        err: expect.objectContaining({ message: 'down' })
+      })
     )
   })
 })

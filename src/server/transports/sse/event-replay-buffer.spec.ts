@@ -16,7 +16,7 @@ function bufferWith(replayBufferSize?: number): EventReplayBuffer {
   const options = {
     transport: 'sse',
     authenticator,
-    ...(replayBufferSize === undefined ? {} : { sse: { replayBufferSize } }),
+    ...(replayBufferSize === undefined ? {} : { sse: { replayBufferSize } })
   } as BymaxRealtimeModuleOptions
   return new EventReplayBuffer(options)
 }

@@ -11,7 +11,7 @@ import {
   ConnectionAdmission,
   ConnectionLimitError,
   ConnectionRegistry,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions } from '@bymax-one/nest-realtime/internal'
 import { RealtimeGateway } from './realtime.gateway'
@@ -28,8 +28,8 @@ function makeSocket(engine: EventEmitter = new EventEmitter()) {
       handshake: { address: '1.2.3.4', auth: {}, headers: { cookie: '' }, query: {} },
       conn: engine,
       disconnect: jest.fn(),
-      emit: jest.fn(),
-    },
+      emit: jest.fn()
+    }
   }
 }
 
@@ -41,11 +41,11 @@ async function setup(authenticate: jest.Mock, gateTimeoutMs?: number) {
   const timeouts = gateTimeoutMs === undefined ? {} : { authenticateTimeoutMs: gateTimeoutMs }
   const base = {
     transport: 'websocket',
-    authenticator: { authenticate: async () => null },
+    authenticator: { authenticate: async () => null }
   } as const
   const admission = new ConnectionAdmission(
     { ...base, maxConnections: 1, ...timeouts },
-    new ConnectionRegistry(),
+    new ConnectionRegistry()
   )
   const gate = new AuthenticationGate({ ...base, ...timeouts }, { authenticate })
   const transport = {
@@ -54,14 +54,14 @@ async function setup(authenticate: jest.Mock, gateTimeoutMs?: number) {
     authenticate:
       gateTimeoutMs === undefined ? authenticate : (ctx: never) => gate.authenticate(ctx),
     registerSocket: jest.fn().mockResolvedValue(undefined),
-    shuttingDown: false,
+    shuttingDown: false
   }
   const module = await Test.createTestingModule({
     providers: [
       RealtimeGateway,
       { provide: WebSocketTransport, useValue: transport },
-      { provide: REALTIME_OPTIONS_TOKEN, useValue: {} as BymaxRealtimeModuleOptions },
-    ],
+      { provide: REALTIME_OPTIONS_TOKEN, useValue: {} as BymaxRealtimeModuleOptions }
+    ]
   }).compile()
   const gateway = module.get(RealtimeGateway)
   const server = { use: jest.fn() }
@@ -83,7 +83,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
   it('gives the place back when the client leaves while it is being authenticated', async () => {
     let finish: (value: { userId: string }) => void = () => undefined
     const authenticate = jest.fn(
-      () => new Promise<{ userId: string }>((resolve) => (finish = resolve)),
+      () => new Promise<{ userId: string }>((resolve) => (finish = resolve))
     )
     const { admission, middleware } = await setup(authenticate)
     const { socket, close } = makeSocket()
@@ -121,7 +121,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
 
   it('gives the place back once the socket is registered', async () => {
     const { admission, gateway, middleware } = await setup(
-      jest.fn().mockResolvedValue({ userId: 'u1' }),
+      jest.fn().mockResolvedValue({ userId: 'u1' })
     )
     const { socket } = makeSocket()
     await middleware(socket, jest.fn())
@@ -134,7 +134,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
 
   it('takes a place itself for a socket the middleware never saw, and gives it back', async () => {
     const { admission, gateway, transport } = await setup(
-      jest.fn().mockResolvedValue({ userId: 'u1' }),
+      jest.fn().mockResolvedValue({ userId: 'u1' })
     )
     transport.registerSocket.mockImplementation(async () => {
       expect(() => admission.admit()).toThrow(ConnectionLimitError)
@@ -147,7 +147,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
 
   it('disconnects a socket the middleware never saw when the instance is full', async () => {
     const { admission, gateway, transport } = await setup(
-      jest.fn().mockResolvedValue({ userId: 'u1' }),
+      jest.fn().mockResolvedValue({ userId: 'u1' })
     )
     admission.admit()
     const { socket } = makeSocket()
@@ -161,7 +161,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
   it('gives the place back when the client leaves while a socket the middleware never saw is being authenticated', async () => {
     let finish: (value: { userId: string }) => void = () => undefined
     const authenticate = jest.fn(
-      () => new Promise<{ userId: string }>((resolve) => (finish = resolve)),
+      () => new Promise<{ userId: string }>((resolve) => (finish = resolve))
     )
     const { admission, gateway } = await setup(authenticate)
     const { socket, close } = makeSocket()
@@ -179,7 +179,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
   // of it, an `onConnect` hook included, would count the socket twice.
   it('gives the place back as registration begins, not when a slow onConnect hook ends', async () => {
     const { admission, gateway, middleware, transport } = await setup(
-      jest.fn().mockResolvedValue({ userId: 'u1' }),
+      jest.fn().mockResolvedValue({ userId: 'u1' })
     )
     transport.registerSocket.mockReturnValue(new Promise<void>(() => undefined))
     const { socket } = makeSocket()
@@ -210,7 +210,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
 
     it('is refused, and not registered, when its place was given back and taken', async () => {
       const { admission, gateway, middleware, transport } = await setup(
-        jest.fn().mockResolvedValue({ userId: 'u1' }),
+        jest.fn().mockResolvedValue({ userId: 'u1' })
       )
       const { socket } = makeSocket()
       await middleware(socket, jest.fn())
@@ -225,7 +225,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
 
     it('is registered when its place was given back and nobody took it', async () => {
       const { gateway, middleware, transport } = await setup(
-        jest.fn().mockResolvedValue({ userId: 'u1' }),
+        jest.fn().mockResolvedValue({ userId: 'u1' })
       )
       const { socket } = makeSocket()
       await middleware(socket, jest.fn())
@@ -241,7 +241,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
   // A derived transport's registration may throw before it returns a promise; the place goes back.
   it('gives the place back when registration throws as it is called', async () => {
     const { admission, gateway, middleware, transport } = await setup(
-      jest.fn().mockResolvedValue({ userId: 'u1' }),
+      jest.fn().mockResolvedValue({ userId: 'u1' })
     )
     transport.registerSocket.mockImplementation(() => {
       throw new Error('registration broke')
@@ -262,7 +262,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
     it('keeps the place until the gate gives up on the handshake, and gives it back then', async () => {
       const { admission, middleware } = await setup(
         jest.fn(() => new Promise(() => undefined)),
-        1_000,
+        1_000
       )
       const next = jest.fn()
       const pending = middleware(makeSocket().socket, next)
@@ -295,7 +295,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
     it('is removed when the socket is registered, and when it is refused for want of room', async () => {
       const engine = new EventEmitter()
       const { admission, gateway, middleware } = await setup(
-        jest.fn().mockResolvedValue({ userId: 'u1' }),
+        jest.fn().mockResolvedValue({ userId: 'u1' })
       )
       const { socket } = makeSocket(engine)
       await middleware(socket, jest.fn())

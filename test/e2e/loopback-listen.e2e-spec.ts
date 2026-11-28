@@ -20,7 +20,7 @@ import {
   installLoopbackListen,
   LOOPBACK_HOST,
   ORIGINAL_LISTEN,
-  withLoopbackHost,
+  withLoopbackHost
 } from '../support/loopback-listen'
 
 /** Waits until `server` is listening. */
@@ -84,7 +84,7 @@ describe('Loopback listen (e2e)', () => {
       ['/tmp/bymax-one.sock'],
       [{ port: 0 }],
       [{ port: 0, host: '::' }],
-      [handle],
+      [handle]
     ]) {
       expect(withLoopbackHost(args)).toEqual(args)
     }
@@ -108,7 +108,7 @@ describe('Loopback listen (e2e)', () => {
     const control = server()
     ;(Reflect.get(NetServer.prototype, ORIGINAL_LISTEN) as (port: number) => Server).call(
       control,
-      0,
+      0
     )
     await listening(control)
 

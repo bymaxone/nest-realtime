@@ -22,7 +22,7 @@ const refusal = (
   path: string,
   expected: string,
   received: string,
-  who = 'BymaxRealtimeModule',
+  who = 'BymaxRealtimeModule'
 ): Error =>
   new Error(`[${who}] REALTIME_INVALID_OPTIONS: ${path} must be ${expected}, received ${received}`)
 
@@ -36,7 +36,7 @@ const NOT_OPTIONS: ReadonlyArray<readonly [unknown, string]> = [
   [[SENTINEL], 'an array'],
   [Symbol(SENTINEL), 'a symbol'],
   [() => SENTINEL, 'a function'],
-  [new Date(0), 'a built-in object'],
+  [new Date(0), 'a built-in object']
 ]
 
 describe('the options argument of forRoot', () => {
@@ -44,7 +44,7 @@ describe('the options argument of forRoot', () => {
   // names the argument and what it received.
   it.each(NOT_OPTIONS)('refuses %p', (value, received) => {
     expect(() => BymaxRealtimeModule.forRoot(value as never)).toThrow(
-      refusal('options', 'an object', received),
+      refusal('options', 'an object', received)
     )
   })
 
@@ -58,7 +58,7 @@ describe('the options argument of forRoot', () => {
 
   it('refuses the same argument when validateOptions is called on its own', () => {
     expect(() => validateOptions(undefined as never)).toThrow(
-      refusal('options', 'an object', 'undefined'),
+      refusal('options', 'an object', 'undefined')
     )
   })
 })
@@ -80,8 +80,8 @@ describe('an object whose reads throw', () => {
       {
         get: () => {
           throw new Error('host error')
-        },
-      },
+        }
+      }
     )
 
   // Scenario: the host hands over a proxy that throws on any read, as the options or as a group. Expected: the typed
@@ -90,7 +90,7 @@ describe('an object whose reads throw', () => {
     const caught = thrownBy(() => BymaxRealtimeModule.forRoot(hostile() as never))
 
     expect(caught.message).toBe(
-      refusal('options', 'an object', 'an object that could not be read').message,
+      refusal('options', 'an object', 'an object that could not be read').message
     )
     expect((caught.cause as Error).message).toBe('host error')
   })
@@ -99,14 +99,14 @@ describe('an object whose reads throw', () => {
     'is refused as %s, with the host error as the cause',
     (name) => {
       const caught = thrownBy(() =>
-        validateOptions({ transport: 'sse', authenticator, [name]: hostile() } as never),
+        validateOptions({ transport: 'sse', authenticator, [name]: hostile() } as never)
       )
 
       expect(caught.message).toBe(
-        refusal(`options.${name}`, 'an object', 'an object that could not be read').message,
+        refusal(`options.${name}`, 'an object', 'an object that could not be read').message
       )
       expect((caught.cause as Error).message).toBe('host error')
-    },
+    }
   )
 })
 
@@ -117,16 +117,16 @@ describe('a forRootAsync provider that is not a factory', () => {
   // Expected: the typed refusal at bootstrap, not a raw TypeError.
   it.each([
     ['null', null],
-    ['an object with no createRealtimeOptions', {}],
+    ['an object with no createRealtimeOptions', {}]
   ])('refuses useExisting resolving to %s', async (_name, value) => {
     const testModule = Test.createTestingModule({
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
           useExisting: Factory,
-          extraProviders: [{ provide: Factory, useValue: value }],
-        } as never),
-      ],
+          extraProviders: [{ provide: Factory, useValue: value }]
+        } as never)
+      ]
     })
     await expect(testModule.compile()).rejects.toThrow('REALTIME_INVALID_OPTIONS')
     await expect(testModule.compile()).rejects.toThrow('createRealtimeOptions')
@@ -138,10 +138,10 @@ describe('the options argument and the factory result of forRootAsync', () => {
   it.each([
     [undefined, 'undefined'],
     [null, 'null'],
-    [SENTINEL, 'a string'],
+    [SENTINEL, 'a string']
   ])('refuses a registration of %p', (value, received) => {
     expect(() => BymaxRealtimeModule.forRootAsync(value as never)).toThrow(
-      refusal('options', 'an object', received),
+      refusal('options', 'an object', received)
     )
   })
 
@@ -154,12 +154,12 @@ describe('the options argument and the factory result of forRootAsync', () => {
     [0, '0'],
     [false, 'a boolean'],
     [[SENTINEL], 'an array'],
-    [new Date(0), 'a built-in object'],
+    [new Date(0), 'a built-in object']
   ])('refuses a factory that answers %p', async (value, received) => {
     const testModule = Test.createTestingModule({
       imports: [
-        BymaxRealtimeModule.forRootAsync({ transport: 'sse', useFactory: () => value as never }),
-      ],
+        BymaxRealtimeModule.forRootAsync({ transport: 'sse', useFactory: () => value as never })
+      ]
     })
     await expect(testModule.compile()).rejects.toThrow(refusal('options', 'an object', received))
   })
@@ -172,7 +172,7 @@ describe('the options argument and the factory result of forRootAsync', () => {
       }
     }
     const testModule = Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRootAsync({ transport: 'sse', useClass: Nothing })],
+      imports: [BymaxRealtimeModule.forRootAsync({ transport: 'sse', useClass: Nothing })]
     })
     await expect(testModule.compile()).rejects.toThrow('createRealtimeOptions returned nothing')
   })
@@ -187,7 +187,7 @@ describe('a factory pattern of forRootAsync that is null', () => {
   }
   const useFactory = (): { transport: 'sse'; authenticator: typeof authenticator } => ({
     transport: 'sse',
-    authenticator,
+    authenticator
   })
   const COUNT = 'forRootAsync requires exactly one of useFactory, useClass, or useExisting'
 
@@ -196,12 +196,12 @@ describe('a factory pattern of forRootAsync that is null', () => {
   it.each([
     ['useFactory', { useClass: ClassFactory }],
     ['useClass', { useFactory }],
-    ['useExisting', { useFactory }],
+    ['useExisting', { useFactory }]
   ])('reads %s of null as unset beside a pattern in use', async (name, rest) => {
     const testModule = Test.createTestingModule({
       imports: [
-        BymaxRealtimeModule.forRootAsync({ transport: 'sse', [name]: null, ...rest } as never),
-      ],
+        BymaxRealtimeModule.forRootAsync({ transport: 'sse', [name]: null, ...rest } as never)
+      ]
     })
     await expect(testModule.compile()).resolves.toBeDefined()
   })
@@ -211,9 +211,9 @@ describe('a factory pattern of forRootAsync that is null', () => {
     'refuses a registration whose only pattern is %s of null',
     (name) => {
       expect(() =>
-        BymaxRealtimeModule.forRootAsync({ transport: 'sse', [name]: null } as never),
+        BymaxRealtimeModule.forRootAsync({ transport: 'sse', [name]: null } as never)
       ).toThrow(`${COUNT} (received 0)`)
-    },
+    }
   )
 })
 
@@ -222,7 +222,7 @@ describe('the sseEndpoint of forRootAsync', () => {
     BymaxRealtimeModule.forRootAsync({
       transport: 'sse',
       sseEndpoint,
-      useFactory: () => ({ transport: 'sse', authenticator }),
+      useFactory: () => ({ transport: 'sse', authenticator })
     } as never)
 
   // Scenario: a registration endpoint that is not a non-blank string. Expected: the same check `sse.endpoint`
@@ -237,10 +237,10 @@ describe('the sseEndpoint of forRootAsync', () => {
     [{}, 'an object'],
     [[SENTINEL], 'an array'],
     [new Date(0), 'a built-in object'],
-    [BigInt(7), 'a bigint'],
+    [BigInt(7), 'a bigint']
   ])('refuses %p', (value, received) => {
     expect(() => register(value)).toThrow(
-      refusal('options.sseEndpoint', 'a non-blank string', received),
+      refusal('options.sseEndpoint', 'a non-blank string', received)
     )
   })
 
@@ -259,7 +259,7 @@ describe('an endpoint with whitespace in it', () => {
   // Expected: refused where it is set, both as `sse.endpoint` and as the registration's `sseEndpoint`.
   it.each([' /x ', '/a b', '/a\tb', '/x\n'])('refuses sse.endpoint %j', (value) => {
     expect(() =>
-      validateOptions({ transport: 'sse', authenticator, sse: { endpoint: value } }),
+      validateOptions({ transport: 'sse', authenticator, sse: { endpoint: value } })
     ).toThrow(refusal('options.sse.endpoint', 'a string without whitespace', 'a string'))
   })
 
@@ -268,8 +268,8 @@ describe('an endpoint with whitespace in it', () => {
       BymaxRealtimeModule.forRootAsync({
         transport: 'sse',
         sseEndpoint: value,
-        useFactory: () => ({ transport: 'sse', authenticator }),
-      }),
+        useFactory: () => ({ transport: 'sse', authenticator })
+      })
     ).toThrow(refusal('options.sseEndpoint', 'a string without whitespace', 'a string'))
   })
 })
@@ -281,14 +281,14 @@ describe('a group that is a built-in object', () => {
     'refuses a Date as %s',
     (name) => {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, [name]: new Date(0) } as never),
+        validateOptions({ transport: 'sse', authenticator, [name]: new Date(0) } as never)
       ).toThrow(refusal(`options.${name}`, 'an object', 'a built-in object'))
-    },
+    }
   )
 
   it.each([new Map(), new Set(), /x/, Promise.resolve()])('refuses %p as a group', (value) => {
     expect(() => validateOptions({ transport: 'sse', authenticator, sse: value } as never)).toThrow(
-      refusal('options.sse', 'an object', 'a built-in object'),
+      refusal('options.sse', 'an object', 'a built-in object')
     )
   })
 
@@ -297,7 +297,7 @@ describe('a group that is a built-in object', () => {
       readonly heartbeatMs = 10_000
     }
     expect(() =>
-      validateOptions({ transport: 'sse', authenticator, sse: new Sse() } as never),
+      validateOptions({ transport: 'sse', authenticator, sse: new Sse() } as never)
     ).not.toThrow()
   })
 })
@@ -312,9 +312,9 @@ describe('new RedisOfflineQueue(options)', () => {
     'refuses options %p',
     (value, received) => {
       expect(() => new RedisOfflineQueue(value as never)).toThrow(
-        refusal('options', 'an object', received, who),
+        refusal('options', 'an object', received, who)
       )
-    },
+    }
   )
 
   // Scenario: no usable client. Expected: refused by path, naming what was received by type.
@@ -324,10 +324,10 @@ describe('new RedisOfflineQueue(options)', () => {
     [SENTINEL, 'a string'],
     [7, '7'],
     [true, 'a boolean'],
-    [() => SENTINEL, 'a function'],
+    [() => SENTINEL, 'a function']
   ])('refuses a client of %p', (value, received) => {
     expect(() => new RedisOfflineQueue({ client: value } as never)).toThrow(
-      refusal('options.client', 'an object', received, who),
+      refusal('options.client', 'an object', received, who)
     )
   })
 

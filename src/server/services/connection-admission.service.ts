@@ -50,7 +50,7 @@ export interface AdmissionTicket {
 /** The ticket of a transport with no admission, which holds nothing. */
 export const UNBOUNDED_TICKET: AdmissionTicket = freeze({
   release: () => undefined,
-  renew: () => undefined,
+  renew: () => undefined
 })
 
 /**
@@ -81,14 +81,14 @@ export class ConnectionAdmission implements OnApplicationShutdown {
         'REALTIME_CONNECTIONS_REFUSED',
         `connections refused since the last report: ${count}, because the instance already holds ` +
           `${this.max} (maxConnections)`,
-        { count, maxConnections: this.max },
+        { count, maxConnections: this.max }
       )
-    },
+    }
   )
 
   constructor(
     @Inject(REALTIME_OPTIONS_TOKEN) options: BymaxRealtimeModuleOptions,
-    @Inject(ConnectionRegistry) private readonly registry: ConnectionRegistry,
+    @Inject(ConnectionRegistry) private readonly registry: ConnectionRegistry
   ) {
     this.max = options.maxConnections ?? DEFAULT_MAX_CONNECTIONS
     this.holdMs =
@@ -112,7 +112,7 @@ export class ConnectionAdmission implements OnApplicationShutdown {
       renew: () => {
         this.reclaim()
         if (!released && !this.held.has(place)) this.take(place)
-      },
+      }
     }
   }
 

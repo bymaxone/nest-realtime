@@ -30,9 +30,9 @@ function open(port: number, lastEventId?: string): Promise<Stream> {
         path: '/realtime/sse',
         headers: {
           accept: 'text/event-stream',
-          ...(lastEventId === undefined ? {} : { 'last-event-id': lastEventId }),
+          ...(lastEventId === undefined ? {} : { 'last-event-id': lastEventId })
         },
-        agent: false,
+        agent: false
       },
       (res) => {
         let text = ''
@@ -49,9 +49,9 @@ function open(port: number, lastEventId?: string): Promise<Stream> {
             new Promise<void>((done) => {
               if (text.includes(needle)) done()
               else waiting.push({ needle, done })
-            }),
+            })
         })
-      },
+      }
     )
     req.on('error', reject)
   })
@@ -77,9 +77,9 @@ describe('SSE reconnection within the time an idle user is kept', () => {
         BymaxRealtimeModule.forRoot({
           transport: 'sse',
           authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-          sse: { maxConnectionsPerUser: 0, ...(replayTtlMs === undefined ? {} : { replayTtlMs }) },
-        }),
-      ],
+          sse: { maxConnectionsPerUser: 0, ...(replayTtlMs === undefined ? {} : { replayTtlMs }) }
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)

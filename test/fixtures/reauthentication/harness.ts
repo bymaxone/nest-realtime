@@ -24,7 +24,7 @@ export function mkRecord(id = 'c1', userId = 'u1'): ConnectionRecord {
     connectedAt: new Date(),
     subject: null,
     close$: null,
-    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined },
+    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined }
   }
 }
 
@@ -37,9 +37,7 @@ export function mkRecord(id = 'c1', userId = 'u1'): ConnectionRecord {
  */
 export function mkConnections(records: ConnectionRecord[]) {
   return {
-    allByTransport: jest.fn((transport: string) =>
-      records.filter((r) => r.transport === transport),
-    ),
+    allByTransport: jest.fn((transport: string) => records.filter((r) => r.transport === transport))
   }
 }
 
@@ -47,7 +45,7 @@ export function mkConnections(records: ConnectionRecord[]) {
 export function mkRealtime() {
   return {
     emitToUser: jest.fn().mockResolvedValue(undefined),
-    disconnect: jest.fn().mockResolvedValue(undefined),
+    disconnect: jest.fn().mockResolvedValue(undefined)
   }
 }
 
@@ -75,14 +73,14 @@ export function build(
   realtime: ReturnType<typeof mkRealtime>,
   auth: ReturnType<typeof mkAuth>,
   options: ReturnType<typeof mkOptions>,
-  hooks?: object,
+  hooks?: object
 ) {
   return new ReauthenticationService(
     connections as never,
     realtime as never,
     auth as never,
     options as never,
-    hooks as never,
+    hooks as never
   )
 }
 

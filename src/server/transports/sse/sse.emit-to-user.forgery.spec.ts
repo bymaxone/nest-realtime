@@ -17,7 +17,7 @@ const realAll = Promise.all
 const realResolve = Promise.resolve
 const realCtor = Object.getOwnPropertyDescriptor(
   Promise.prototype,
-  'constructor',
+  'constructor'
 ) as PropertyDescriptor
 const proto = Promise.prototype as unknown as Record<string, unknown>
 const statics = Promise as unknown as Record<string, unknown>
@@ -32,7 +32,7 @@ function restoreAll(): void {
 /** An offline user whose queue and bus both refuse: the call has no delivery path and must reject. */
 function offlineWithNoPath(
   onAppend: () => void = () => undefined,
-  onPublish: () => void = () => undefined,
+  onPublish: () => void = () => undefined
 ): SseTransport {
   const options = { transport: 'sse' as const, authenticator: { authenticate: async () => null } }
   const pubsub = {
@@ -42,7 +42,7 @@ function offlineWithNoPath(
       onPublish()
       return refused
     },
-    subscribe: async () => async () => undefined,
+    subscribe: async () => async () => undefined
   } as unknown as IRealtimePubSub
   return new SseTransport(
     new ConnectionRegistry(),
@@ -61,8 +61,8 @@ function offlineWithNoPath(
         realThen.call(refused, undefined, () => undefined)
         onAppend()
         return refused
-      },
-    } as never,
+      }
+    } as never
   )
 }
 
@@ -70,7 +70,7 @@ function offlineWithNoPath(
 function drive(
   transport: SseTransport,
   check: (rejected: boolean) => void,
-  done: jest.DoneCallback,
+  done: jest.DoneCallback
 ) {
   const finish = (rejected: boolean): void => {
     restoreAll()
@@ -84,7 +84,7 @@ function drive(
   realThen.call(
     transport.emitToUser('u1', 'evt', {}),
     () => finish(false),
-    () => finish(true),
+    () => finish(true)
   )
 }
 
@@ -121,7 +121,7 @@ describe('SseTransport.emitToUser decides on its own failures', () => {
         get() {
           Object.defineProperty(Promise.prototype, 'constructor', realCtor)
           return function Fake() {}
-        },
+        }
       })
       proto['then'] = function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
         proto['then'] = realThen

@@ -14,7 +14,7 @@ import {
   corsAnswersOrigins,
   refuseHostAllowRequest,
   refuseSid,
-  wantsPolicy,
+  wantsPolicy
 } from './origin-policy'
 import { RealtimeIoAdapter } from './realtime-io-adapter'
 
@@ -25,7 +25,7 @@ describe('wantsPolicy', () => {
     [{ websocketOnly: false }, false],
     [{ websocketOnly: true }, true],
     [{ allowedOrigins: ['https://a.example'] }, true],
-    [{ allowedOrigins: ['https://a.example'], websocketOnly: false }, true],
+    [{ allowedOrigins: ['https://a.example'], websocketOnly: false }, true]
   ])('reads %p as %p', (websocket, expected) => {
     expect(wantsPolicy(websocket)).toBe(expected)
   })
@@ -44,7 +44,7 @@ describe('corsAnswersOrigins', () => {
     [{ origin: undefined }, true],
     [{ origin: [] }, true],
     [true, true],
-    [() => undefined, true],
+    [() => undefined, true]
   ])('reads %p as %p', (cors, expected) => {
     expect(corsAnswersOrigins(cors)).toBe(expected)
   })
@@ -60,7 +60,7 @@ describe('refuseSid', () => {
   it.each([
     ['a sid', { sid: 'abc' }],
     ['an empty sid', { sid: '' }],
-    ['a sid that is undefined', { sid: undefined }],
+    ['a sid that is undefined', { sid: undefined }]
   ])('refuses a query with %s', (_name, query) => {
     expect(run({ _query: query })).toBeInstanceOf(Error)
   })
@@ -78,7 +78,7 @@ describe('refuseSid', () => {
 
 describe('allowRequestFor', () => {
   const upgrade = (headers: Record<string, string>) => ({
-    headers: { upgrade: 'websocket', ...headers },
+    headers: { upgrade: 'websocket', ...headers }
   })
 
   it('refuses a request that is not an upgrade, with or without a list', () => {
@@ -105,7 +105,7 @@ describe('allowRequestFor', () => {
     const answer = jest.fn()
     allowRequestFor(undefined, undefined)(
       upgrade({ origin: 'https://any.example' }) as never,
-      answer,
+      answer
     )
     expect(answer).toHaveBeenCalledWith(null, true)
   })
@@ -134,8 +134,8 @@ describe('allowRequestFor with a host allowRequest', () => {
     ['a rejected promise', async () => Promise.reject(new Error('late'))],
     [
       'a rejecting thenable',
-      () => ({ then: (_ok: unknown, no: (e: Error) => void) => no(new Error('late')) }),
-    ],
+      () => ({ then: (_ok: unknown, no: (e: Error) => void) => no(new Error('late')) })
+    ]
   ])('refuses when it returns %s', async (_case, host) => {
     expect(await answersOf(host)).toStrictEqual([['forbidden', false]])
   })
@@ -166,7 +166,7 @@ describe('allowRequestFor with a host allowRequest', () => {
     const answer = jest.fn()
     allowRequestFor(['https://a.example'], undefined)(
       { headers: { upgrade: 'websocket', origin: '' } } as never,
-      answer,
+      answer
     )
     expect(answer).toHaveBeenCalledWith('forbidden', false)
   })
@@ -191,11 +191,11 @@ describe('RealtimeIoAdapter on a server that cannot take the sid guard', () => {
       close,
       of: jest.fn().mockReturnValue(root),
       on: jest.fn(),
-      engine,
+      engine
     } as never)
     const app = {
       get: (token: symbol) =>
-        token === REALTIME_OPTIONS_TOKEN ? { websocket: { websocketOnly: true } } : undefined,
+        token === REALTIME_OPTIONS_TOKEN ? { websocket: { websocketOnly: true } } : undefined
     }
     return { adapter: new RealtimeIoAdapter(app as never), close }
   }
@@ -203,7 +203,7 @@ describe('RealtimeIoAdapter on a server that cannot take the sid guard', () => {
   it('closes it and refuses when the engine has no middleware hook', () => {
     const { adapter, close } = adapterWith({ middlewares: [jest.fn()], on: jest.fn() })
     expect(() => adapter.createIOServer(3000)).toThrow(
-      /REALTIME_TRANSPORT_UNAVAILABLE.*middleware hook/,
+      /REALTIME_TRANSPORT_UNAVAILABLE.*middleware hook/
     )
     expect(close).toHaveBeenCalledTimes(1)
   })
@@ -211,7 +211,7 @@ describe('RealtimeIoAdapter on a server that cannot take the sid guard', () => {
   it('closes and refuses a server with no engine, which a later attach would serve unguarded', () => {
     const { adapter, close } = adapterWith(undefined)
     expect(() => adapter.createIOServer(undefined as never)).toThrow(
-      /REALTIME_TRANSPORT_UNAVAILABLE.*attached/,
+      /REALTIME_TRANSPORT_UNAVAILABLE.*attached/
     )
     expect(close).toHaveBeenCalledTimes(1)
   })
@@ -220,7 +220,7 @@ describe('RealtimeIoAdapter on a server that cannot take the sid guard', () => {
   it('names the adapter in that refusal', () => {
     const { adapter } = adapterWith(undefined)
     expect(() => adapter.createIOServer(undefined as never)).toThrow(
-      /^\[RealtimeIoAdapter\] REALTIME_TRANSPORT_UNAVAILABLE: /,
+      /^\[RealtimeIoAdapter\] REALTIME_TRANSPORT_UNAVAILABLE: /
     )
   })
 
@@ -244,7 +244,7 @@ describe('the text of the policy refusals', () => {
   // Scenario: a host allowRequest that cannot be called. Expected: the message leads with the adapter.
   it('names the adapter for an allowRequest that cannot be called', () => {
     expect(() => refuseHostAllowRequest('yes')).toThrow(
-      /^\[RealtimeIoAdapter\] REALTIME_INVALID_OPTIONS: /,
+      /^\[RealtimeIoAdapter\] REALTIME_INVALID_OPTIONS: /
     )
   })
 })

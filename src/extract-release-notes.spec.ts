@@ -51,7 +51,7 @@ const CHANGELOG = [
   '## [1.2.1] - 2026-01-01',
   '',
   '- The first.',
-  '',
+  ''
 ].join('\n')
 
 describe('extract-release-notes', () => {
@@ -64,7 +64,7 @@ describe('extract-release-notes', () => {
     expect(result).toEqual({
       status: 0,
       stdout: '\n### Fixed\n\n- The fourteenth.\n\n',
-      stderr: '',
+      stderr: ''
     })
   })
 

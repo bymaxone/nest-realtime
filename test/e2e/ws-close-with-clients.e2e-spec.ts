@@ -49,7 +49,7 @@ describe('app.close() with an open client (e2e)', () => {
 
   async function boot(
     authenticatorNeverAnswers: boolean,
-    forceCloseConnections = false,
+    forceCloseConnections = false
   ): Promise<number> {
     const authenticate = (): Promise<{ userId: string }> =>
       authenticatorNeverAnswers ? new Promise(() => undefined) : Promise.resolve({ userId: 'u' })
@@ -58,9 +58,9 @@ describe('app.close() with an open client (e2e)', () => {
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           websocket: { namespace: '/rt' },
-          authenticator: { authenticate },
-        }),
-      ],
+          authenticator: { authenticate }
+        })
+      ]
     }).compile()
     app = moduleRef.createNestApplication({ forceCloseConnections })
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -74,7 +74,7 @@ describe('app.close() with an open client (e2e)', () => {
       closing.then(() => 'closed' as const),
       new Promise<typeof PENDING>((resolve) => {
         timer = setTimeout(() => resolve(PENDING), ms)
-      }),
+      })
     ]).finally(() => clearTimeout(timer))
   }
 
@@ -84,15 +84,15 @@ describe('app.close() with an open client (e2e)', () => {
   async function client(
     port: number,
     transport: 'websocket' | 'polling',
-    wait: boolean,
+    wait: boolean
   ): Promise<void> {
     const socket = ioClient(`http://127.0.0.1:${port}/rt`, {
       transports: [transport],
-      reconnection: false,
+      reconnection: false
     })
     sockets.push(socket)
     await new Promise<void>((resolve) =>
-      wait ? socket.once('connect', resolve) : setTimeout(resolve, 300),
+      wait ? socket.once('connect', resolve) : setTimeout(resolve, 300)
     )
   }
 
@@ -109,7 +109,7 @@ describe('app.close() with an open client (e2e)', () => {
   it.each([
     ['an authenticated WebSocket client', false, 'websocket', true],
     ['an authenticated polling client', false, 'polling', true],
-    ['a client whose authenticator never answers', true, 'websocket', false],
+    ['a client whose authenticator never answers', true, 'websocket', false]
   ] as const)('settles with %s', async (_name, never, transport, wait) => {
     const port = await boot(never)
     await client(port, transport, wait)
@@ -140,7 +140,7 @@ describe('app.close() with an open client (e2e)', () => {
   // Scenario: a TCP connection that sent nothing, or part of a request. Expected: close stays pending until the peer ends it.
   it.each([
     ['sent nothing', ''],
-    ['sent part of a request', PARTIAL],
+    ['sent part of a request', PARTIAL]
   ])('stays pending with a TCP connection that %s', async (_name, request) => {
     const port = await boot(false)
     await raw(port, request)
@@ -156,7 +156,7 @@ describe('app.close() with an open client (e2e)', () => {
   it.each([
     ['finished the upgrade', UPGRADE],
     ['sent nothing', ''],
-    ['sent part of a request', PARTIAL],
+    ['sent part of a request', PARTIAL]
   ])('settles with forceCloseConnections and a connection that %s', async (_name, request) => {
     const port = await boot(false, true)
     await raw(port, request)

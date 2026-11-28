@@ -31,7 +31,7 @@ export const REALTIME_LOG_EVENTS = [
   'REALTIME_ADAPTER_PUBLISH_FAILED',
   'REALTIME_GATEWAY_OUTSIDE_NAMESPACE',
   'REALTIME_COMPOSITE_PARTIAL_FAILURE',
-  'REALTIME_SERVER_NOT_ATTACHED',
+  'REALTIME_SERVER_NOT_ATTACHED'
 ] as const
 
 /** The code of one warn or error event the library writes, one of `REALTIME_LOG_EVENTS`. */
@@ -50,7 +50,7 @@ const RESERVED_KEYS = [
   'req',
   'res',
   'service',
-  'version',
+  'version'
 ] as const
 
 /** Fields are closed or numeric: a count, a size, a configured limit, a transport name or a library-made id. */
@@ -84,7 +84,7 @@ export function logEvent(
   event: RealtimeLogEvent,
   message: string,
   fields: LogFields = {},
-  error?: unknown,
+  error?: unknown
 ): void {
   try {
     const line: Record<string, unknown> = { ...fields, event, message }

@@ -13,7 +13,7 @@ const context: ConnectionAuthContext = {
   cookies: { session: 'SECRET-COOKIE' },
   query: {},
   ip: '203.0.113.9',
-  userAgent: undefined,
+  userAgent: undefined
 }
 
 type Call = {
@@ -32,21 +32,21 @@ function open(): {
     (ctx: ConnectionAuthContext, options: { signal: AbortSignal }) =>
       new Promise((resolve) => {
         calls.push({ context: ctx, signal: options.signal, settle: resolve })
-      }),
+      })
   )
   return { authenticator: { authenticate }, calls }
 }
 
 const gateOf = (
   authenticator: { authenticate: jest.Mock },
-  options: { authenticateTimeoutMs?: number; maxPendingHandshakes?: number } = {},
+  options: { authenticateTimeoutMs?: number; maxPendingHandshakes?: number } = {}
 ): AuthenticationGate => new AuthenticationGate(options as never, authenticator as never)
 
 /** The error a call rejected with, or `undefined` if it did not reject. */
 async function rejection(promise: Promise<unknown>): Promise<unknown> {
   return promise.then(
     () => undefined,
-    (error: unknown) => error,
+    (error: unknown) => error
   )
 }
 
@@ -79,7 +79,7 @@ describe('AuthenticationGate', () => {
     const authenticate = jest.fn().mockResolvedValue({ userId: 'u1' })
 
     await expect(gateOf({ authenticate }).authenticate(context)).resolves.toStrictEqual({
-      userId: 'u1',
+      userId: 'u1'
     })
 
     expect(authenticate).toHaveBeenCalledWith(context, { signal: expect.any(AbortSignal) })
@@ -116,7 +116,7 @@ describe('AuthenticationGate', () => {
     it('uses authenticateTimeoutMs when it is set', async () => {
       const { authenticator } = open()
       const answer = rejection(
-        gateOf(authenticator, { authenticateTimeoutMs: 250 }).authenticate(context),
+        gateOf(authenticator, { authenticateTimeoutMs: 250 }).authenticate(context)
       )
 
       await jest.advanceTimersByTimeAsync(250)
@@ -127,7 +127,7 @@ describe('AuthenticationGate', () => {
     it('aborts the signal when the time passes, and not before', async () => {
       const { authenticator, calls } = open()
       const answer = rejection(
-        gateOf(authenticator, { authenticateTimeoutMs: 100 }).authenticate(context),
+        gateOf(authenticator, { authenticateTimeoutMs: 100 }).authenticate(context)
       )
       await jest.advanceTimersByTimeAsync(99)
       expect(calls[0]?.signal.aborted).toBe(false)
@@ -145,10 +145,10 @@ describe('AuthenticationGate', () => {
         (_ctx: unknown, options: { signal: AbortSignal }) =>
           new Promise((resolve) => {
             options.signal.addEventListener('abort', () => resolve({ userId: 'u1' }))
-          }),
+          })
       )
       const answer = rejection(
-        gateOf({ authenticate }, { authenticateTimeoutMs: 100 }).authenticate(context),
+        gateOf({ authenticate }, { authenticateTimeoutMs: 100 }).authenticate(context)
       )
 
       await jest.advanceTimersByTimeAsync(100)
@@ -171,7 +171,7 @@ describe('AuthenticationGate', () => {
       let fail!: (error: Error) => void
       const authenticate = jest.fn(() => new Promise((_resolve, reject) => (fail = reject)))
       const answer = rejection(
-        gateOf({ authenticate }, { authenticateTimeoutMs: 100 }).authenticate(context),
+        gateOf({ authenticate }, { authenticateTimeoutMs: 100 }).authenticate(context)
       )
       await jest.advanceTimersByTimeAsync(100)
       await answer
@@ -213,7 +213,7 @@ describe('AuthenticationGate', () => {
         (_ctx: unknown, options: { signal: AbortSignal }) =>
           new Promise((_resolve, reject) => {
             options.signal.addEventListener('abort', () => reject(new Error('stopped')))
-          }),
+          })
       )
       const gate = gateOf({ authenticate }, { authenticateTimeoutMs: 100, maxPendingHandshakes: 1 })
       const first = rejection(gate.authenticate(context))
@@ -246,7 +246,7 @@ describe('AuthenticationGate', () => {
     it('holds nothing per handshake after many have gone through', async () => {
       let hold = false
       const authenticate = jest.fn(() =>
-        hold ? new Promise(() => undefined) : Promise.resolve({ userId: 'u1' }),
+        hold ? new Promise(() => undefined) : Promise.resolve({ userId: 'u1' })
       )
       const gate = gateOf({ authenticate }, { maxPendingHandshakes: 5 })
 
@@ -285,7 +285,7 @@ describe('AuthenticationGate', () => {
       expect(warn).toHaveBeenCalledTimes(1)
       const line = lineOf(warn.mock.calls[0]?.[0])
       expect(line).toBe(
-        'handshakes refused since the last report: 1 because 1 were already waiting for the authenticator, 0 because it did not answer in 10000 ms',
+        'handshakes refused since the last report: 1 because 1 were already waiting for the authenticator, 0 because it did not answer in 10000 ms'
       )
       for (const secret of ['SECRET-TOKEN', 'SECRET-COOKIE', '203.0.113.9']) {
         expect(line).not.toContain(secret)
@@ -310,8 +310,8 @@ describe('AuthenticationGate', () => {
           saturated: 3,
           timedOut: 1,
           maxPendingHandshakes: 1,
-          authenticateTimeoutMs: 10000,
-        },
+          authenticateTimeoutMs: 10000
+        }
       ])
     })
 
@@ -326,8 +326,8 @@ describe('AuthenticationGate', () => {
       expect(warn).toHaveBeenCalledWith(
         expect.objectContaining({
           message:
-            'handshakes refused since the last report: 0 because 10 were already waiting for the authenticator, 1 because it did not answer in 100 ms',
-        }),
+            'handshakes refused since the last report: 0 because 10 were already waiting for the authenticator, 1 because it did not answer in 100 ms'
+        })
       )
     })
   })

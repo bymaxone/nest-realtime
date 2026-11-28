@@ -11,7 +11,7 @@ import {
   mkOptions,
   mkReq,
   mkRes,
-  build,
+  build
 } from '../../../../test/fixtures/sse/subscription-harness'
 
 describe('SseSubscriptionHandler: the ring buffer is read when the stream is built', () => {
@@ -21,7 +21,7 @@ describe('SseSubscriptionHandler: the ring buffer is read when the stream is bui
     const ring: MessageEvent[] = [{ id: 'e1', type: 'evt', data: {} }]
     const transport = mkTransport({
       emitConnectionEvent: false,
-      getReplayEvents: jest.fn(() => [...ring]),
+      getReplayEvents: jest.fn(() => [...ring])
     })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     const req = mkReq({ headers: { 'last-event-id': 'e0' } })
@@ -39,7 +39,7 @@ describe('SseSubscriptionHandler: the ring buffer is read when the stream is bui
     const handler = build(
       mkTransport({ emitConnectionEvent: false, getReplayEvents }),
       mkHeartbeat(),
-      mkOptions(),
+      mkOptions()
     )
     const req = mkReq({ headers: { 'last-event-id': 'e0' } })
     const res = mkRes()

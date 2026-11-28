@@ -25,7 +25,7 @@ describe('admitRooms', () => {
   it('accepts an empty list and ordinary room names', () => {
     expect(() => admitRooms(untyped([]))).not.toThrow()
     expect(() =>
-      admitRooms(untyped(['workspace:w1', 'resource:invoice:1', 'users', 'tenants'])),
+      admitRooms(untyped(['workspace:w1', 'resource:invoice:1', 'users', 'tenants']))
     ).not.toThrow()
   })
 
@@ -50,7 +50,7 @@ describe('admitRooms', () => {
   it('refuses one room more than the maximum', () => {
     const over = Array.from({ length: ADMISSION_ROOM_LIMITS.MAX_ROOMS + 1 }, (_v, i) => `r${i}`)
     expect(() => admitRooms(untyped(over))).toThrow(
-      `${PREFIX}more than 32 rooms: the limit is 32${SUFFIX}`,
+      `${PREFIX}more than 32 rooms: the limit is 32${SUFFIX}`
     )
   })
 
@@ -61,10 +61,10 @@ describe('admitRooms', () => {
     Object.defineProperty(rooms, Symbol.iterator, {
       value: function* () {
         for (let i = 0; i <= ADMISSION_ROOM_LIMITS.MAX_ROOMS; i++) yield `r${i}`
-      },
+      }
     })
     expect(() => admitRooms(untyped(rooms))).toThrow(
-      `${PREFIX}more than 32 rooms: the limit is 32${SUFFIX}`,
+      `${PREFIX}more than 32 rooms: the limit is 32${SUFFIX}`
     )
   })
 
@@ -79,11 +79,11 @@ describe('admitRooms', () => {
           pulled += 1
           yield `r${pulled}`
         }
-      },
+      }
     })
 
     expect(() => admitRooms(untyped(rooms))).toThrow(
-      `${PREFIX}more than 32 rooms: the limit is 32${SUFFIX}`,
+      `${PREFIX}more than 32 rooms: the limit is 32${SUFFIX}`
     )
     expect(pulled).toBe(ADMISSION_ROOM_LIMITS.MAX_ROOMS + 1)
   })
@@ -95,7 +95,7 @@ describe('admitRooms', () => {
     Object.defineProperty(rooms, Symbol.iterator, {
       value: function* () {
         yield 'user:victim'
-      },
+      }
     })
 
     expect(() => admitRooms(untyped(rooms))).toThrow('reserved prefix "user:"')
@@ -110,7 +110,7 @@ describe('admitRooms', () => {
       value: function* () {
         reads += 1
         yield reads === 1 ? 'workspace:w1' : 'user:victim'
-      },
+      }
     })
 
     expect(admitRooms(untyped(rooms)).rooms).toStrictEqual(['workspace:w1'])
@@ -122,7 +122,7 @@ describe('admitRooms', () => {
     Object.defineProperty(rooms, Symbol.iterator, {
       value: function* () {
         for (let i = 0; i < ADMISSION_ROOM_LIMITS.MAX_ROOMS; i++) yield `r${i}`
-      },
+      }
     })
 
     const admitted = admitRooms(untyped(rooms)).rooms
@@ -139,7 +139,7 @@ describe('admitRooms', () => {
   it('refuses a name that is not a string, or is blank', () => {
     for (const bad of [1, null, undefined, {}, '', ' ', '\t\n']) {
       expect(() => admitRooms(untyped(['ok', bad]))).toThrow(
-        `${PREFIX}every room must be a non-blank string${SUFFIX}`,
+        `${PREFIX}every room must be a non-blank string${SUFFIX}`
       )
     }
   })
@@ -147,14 +147,14 @@ describe('admitRooms', () => {
   it('refuses a name one character longer than the maximum', () => {
     const tooLong = 'x'.repeat(ADMISSION_ROOM_LIMITS.MAX_ROOM_NAME_LENGTH + 1)
     expect(() => admitRooms(untyped([tooLong]))).toThrow(
-      `${PREFIX}a room name is longer than 256 characters${SUFFIX}`,
+      `${PREFIX}a room name is longer than 256 characters${SUFFIX}`
     )
   })
 
   // A prefix the library composes or reserves would join a connection as another identity.
   it.each(['user:', 'tenant:', 'connection:'])('refuses a name starting with "%s"', (prefix) => {
     expect(() => admitRooms(untyped([`${prefix}u2`]))).toThrow(
-      `${PREFIX}a room name starts with the reserved prefix "${prefix}"${SUFFIX}`,
+      `${PREFIX}a room name starts with the reserved prefix "${prefix}"${SUFFIX}`
     )
     expect(() => admitRooms(untyped([prefix]))).toThrow('reserved prefix')
   })
@@ -162,7 +162,7 @@ describe('admitRooms', () => {
   // The prefix is the colon form only: it is what the library composes.
   it('accepts a name that merely contains or resembles a reserved prefix', () => {
     expect(() =>
-      admitRooms(untyped(['x:user:1', 'user', 'tenant', 'connection', 'users:1', 'User:1'])),
+      admitRooms(untyped(['x:user:1', 'user', 'tenant', 'connection', 'users:1', 'User:1']))
     ).not.toThrow()
   })
 
@@ -185,7 +185,7 @@ describe('admitRooms', () => {
       expect(structuredClone(admitted)).toStrictEqual({
         userId: 'u1',
         tenantId: 't1',
-        rooms: ['workspace:w1'],
+        rooms: ['workspace:w1']
       })
       expect(admitted.rooms).not.toBe(returned)
       expect(Object.isFrozen(admitted.rooms)).toBe(true)
@@ -210,7 +210,7 @@ describe('admitRooms', () => {
       get(target, key, receiver) {
         if (key === Symbol.iterator || key === 'length' || key === '0') throw HOST
         return Reflect.get(target, key, receiver) as unknown
-      },
+      }
     })
 
     it('refuses roles whose read throws, keeping the host error as the cause', () => {
@@ -224,7 +224,7 @@ describe('admitRooms', () => {
       expect((caught as { code?: string }).code).toBe('REALTIME_AUTH_FAILED')
       expect((caught as Error).cause).toBe(HOST)
       expect((caught as Error).message).toBe(
-        'REALTIME_AUTH_FAILED: the authenticator returned roles that could not be read: a getter or a proxy on them throws',
+        'REALTIME_AUTH_FAILED: the authenticator returned roles that could not be read: a getter or a proxy on them throws'
       )
     })
 
@@ -255,7 +255,7 @@ describe('admitRooms', () => {
     it('admits as many roles as the limit and refuses one more, reading no further than that', () => {
       const limit = 1024
       expect(
-        admitRooms({ userId: 'u1', roles: Array.from({ length: limit }, (_, i) => `r${i}`) }).roles,
+        admitRooms({ userId: 'u1', roles: Array.from({ length: limit }, (_, i) => `r${i}`) }).roles
       ).toHaveLength(limit)
 
       let reads = 0
@@ -270,7 +270,7 @@ describe('admitRooms', () => {
             }
           }
           return Reflect.get(target, key, receiver) as unknown
-        },
+        }
       })
 
       expect(() => admitRooms({ userId: 'u1', roles: endless })).toThrow(`more than ${limit} roles`)
@@ -288,7 +288,7 @@ describe('admitRooms', () => {
 
       expect((caught as { code?: string }).code).toBe('REALTIME_AUTH_FAILED')
       expect((caught as Error).message).toBe(
-        'REALTIME_AUTH_FAILED: the authenticator returned more than 1024 roles: the limit is 1024',
+        'REALTIME_AUTH_FAILED: the authenticator returned more than 1024 roles: the limit is 1024'
       )
       expect(admitRooms({ userId: 'u1', roles: roles(1024) }).roles).toHaveLength(1024)
     })

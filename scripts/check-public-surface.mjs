@@ -42,7 +42,7 @@ const SUBPATHS = {
   './websocket': 'dist/websocket/index.d.ts',
   './observability': 'dist/observability/index.d.ts',
   './shared': 'dist/shared/index.d.ts',
-  './react': 'dist/react/index.d.ts',
+  './react': 'dist/react/index.d.ts'
 }
 
 /**
@@ -69,7 +69,7 @@ function parse(file) {
     readFileSync(file, 'utf8'),
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.TS,
+    ts.ScriptKind.TS
   )
 }
 
@@ -170,7 +170,7 @@ for (const subpath of new Set([...Object.keys(expected), ...Object.keys(current)
 const manifest = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8'))
 const declared = new Set([
   ...Object.keys(manifest.dependencies ?? {}),
-  ...Object.keys(manifest.peerDependencies ?? {}),
+  ...Object.keys(manifest.peerDependencies ?? {})
 ])
 const isAllowed = (specifier) =>
   specifier.startsWith('node:') ||
@@ -187,7 +187,7 @@ for (const [subpath, relative] of Object.entries(DECLARATIONS)) {
   if (undeclared.length) {
     problems.push(
       `${subpath}: declarations import ${undeclared.join(', ')}, which the manifest does not declare — ` +
-        'a consumer compiling with `skipLibCheck: false` cannot resolve them',
+        'a consumer compiling with `skipLibCheck: false` cannot resolve them'
     )
   } else {
     console.log(`  ✓ ${subpath.padEnd(12)} declarations import only declared peers`)
@@ -198,7 +198,7 @@ if (problems.length) {
   console.error(`\n✖ ${problems.length} problem(s):\n`)
   for (const problem of problems) console.error(`  - ${problem}`)
   console.error(
-    '\nIf the change is intended, run `pnpm check:surface --update` and commit the diff.',
+    '\nIf the change is intended, run `pnpm check:surface --update` and commit the diff.'
   )
   process.exit(1)
 }

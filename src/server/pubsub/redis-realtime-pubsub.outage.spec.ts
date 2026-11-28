@@ -16,7 +16,7 @@ jest.setTimeout(5_000)
 const message: RealtimePubSubMessage = {
   op: 'disconnect',
   args: { connectionId: 'c1', reason: 'revoked' },
-  origin: 'inst-1',
+  origin: 'inst-1'
 }
 
 const clients: Redis[] = []
@@ -58,8 +58,8 @@ describe('RedisRealtimePubSub.publish during an outage', () => {
       status: 'rejected',
       reason: {
         message:
-          '[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: cannot publish to "bymax:realtime" (the Redis client is reconnecting)',
-      },
+          '[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: cannot publish to "bymax:realtime" (the Redis client is reconnecting)'
+      }
     })
 
     await fake.start()
@@ -80,25 +80,25 @@ describe('RedisRealtimePubSub.publish during an outage', () => {
     redis.on('error', () => undefined)
     clients.push(redis)
     const {
-      instances: [instance],
+      instances: [instance]
     } = createTestInstances(1, () => new RedisRealtimePubSub({ client: redis }))
 
     await fake.stop()
     await until('the client to start reconnecting', () => redis.status === 'reconnecting')
     // Each answers in this turn of the event loop, one by refusing and one by not waiting.
     expect(
-      await settlesInThisTurn(() => instance!.transport.disconnect('c-remote', 'revoked')),
+      await settlesInThisTurn(() => instance!.transport.disconnect('c-remote', 'revoked'))
     ).toMatchObject({
       status: 'rejected',
       reason: {
         code: 'REALTIME_PUBSUB_UNAVAILABLE',
         message:
-          '[SseTransport] REALTIME_PUBSUB_UNAVAILABLE: the revocation of c-remote could not be published',
-      },
+          '[SseTransport] REALTIME_PUBSUB_UNAVAILABLE: the revocation of c-remote could not be published'
+      }
     })
     expect(await settlesInThisTurn(() => instance!.transport.emitToUser('u1', 'evt', {}))).toEqual({
       status: 'fulfilled',
-      value: undefined,
+      value: undefined
     })
   })
 })

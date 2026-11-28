@@ -16,12 +16,12 @@ async function register(
   transport: SseTransport,
   id: string,
   calls: string[],
-  userId = 'u1',
+  userId = 'u1'
 ): Promise<void> {
   const close$ = new Subject<void>()
   close$.subscribe({
     next: () => calls.push(`${id}:close.next`),
-    complete: () => calls.push(`${id}:close.complete`),
+    complete: () => calls.push(`${id}:close.complete`)
   })
   await transport.registerConnection({
     connectionId: id,
@@ -29,7 +29,7 @@ async function register(
     subject: new Subject<MessageEvent>(),
     close$,
     ip: '127.0.0.1',
-    userAgent: undefined,
+    userAgent: undefined
   })
 }
 
@@ -58,10 +58,10 @@ describe('SseTransport: closing a connection', () => {
       hooks: {
         onDisconnect: () => {
           calls.push(
-            `hook(connection ${built.connections.get('c1') ? 'present' : 'gone'}, rooms ${built.rooms.roomsOf('c1').length})`,
+            `hook(connection ${built.connections.get('c1') ? 'present' : 'gone'}, rooms ${built.rooms.roomsOf('c1').length})`
           )
-        },
-      },
+        }
+      }
     })
     await register(built.transport, 'c1', calls)
 
@@ -70,7 +70,7 @@ describe('SseTransport: closing a connection', () => {
     expect(calls).toStrictEqual([
       'c1:close.next',
       'c1:close.complete',
-      'hook(connection gone, rooms 0)',
+      'hook(connection gone, rooms 0)'
     ])
   })
 
@@ -112,8 +112,8 @@ describe('SseTransport: closing a connection', () => {
         event: 'REALTIME_HOOK_FAILED',
         hook: 'onDisconnect',
         message: 'onDisconnect hook failed',
-        err: expect.objectContaining({ message: 'did not settle within 50 ms' }),
-      }),
+        err: expect.objectContaining({ message: 'did not settle within 50 ms' })
+      })
     )
   })
 
@@ -142,8 +142,8 @@ describe('SseTransport: closing a connection', () => {
         event: 'REALTIME_HOOK_FAILED',
         hook: 'onDisconnect',
         message: 'onDisconnect hook failed',
-        err: expect.objectContaining({ message: 'did not settle within 5000 ms' }),
-      }),
+        err: expect.objectContaining({ message: 'did not settle within 5000 ms' })
+      })
     )
   })
 
@@ -152,7 +152,7 @@ describe('SseTransport: closing a connection', () => {
     const built = build({
       sse: { maxConnectionsPerUser: 1 },
       hookTimeoutMs: 100,
-      hooks: { onDisconnect: never },
+      hooks: { onDisconnect: never }
     })
     const calls: string[] = []
     await register(built.transport, 'old', calls)
@@ -182,7 +182,7 @@ describe('SseTransport: shutdown', () => {
   // 20 connections with a one-second hook each: closed together, they take one second, not twenty.
   it('closes the connections together, so the hooks overlap', async () => {
     const built = build({
-      hooks: { onDisconnect: () => new Promise<void>((resolve) => setTimeout(resolve, 1_000)) },
+      hooks: { onDisconnect: () => new Promise<void>((resolve) => setTimeout(resolve, 1_000)) }
     })
     for (let i = 0; i < 20; i++) await register(built.transport, `c${i}`, [], `u${i}`)
     let done = false

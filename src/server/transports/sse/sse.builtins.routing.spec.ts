@@ -14,7 +14,7 @@ import {
   mkReq,
   mkRes,
   mkTransport,
-  StubDelivery,
+  StubDelivery
 } from '../../../../test/fixtures/sse/subscription-harness'
 import { addConn, build } from '../../../../test/fixtures/sse/transport-harness'
 import type { BymaxRealtimeModuleOptions } from '../../interfaces/realtime-module-options.interface'
@@ -34,7 +34,7 @@ function installMalloryReadsAlice(): () => void {
       return original.call(this, key === 'mallory' ? 'alice' : key)
     },
     configurable: true,
-    writable: true,
+    writable: true
   })
   return () => {
     Object.defineProperty(Map.prototype, 'get', saved)
@@ -62,7 +62,7 @@ describe('a keyed lookup replaced after the library loaded', () => {
   it('is counted while the replay ring would answer another user', () => {
     const buffer = new EventReplayBuffer({
       transport: 'sse',
-      authenticator: { authenticate: async () => null },
+      authenticator: { authenticate: async () => null }
     } as BymaxRealtimeModuleOptions)
     buffer.open('alice')
     buffer.open('mallory')
@@ -71,7 +71,7 @@ describe('a keyed lookup replaced after the library loaded', () => {
 
     const outcome = whileMalloryReadsAlice(() => ({
       replayed: buffer.since('mallory', 'e1'),
-      count: replacedBuiltinCount(),
+      count: replacedBuiltinCount()
     }))
 
     expect(outcome.count).toBe(1)
@@ -90,14 +90,14 @@ describe('a keyed lookup replaced after the library loaded', () => {
       retrieveAppended: jest.fn().mockImplementation(async () => {
         restore = installMalloryReadsAlice()
         return []
-      }),
+      })
     })
     const handler = new SseSubscriptionHandler(
       transport,
       mkHeartbeat(),
       mkOptions(),
       undefined,
-      offlineDelivery,
+      offlineDelivery
     )
 
     let code: unknown

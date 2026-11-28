@@ -13,7 +13,7 @@ import {
   RoomRegistry,
   REALTIME_AUTHENTICATOR_TOKEN,
   REALTIME_HOOKS_TOKEN,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions } from '@bymax-one/nest-realtime/internal'
 import { WebSocketTransport } from './websocket.transport'
@@ -24,11 +24,11 @@ function makeSocket(id = 'sock-1') {
     id,
     handshake: {
       address: '127.0.0.1',
-      headers: { 'user-agent': 'test' },
+      headers: { 'user-agent': 'test' }
     },
     join: jest.fn().mockResolvedValue(undefined),
     leave: jest.fn().mockResolvedValue(undefined),
-    disconnect: jest.fn(),
+    disconnect: jest.fn()
   }
 }
 
@@ -38,7 +38,7 @@ function makeServer(sockets: Map<string, ReturnType<typeof makeSocket>> = new Ma
     to: jest.fn().mockReturnValue({ emit: jest.fn() }),
     in: jest.fn().mockReturnValue({ disconnectSockets: jest.fn() }),
     emit: jest.fn(),
-    sockets: { sockets },
+    sockets: { sockets }
   }
 }
 
@@ -55,11 +55,11 @@ async function buildModule(opts: Partial<BymaxRealtimeModuleOptions> = {}): Prom
         provide: REALTIME_HOOKS_TOKEN,
         useValue: {
           onConnect: jest.fn().mockResolvedValue(undefined),
-          onDisconnect: jest.fn().mockResolvedValue(undefined),
-        },
+          onDisconnect: jest.fn().mockResolvedValue(undefined)
+        }
       },
-      { provide: REALTIME_OPTIONS_TOKEN, useValue: opts },
-    ],
+      { provide: REALTIME_OPTIONS_TOKEN, useValue: opts }
+    ]
   }).compile()
 }
 
@@ -71,8 +71,8 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
     const server = makeServer(
       new Map([
         ['s-1', socket1],
-        ['s-2', socket2],
-      ]),
+        ['s-2', socket2]
+      ])
     )
 
     const module = await buildModule({})
@@ -113,8 +113,8 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
     const server = makeServer(
       new Map([
         ['s-1', socket1],
-        ['s-2', socket2],
-      ]),
+        ['s-2', socket2]
+      ])
     )
 
     const module = await buildModule({ websocket: { maxConnectionsPerUser: 1 } })
@@ -135,8 +135,8 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
     const server = makeServer(
       new Map([
         ['e-1', socket1],
-        ['e-2', socket2],
-      ]),
+        ['e-2', socket2]
+      ])
     )
     const module = await buildModule({ websocket: { maxConnectionsPerUser: 2 } })
     const t = module.get(WebSocketTransport)
@@ -170,8 +170,8 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
       new Map([
         ['s-a', socket1],
         ['s-b', socket2],
-        ['s-c', socket3],
-      ]),
+        ['s-c', socket3]
+      ])
     )
 
     const module = await buildModule({ websocket: { maxConnectionsPerUser: 1 } })
@@ -199,7 +199,7 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
         connectedAt: new Date(Date.now() + 1_000),
         subject: null,
         close$: null,
-        originalAuth: { userId: 'u-br', tenantId: 't-1', roles: [], metadata: undefined },
+        originalAuth: { userId: 'u-br', tenantId: 't-1', roles: [], metadata: undefined }
       })
     }
 
@@ -222,8 +222,8 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
       new Map([
         ['a-newer', sockA],
         ['b-older', sockB],
-        ['c-trigger', sockC],
-      ]),
+        ['c-trigger', sockC]
+      ])
     )
     const module = await buildModule({ websocket: { maxConnectionsPerUser: 2 } })
     const t = module.get(WebSocketTransport)
@@ -244,7 +244,7 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
       connectedAt: new Date(recA.connectedAt.getTime() - 2000),
       subject: null,
       close$: null,
-      originalAuth: { userId: 'u-ord2', tenantId: 't-2', roles: [], metadata: undefined },
+      originalAuth: { userId: 'u-ord2', tenantId: 't-2', roles: [], metadata: undefined }
     })
     // Register c-trigger: 3 connections > limit 2 → evict once → b-older must be chosen.
     await t.registerSocket(sockC as never, { userId: 'u-ord2', tenantId: 't-2' })
@@ -264,8 +264,8 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
         new Map([
           ['s-first', sockFirst],
           ['s-second', sockSecond],
-          ['s-trigger', sockTrigger],
-        ]),
+          ['s-trigger', sockTrigger]
+        ])
       )
       const module = await buildModule({ websocket: { maxConnectionsPerUser: 2 } })
       const t = module.get(WebSocketTransport)
@@ -294,8 +294,8 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
     const server = makeServer(
       new Map([
         ['s-1', socket1],
-        ['s-2', socket2],
-      ]),
+        ['s-2', socket2]
+      ])
     )
 
     const module = await buildModule({ websocket: { maxConnectionsPerUser: 0 } })
@@ -320,8 +320,8 @@ describe('evictBeyondLimit (maxConnectionsPerUser)', () => {
           ConnectionAdmission,
           { provide: REALTIME_AUTHENTICATOR_TOKEN, useValue: { authenticate: jest.fn() } },
           { provide: REALTIME_HOOKS_TOKEN, useValue: {} },
-          { provide: REALTIME_OPTIONS_TOKEN, useValue: { maxConnections: 1 } },
-        ],
+          { provide: REALTIME_OPTIONS_TOKEN, useValue: { maxConnections: 1 } }
+        ]
       }).compile()
       const t = module.get(WebSocketTransport)
       const ticket = t.admit()

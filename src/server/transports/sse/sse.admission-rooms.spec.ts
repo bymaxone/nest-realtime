@@ -35,7 +35,7 @@ function openStream(port: number): Promise<Stream> {
         port,
         path: '/realtime/sse',
         headers: { accept: 'text/event-stream' },
-        agent: false,
+        agent: false
       },
       (res) => {
         let text = ''
@@ -52,9 +52,9 @@ function openStream(port: number): Promise<Stream> {
             new Promise<void>((done) => {
               if (text.includes(needle)) done()
               else waiting.push({ needle, done })
-            }),
+            })
         })
-      },
+      }
     )
     req.on('error', reject)
   })
@@ -72,7 +72,7 @@ function gate(): { entered: Promise<void>; release: () => void; hook: () => Prom
     hook: async () => {
       enter()
       await held
-    },
+    }
   }
 }
 
@@ -91,15 +91,15 @@ describe('SSE: a room an authenticator returns is joined at admission', () => {
 
   async function boot(
     authenticate: () => Promise<AuthenticationResult | null>,
-    hooks: IConnectionLifecycleHooks,
+    hooks: IConnectionLifecycleHooks
   ): Promise<void> {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({
       imports: [
-        BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator: { authenticate }, hooks }),
-      ],
+        BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator: { authenticate }, hooks })
+      ]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)
@@ -124,7 +124,7 @@ describe('SSE: a room an authenticator returns is joined at admission', () => {
       onConnect: async (meta) => {
         await hold.hook()
         await service.joinRoom(meta.connectionId, ROOM)
-      },
+      }
     })
     stream = await openStream(port)
     await stream.seen('connection:established')
@@ -197,12 +197,12 @@ describe('SSE: a room an authenticator returns is joined at admission', () => {
           port,
           path: '/realtime/sse',
           headers: { accept: 'text/event-stream' },
-          agent: false,
+          agent: false
         },
         (res) => {
           resolve(res.statusCode)
           res.resume()
-        },
+        }
       )
       req.on('error', reject)
     })

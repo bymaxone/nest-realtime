@@ -13,7 +13,7 @@ describe('socketNamespace', () => {
     ['', '/'],
     ['/', '/'],
     ['rt', '/rt'],
-    ['/rt', '/rt'],
+    ['/rt', '/rt']
   ])('reads %p as %p', (configured, name) => {
     expect(socketNamespace(configured)).toBe(name)
   })

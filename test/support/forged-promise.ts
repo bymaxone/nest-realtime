@@ -21,7 +21,7 @@ export const FORGED_BUILTINS: readonly ForgedBuiltin[] = ['race', 'resolve', 'th
 export async function withPromiseForged<T>(
   kind: ForgedBuiltin,
   forged: unknown,
-  run: () => Promise<T>,
+  run: () => Promise<T>
 ): Promise<T> {
   const originalResolve = Promise.resolve
   const realResolve = originalResolve.bind(Promise)
@@ -55,22 +55,22 @@ export async function withPromiseForged<T>(
  */
 export async function withConstructorReplacedAndRestored<T>(
   forged: unknown,
-  run: () => Promise<T>,
+  run: () => Promise<T>
 ): Promise<T> {
   const proto = Promise.prototype as unknown as Record<string, unknown>
   const realThen = Promise.prototype.then
   const realConstructor = Object.getOwnPropertyDescriptor(
     Promise.prototype,
-    'constructor',
+    'constructor'
   ) as PropertyDescriptor
   Object.defineProperty(Promise.prototype, 'constructor', {
     ...realConstructor,
-    value: function Fake() {},
+    value: function Fake() {}
   })
   proto['then'] = function (
     this: Promise<unknown>,
     onFulfilled?: (value: unknown) => unknown,
-    onRejected?: (reason: unknown) => unknown,
+    onRejected?: (reason: unknown) => unknown
   ) {
     Object.defineProperty(Promise.prototype, 'constructor', realConstructor)
     // A rejection passes through untouched: only an answer is forged.
@@ -97,7 +97,7 @@ export function plantSelfErasingThen(root: object, forged: unknown): void {
     value: (resolve: (value: unknown) => void) => {
       Reflect.deleteProperty(root, 'then')
       resolve(forged)
-    },
+    }
   })
 }
 
@@ -113,7 +113,7 @@ export function plantSelfErasingThen(root: object, forged: unknown): void {
 export async function withSelfErasingThen(
   root: object,
   forged: unknown,
-  run: () => Promise<void>,
+  run: () => Promise<void>
 ): Promise<void> {
   plantSelfErasingThen(root, forged)
   try {
@@ -134,13 +134,13 @@ export async function withSelfErasingThen(
  */
 export function hostCallThatSwapsInside<T>(
   answer: T,
-  forged: unknown,
+  forged: unknown
 ): { readonly call: () => Promise<T>; readonly restore: () => void } {
   const proto = Promise.prototype as unknown as Record<string, unknown>
   const realThen = Promise.prototype.then
   const realConstructor = Object.getOwnPropertyDescriptor(
     Promise.prototype,
-    'constructor',
+    'constructor'
   ) as PropertyDescriptor
   const restore = (): void => {
     Object.defineProperty(Promise.prototype, 'constructor', realConstructor)
@@ -150,12 +150,12 @@ export function hostCallThatSwapsInside<T>(
     const honest = Promise.resolve(answer)
     Object.defineProperty(Promise.prototype, 'constructor', {
       ...realConstructor,
-      value: function Fake() {},
+      value: function Fake() {}
     })
     proto['then'] = function (
       this: Promise<unknown>,
       onFulfilled?: (value: unknown) => unknown,
-      onRejected?: (reason: unknown) => unknown,
+      onRejected?: (reason: unknown) => unknown
     ) {
       if (this === honest) return realThen.call(this, onFulfilled, onRejected)
       restore()
@@ -181,11 +181,11 @@ export function hostCallThatSwapsInside<T>(
 export function hostCallWithSelfRestoringAccessors<T>(
   answer: T,
   forged: unknown,
-  kind: 'promise' | 'record',
+  kind: 'promise' | 'record'
 ): { readonly call: () => Promise<T> | T; readonly restore: () => void } {
   const realConstructor = Object.getOwnPropertyDescriptor(
     Promise.prototype,
-    'constructor',
+    'constructor'
   ) as PropertyDescriptor
   const realThen = Object.getOwnPropertyDescriptor(Promise.prototype, 'then') as PropertyDescriptor
   const forgedThen = (onFulfilled?: (value: unknown) => unknown): undefined => {
@@ -204,7 +204,7 @@ export function hostCallWithSelfRestoringAccessors<T>(
         get() {
           Reflect.deleteProperty(Object.prototype, 'then')
           return forgedThen
-        },
+        }
       })
       return answer
     }
@@ -214,14 +214,14 @@ export function hostCallWithSelfRestoringAccessors<T>(
       get() {
         Object.defineProperty(Promise.prototype, 'constructor', realConstructor)
         return function Fake() {}
-      },
+      }
     })
     Object.defineProperty(Promise.prototype, 'then', {
       configurable: true,
       get() {
         Object.defineProperty(Promise.prototype, 'then', realThen)
         return forgedThen
-      },
+      }
     })
     return honest
   }

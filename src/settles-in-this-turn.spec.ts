@@ -13,7 +13,7 @@ describe('settlesInThisTurn', () => {
     const reason = new Error('refused')
     expect(await settlesInThisTurn(() => Promise.reject(reason))).toEqual({
       status: 'rejected',
-      reason,
+      reason
     })
   })
 
@@ -58,8 +58,8 @@ describe('settlesInThisTurn', () => {
                 setTimeout(() => done('late'), 0)
                 const start = Date.now()
                 while (Date.now() - start < 10) continue
-              }),
-          ),
+              })
+          )
         )
       })
     })
@@ -72,7 +72,7 @@ describe('settlesInThisTurn', () => {
   // the turn was armed before the call started, so the callback cannot run ahead of it.
   it('reports a call that answers from a setImmediate as pending', async () => {
     const outcome = await settlesInThisTurn(
-      () => new Promise<string>((resolve) => setImmediate(() => resolve('late'))),
+      () => new Promise<string>((resolve) => setImmediate(() => resolve('late')))
     )
 
     expect(outcome).toEqual({ status: 'pending' })
@@ -82,7 +82,7 @@ describe('settlesInThisTurn', () => {
   // must fail its case at once instead of waiting for the test runner's timeout.
   it('reports a promise that never settles as pending', async () => {
     expect(await settlesInThisTurn(() => new Promise<void>(() => undefined))).toEqual({
-      status: 'pending',
+      status: 'pending'
     })
   })
 })

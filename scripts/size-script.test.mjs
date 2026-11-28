@@ -20,7 +20,7 @@ const freshness = packageJson.scripts.size
   .split(' && ')[0]
   .replace(
     'scripts/check-dist-fresh.mjs',
-    fileURLToPath(new URL('./check-dist-fresh.mjs', import.meta.url)),
+    fileURLToPath(new URL('./check-dist-fresh.mjs', import.meta.url))
   )
 
 /** Runs the freshness command in a directory whose dist is older than `stale`, a file created there; `env` is added. */
@@ -35,7 +35,7 @@ function run(stale, env = {}) {
     return spawnSync('sh', ['-c', freshness], {
       cwd: root,
       env: { ...process.env, ...env },
-      encoding: 'utf8',
+      encoding: 'utf8'
     })
   } finally {
     rmSync(root, { recursive: true, force: true })

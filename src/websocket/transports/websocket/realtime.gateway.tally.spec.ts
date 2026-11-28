@@ -8,7 +8,7 @@ import {
   AuthenticationUnavailableError,
   ConnectionLimitError,
   REALTIME_OPTIONS_TOKEN,
-  RealtimeMetricsTally,
+  RealtimeMetricsTally
 } from '@bymax-one/nest-realtime/internal'
 import { ConnectHookFailure } from './connect-hook-failure'
 import { RealtimeGateway } from './realtime.gateway'
@@ -20,7 +20,7 @@ function socket(): Record<string, unknown> {
     id: 's1',
     handshake: { query: {}, headers: {}, auth: {} },
     conn: { once: jest.fn(), off: jest.fn() },
-    disconnect: jest.fn(),
+    disconnect: jest.fn()
   }
 }
 
@@ -36,15 +36,15 @@ describe('RealtimeGateway.handleConnection counts what it refuses', () => {
       admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
       authenticate: jest.fn(),
       registerSocket: jest.fn().mockResolvedValue(undefined),
-      shuttingDown: false,
+      shuttingDown: false
     }
     const module = await Test.createTestingModule({
       providers: [
         RealtimeGateway,
         RealtimeMetricsTally,
         { provide: WebSocketTransport, useValue: transport },
-        { provide: REALTIME_OPTIONS_TOKEN, useValue: { sse: {} } },
-      ],
+        { provide: REALTIME_OPTIONS_TOKEN, useValue: { sse: {} } }
+      ]
     })
       .overrideProvider(RealtimeMetricsTally)
       .useValue(tally)
@@ -80,10 +80,10 @@ describe('RealtimeGateway.handleConnection counts what it refuses', () => {
       'an unavailable authenticator',
       () =>
         (transport['authenticate'] as jest.Mock).mockRejectedValue(
-          new AuthenticationUnavailableError('timeout'),
-        ),
+          new AuthenticationUnavailableError('timeout')
+        )
     ],
-    ['shutdown', () => (transport['shuttingDown'] = true)],
+    ['shutdown', () => (transport['shuttingDown'] = true)]
   ])('counts %s as unavailable', async (_name, arrange) => {
     arrange()
     await gateway.handleConnection(socket() as never)
@@ -106,7 +106,7 @@ describe('RealtimeGateway.handleConnection counts what it refuses', () => {
     const closed = socket()
     ;(transport['authenticate'] as jest.Mock).mockResolvedValue({ userId: 'u1', roles: [] })
     ;(transport['registerSocket'] as jest.Mock).mockRejectedValue(
-      new ConnectHookFailure(new Error('presence store down')),
+      new ConnectHookFailure(new Error('presence store down'))
     )
     await gateway.handleConnection(closed as never)
     expect(refused()).toEqual({ limit: 0, unauthorized: 0, unavailable: 0, error: 0 })

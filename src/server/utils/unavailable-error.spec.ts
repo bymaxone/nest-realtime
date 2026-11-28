@@ -4,7 +4,7 @@
  */
 import {
   expectGenericServiceUnavailable,
-  GENERIC_503_BODY,
+  GENERIC_503_BODY
 } from '../../../test/fixtures/service-unavailable'
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { unavailableError } from './unavailable-error'
@@ -20,13 +20,13 @@ describe('unavailableError', () => {
       REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE,
       'SseTransport',
       'the revocation of c1 could not be published',
-      cause,
+      cause
     )
 
     expect(error).toBeInstanceOf(Error)
     expect(error.code).toBe('REALTIME_PUBSUB_UNAVAILABLE')
     expect(error.message).toBe(
-      '[SseTransport] REALTIME_PUBSUB_UNAVAILABLE: the revocation of c1 could not be published',
+      '[SseTransport] REALTIME_PUBSUB_UNAVAILABLE: the revocation of c1 could not be published'
     )
     expect(error.cause).toBe(cause)
   })
@@ -35,17 +35,17 @@ describe('unavailableError', () => {
   // kept as `cause`. Why: a rejection can carry any value, `null` included.
   it.each([
     ['a string', 'plain reason'],
-    ['null', null],
+    ['null', null]
   ])('keeps %s as the cause and out of the message', (_label, reason) => {
     const error = unavailableError(
       REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
       'WebSocketTransport',
       'the server is not attached',
-      reason,
+      reason
     )
 
     expect(error.message).toBe(
-      '[WebSocketTransport] REALTIME_TRANSPORT_UNAVAILABLE: the server is not attached',
+      '[WebSocketTransport] REALTIME_TRANSPORT_UNAVAILABLE: the server is not attached'
     )
     expect(error.cause).toBe(reason)
   })
@@ -59,13 +59,13 @@ describe('unavailableError', () => {
       REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE,
       'SseTransport',
       'the revocation of c1 could not be published',
-      new Error('connect ECONNREFUSED redis://user:secret@10.0.0.5:6379'),
+      new Error('connect ECONNREFUSED redis://user:secret@10.0.0.5:6379')
     )
 
     expectGenericServiceUnavailable(error)
     expect(JSON.stringify(error.getResponse())).toBe(JSON.stringify(GENERIC_503_BODY))
     expect(JSON.stringify(error.getResponse())).not.toMatch(
-      /redis|secret|10\.0|revocation|SseTransport|REALTIME/,
+      /redis|secret|10\.0|revocation|SseTransport|REALTIME/
     )
     expect(error.code).toBe('REALTIME_PUBSUB_UNAVAILABLE')
     expect(error.message).not.toContain('ECONNREFUSED')
@@ -80,7 +80,7 @@ describe('unavailableError', () => {
       value: 1,
       configurable: true,
       enumerable: true,
-      writable: true,
+      writable: true
     })
     let error: ReturnType<typeof unavailableError> | undefined
     let thrown: unknown
@@ -95,7 +95,7 @@ describe('unavailableError', () => {
     expect(thrown).toBeUndefined()
     expect([error?.message, error?.cause]).toStrictEqual([
       '[SseTransport] REALTIME_PUBSUB_UNAVAILABLE: x',
-      'why',
+      'why'
     ])
   })
 })

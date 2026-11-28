@@ -32,7 +32,7 @@ function open(port: number, user: string): Promise<Reply> {
         port,
         path: `/realtime/sse?u=${user}`,
         headers: { accept: 'text/event-stream' },
-        agent: false,
+        agent: false
       },
       (res) => {
         let body = ''
@@ -45,7 +45,7 @@ function open(port: number, user: string): Promise<Reply> {
         })
         if (res.statusCode !== 200)
           res.on('end', () => resolve({ status: res.statusCode ?? 0, req }))
-      },
+      }
     )
     req.on('error', reject)
   })
@@ -76,11 +76,11 @@ describe('metrics after real SSE handshakes', () => {
           transport: 'sse',
           authenticator: {
             authenticate: async (ctx) =>
-              authenticated ? { userId: String(ctx.query['u']), tenantId: 't1' } : null,
+              authenticated ? { userId: String(ctx.query['u']), tenantId: 't1' } : null
           },
-          ...options,
-        }),
-      ],
+          ...options
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)
@@ -126,7 +126,7 @@ describe('metrics after real SSE handshakes', () => {
     await boot({}, false)
     expect((await connect('a')).status).toBe(401)
     expect(await sample(registry, 'bymax_realtime_connections_refused_total', 'unauthorized')).toBe(
-      1,
+      1
     )
   })
 
@@ -135,7 +135,7 @@ describe('metrics after real SSE handshakes', () => {
   it.each([
     ['a 401', () => new UnauthorizedException(), 401, 1],
     ['a 403', () => new ForbiddenException(), 403, 0],
-    ['an unexpected error', () => new Error('boom'), 500, 0],
+    ['an unexpected error', () => new Error('boom'), 500, 0]
   ])(
     'counts %s from the authenticator as unauthorized only when it is a 401',
     async (_name, make, status, counted) => {
@@ -143,14 +143,14 @@ describe('metrics after real SSE handshakes', () => {
         authenticator: {
           authenticate: async () => {
             throw make()
-          },
-        },
+          }
+        }
       })
       expect((await connect('a')).status).toBe(status)
       expect(
-        await sample(registry, 'bymax_realtime_connections_refused_total', 'unauthorized'),
+        await sample(registry, 'bymax_realtime_connections_refused_total', 'unauthorized')
       ).toBe(counted)
-    },
+    }
   )
 
   // Scenario: the authenticator throws something that is not an HTTP exception, so the handshake fails with a 500.
@@ -158,7 +158,7 @@ describe('metrics after real SSE handshakes', () => {
   it.each([
     ['an unexpected error', () => new Error('boom'), 500, 1],
     ['a 401', () => new UnauthorizedException(), 401, 0],
-    ['a 403', () => new ForbiddenException(), 403, 0],
+    ['a 403', () => new ForbiddenException(), 403, 0]
   ])(
     'counts %s from the authenticator under error only when it is a 500',
     async (_name, make, status, counted) => {
@@ -166,14 +166,14 @@ describe('metrics after real SSE handshakes', () => {
         authenticator: {
           authenticate: async () => {
             throw make()
-          },
-        },
+          }
+        }
       })
       expect((await connect('a')).status).toBe(status)
       expect(await sample(registry, 'bymax_realtime_connections_refused_total', 'error')).toBe(
-        counted,
+        counted
       )
-    },
+    }
   )
 
   // Scenario: a handshake once shutdown has begun. Expected: one refusal for `unavailable`.
@@ -182,7 +182,7 @@ describe('metrics after real SSE handshakes', () => {
     transport.onModuleDestroy()
     expect((await connect('a')).status).toBe(503)
     expect(await sample(registry, 'bymax_realtime_connections_refused_total', 'unavailable')).toBe(
-      1,
+      1
     )
   })
 
@@ -190,11 +190,11 @@ describe('metrics after real SSE handshakes', () => {
   it('counts a handshake the authenticator did not answer in time', async () => {
     await boot({
       authenticateTimeoutMs: 50,
-      authenticator: { authenticate: () => new Promise(() => undefined) },
+      authenticator: { authenticate: () => new Promise(() => undefined) }
     })
     expect((await connect('a')).status).toBe(503)
     expect(await sample(registry, 'bymax_realtime_connections_refused_total', 'unavailable')).toBe(
-      1,
+      1
     )
   })
 

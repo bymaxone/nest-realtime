@@ -37,21 +37,21 @@ function validateReadOptions(raw: BymaxRealtimeModuleOptions): void {
     throw realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `options.transport must be one of 'sse' | 'websocket' | 'both', received ${describeReceived(options.transport)}`,
-      { who: 'BymaxRealtimeModule' },
+      { who: 'BymaxRealtimeModule' }
     )
   }
   if (!options.authenticator) {
     throw realtimeError(
       REALTIME_ERROR_CODES.NO_AUTHENTICATOR,
       `options.authenticator is required — the library never ships a default authenticator`,
-      { who: 'BymaxRealtimeModule' },
+      { who: 'BymaxRealtimeModule' }
     )
   }
   if (typeof readHostKey(options.authenticator, 'authenticate') !== 'function') {
     throw realtimeError(
       REALTIME_ERROR_CODES.NO_AUTHENTICATOR,
       `options.authenticator must implement IConnectionAuthenticator.authenticate(context)`,
-      { who: 'BymaxRealtimeModule' },
+      { who: 'BymaxRealtimeModule' }
     )
   }
   validateShapes(options)
@@ -90,7 +90,7 @@ function assertInteger(path: string, value: unknown, least: number, most?: numbe
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `options.${path} must be an integer >= ${least}${most === undefined ? '' : ` and <= ${most}`}, received ${describeReceived(value)}${most === undefined && Number.isInteger(value) && !Number.isSafeInteger(value) ? ` (the most is ${Number.MAX_SAFE_INTEGER})` : ''}`,
-    { who: 'BymaxRealtimeModule' },
+    { who: 'BymaxRealtimeModule' }
   )
 }
 
@@ -101,7 +101,7 @@ function validateOnConnectFailure(options: BymaxRealtimeModuleOptions): void {
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `options.onConnectFailure must be 'ignore' or 'close', received ${describeReceived(value)}`,
-    { who: 'BymaxRealtimeModule' },
+    { who: 'BymaxRealtimeModule' }
   )
 }
 
@@ -115,13 +115,13 @@ function validateHookTimeout(options: BymaxRealtimeModuleOptions): void {
     'websocket.maxConnectionsPerUser',
     options.websocket?.maxConnectionsPerUser,
     0,
-    MAX_PER_USER_CONNECTIONS,
+    MAX_PER_USER_CONNECTIONS
   )
   assertInteger(
     'websocket.maxHttpBufferSize',
     options.websocket?.maxHttpBufferSize,
     1,
-    MAX_HTTP_BUFFER_BYTES,
+    MAX_HTTP_BUFFER_BYTES
   )
   // Socket.IO runs these two as timers.
   assertInteger('websocket.pingIntervalMs', options.websocket?.pingIntervalMs, 1, MAX_TIMER_MS)
@@ -133,7 +133,7 @@ const REAUTH_INTEGER_OPTIONS = [
   ['intervalSeconds', 1, Math.floor(MAX_TIMER_MS / 1000)],
   ['cacheTtlMs', 0, undefined],
   ['revalidateTimeoutMs', 1, MAX_TIMER_MS],
-  ['concurrency', 1, undefined],
+  ['concurrency', 1, undefined]
 ] as const
 
 function validateReauthPolicy(options: BymaxRealtimeModuleOptions): void {
@@ -146,7 +146,7 @@ function validateReauthPolicy(options: BymaxRealtimeModuleOptions): void {
     throw realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `options.reauthenticationPolicy.onFailure must be 'disconnect' or 'event', received ${describeReceived(onFailure)}`,
-      { who: 'BymaxRealtimeModule' },
+      { who: 'BymaxRealtimeModule' }
     )
   }
 }
@@ -165,7 +165,7 @@ function validateSseOptions(options: BymaxRealtimeModuleOptions): void {
     throw realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `options.sse.heartbeatMs must be between ${HEARTBEAT_MIN_MS} and ${HEARTBEAT_MAX_MS} ms, received ${describeReceived(heartbeatMs)}`,
-      { who: 'BymaxRealtimeModule' },
+      { who: 'BymaxRealtimeModule' }
     )
   }
   assertInteger('sse.replayBufferSize', sse?.replayBufferSize, 0, MAX_REPLAY_EVENTS)
@@ -180,7 +180,7 @@ function validateSseOptions(options: BymaxRealtimeModuleOptions): void {
       throw realtimeError(
         REALTIME_ERROR_CODES.INVALID_OPTIONS,
         `options.sse.${name} must be an integer >= 0 (0 switches the bound off), received ${describeReceived(value)}`,
-        { who: 'BymaxRealtimeModule' },
+        { who: 'BymaxRealtimeModule' }
       )
     }
   }
@@ -188,6 +188,6 @@ function validateSseOptions(options: BymaxRealtimeModuleOptions): void {
     'sse.maxConnectionsPerUser',
     sse?.maxConnectionsPerUser,
     0,
-    MAX_PER_USER_CONNECTIONS,
+    MAX_PER_USER_CONNECTIONS
   )
 }

@@ -38,12 +38,12 @@ describe('spans around real WebSocket handshakes', () => {
           authenticator: {
             authenticate: (authenticate = jest.fn(
               async (ctx: { query: Record<string, unknown> }) =>
-                authenticated ? { userId: String(ctx.query['u']), tenantId: 't1' } : null,
-            )),
+                authenticated ? { userId: String(ctx.query['u']), tenantId: 't1' } : null
+            ))
           },
-          ...options,
-        }),
-      ],
+          ...options
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -77,7 +77,7 @@ describe('spans around real WebSocket handshakes', () => {
     expect(handshakes).toHaveLength(1)
     expect(handshakes[0]).toMatchObject({
       attributes: { 'bymax.realtime.transport': 'websocket' },
-      ended: 1,
+      ended: 1
     })
     expect(handshakes[0]?.status).toBeUndefined()
     expect(JSON.stringify(spans)).not.toContain('user-secret-2')
@@ -106,7 +106,7 @@ describe('spans around real WebSocket handshakes', () => {
   // authenticated, once, and a rejected one is still refused; a tracing failure never decides the outcome.
   it.each([
     ['accepts an authenticated handshake', true],
-    ['still refuses a rejected handshake', false],
+    ['still refuses a rejected handshake', false]
   ])('%s when the tracer throws', async (_name, authenticated) => {
     await boot({}, authenticated)
     stop()
@@ -117,12 +117,12 @@ describe('spans around real WebSocket handshakes', () => {
         },
         startActiveSpan: () => {
           throw new Error('tracer down')
-        },
-      }),
+        }
+      })
     } as never)
     const outcome = connect('a').then(
       () => 'accepted',
-      () => 'refused',
+      () => 'refused'
     )
     expect(await outcome).toBe(authenticated ? 'accepted' : 'refused')
     expect(authenticate).toHaveBeenCalledTimes(1)

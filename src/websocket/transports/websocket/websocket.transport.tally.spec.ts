@@ -12,7 +12,7 @@ import {
   REALTIME_HOOKS_TOKEN,
   REALTIME_OPTIONS_TOKEN,
   RealtimeMetricsTally,
-  RoomRegistry,
+  RoomRegistry
 } from '@bymax-one/nest-realtime/internal'
 import { WebSocketTransport } from './websocket.transport'
 
@@ -39,8 +39,8 @@ describe('WebSocketTransport counts its deliveries', () => {
         { provide: RealtimeMetricsTally, useValue: tally },
         { provide: REALTIME_AUTHENTICATOR_TOKEN, useValue: { authenticate: jest.fn() } },
         { provide: REALTIME_HOOKS_TOKEN, useValue: {} },
-        { provide: REALTIME_OPTIONS_TOKEN, useValue: {} },
-      ],
+        { provide: REALTIME_OPTIONS_TOKEN, useValue: {} }
+      ]
     }).compile()
     transport = module.get(WebSocketTransport)
   })

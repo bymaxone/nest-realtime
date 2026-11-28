@@ -7,7 +7,7 @@ import type { Redis } from 'ioredis'
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import type {
   IRealtimePubSub,
-  RealtimePubSubMessage,
+  RealtimePubSubMessage
 } from '../interfaces/realtime-pubsub.interface'
 import { describeError } from '../utils/describe-error'
 import { logEvent } from '../utils/log-event'
@@ -22,7 +22,7 @@ import {
   shielded,
   started,
   unboxed,
-  withinDeadline,
+  withinDeadline
 } from '../utils/within-deadline'
 import { fromClient, isErrorReply, redisFailure } from './redis-failure'
 import { PROBE_DEADLINE_MS, PROBE_INTERVAL_MS, watchLiveness } from './watch-liveness'
@@ -40,7 +40,7 @@ const CANNOT_PUBLISH: ReadonlySet<string> = new Set([
   'connect',
   'reconnecting',
   'close',
-  'end',
+  'end'
 ])
 
 /**
@@ -139,10 +139,10 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
         'warn',
         'REALTIME_PUBSUB_DROPPED',
         `dropped ${count} malformed payload(s) since the last report`,
-        { count, last: 'malformed' },
+        { count, last: 'malformed' }
       )
     },
-    MALFORMED_REPORT_INTERVAL_MS,
+    MALFORMED_REPORT_INTERVAL_MS
   )
   /** Whether the subscriber connection holds a confirmed SUBSCRIBE right now. */
   #subscribed = false
@@ -197,7 +197,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
     // What this wait rejects with is the library's own or already reduced: it is not inspected.
     await withinDeadline(this.published(answer), PUBLISH_WAIT_MS, {
       timeoutError: () =>
-        this.cannotPublish(`the server did not answer within ${PUBLISH_WAIT_MS} ms`),
+        this.cannotPublish(`the server did not answer within ${PUBLISH_WAIT_MS} ms`)
     })
   }
 
@@ -255,7 +255,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
       REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE,
       RedisRealtimePubSub.name,
       `cannot publish to "${this.channel}" (${reason})`,
-      new Error(reason),
+      new Error(reason)
     )
   }
 
@@ -337,7 +337,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
       retryStrategy: (times: number) =>
         this.retryDelay('retryStrategy', times, sub, PROBE_INTERVAL_MS),
       sentinelRetryStrategy: (times: number) =>
-        this.retryDelay('sentinelRetryStrategy', times, sub, SENTINEL_RETRY_MS),
+        this.retryDelay('sentinelRetryStrategy', times, sub, SENTINEL_RETRY_MS)
     }
     const sub: Redis = fromClient(() => this.#pub.duplicate(options))
     return sub
@@ -348,7 +348,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
     name: 'retryStrategy' | 'sentinelRetryStrategy',
     times: number,
     sub: Redis,
-    held: number,
+    held: number
   ): number | void | null {
     const host = this.#pub.options
     // ioredis takes anything else, which an untyped host can pass, as "do not retry".
@@ -382,7 +382,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
     })
     this.#unwatch.set(
       sub,
-      watchLiveness(sub, () => this.replace(sub)),
+      watchLiveness(sub, () => this.replace(sub))
     )
     // After a reconnect the subscription is gone with the old connection; subscribing again is
     // what restores it, and its answer is what confirms it.
@@ -408,7 +408,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
   private async negotiate(
     sub: Redis,
     first: Promise<unknown>,
-    unreachableFirst: Promise<{ readonly unreachable: unknown }>,
+    unreachableFirst: Promise<{ readonly unreachable: unknown }>
   ): Promise<void> {
     // A refusal below leaves `first` unread, and closing the connection then rejects it.
     void absorbed(first)
@@ -425,7 +425,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
             // The last statement before an object return, which asks the object for a `then`.
             return returnable({ unreachable: redisFailure(err) })
           }
-        })(),
+        })()
       )
       const outcome = unboxed(await firstOf(subscribed, unreachableFirst))
       if (outcome === 'subscribed') {
@@ -436,7 +436,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
         // connection's `ready` has already fired and so sends no SUBSCRIBE of its own.
         first.then(
           () => this.confirmedBy(sub),
-          (err: unknown) => this.unconfirmed(sub, err),
+          (err: unknown) => this.unconfirmed(sub, err)
         )
       }
     } catch (err) {
@@ -446,7 +446,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
         REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE,
         RedisRealtimePubSub.name,
         `could not subscribe to "${this.channel}"`,
-        err,
+        err
       )
     }
   }
@@ -467,7 +467,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
   private confirm(sub: Redis): void {
     fromClient(() => sub.subscribe(this.channel)).then(
       () => this.confirmedBy(sub),
-      (err: unknown) => this.refused(err),
+      (err: unknown) => this.refused(err)
     )
   }
 
@@ -502,7 +502,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
       'REALTIME_PUBSUB_UNAVAILABLE',
       'the server refused the subscription',
       {},
-      redisFailure(err),
+      redisFailure(err)
     )
   }
 
@@ -512,7 +512,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
     this.#outageLogged = false
     this.#lastRefusal = undefined
     this.logger.log(
-      `Subscribed to the realtime channel; remote events and revocations reach this instance`,
+      `Subscribed to the realtime channel; remote events and revocations reach this instance`
     )
   }
 
@@ -527,7 +527,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
       'REALTIME_PUBSUB_UNAVAILABLE',
       `not subscribed${wording === undefined ? '' : `: ${wording}`}. Remote events and revocations will not reach this instance until it subscribes again`,
       {},
-      error,
+      error
     )
   }
 

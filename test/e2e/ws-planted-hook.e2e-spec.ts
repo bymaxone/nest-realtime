@@ -23,7 +23,7 @@ jest.setTimeout(20_000)
 /** Each of `values` planted on `Object.prototype` while `run` runs; they are taken away again when it settles. */
 async function plantedValues(
   values: Record<string, unknown>,
-  run: () => Promise<void>,
+  run: () => Promise<void>
 ): Promise<void> {
   const root = Object.prototype as unknown as Record<string, unknown>
   for (const [name, value] of Object.entries(values)) {
@@ -55,16 +55,16 @@ describe('a planted hook over a real WebSocket connection (e2e)', () => {
   /** Connects once and, when it connects, stays a moment, disconnects and waits for the server to notice. */
   async function connectAndLeave(
     hooks: IConnectionLifecycleHooks | undefined,
-    values: Record<string, unknown> = {},
+    values: Record<string, unknown> = {}
   ): Promise<'connected' | 'refused'> {
     const moduleRef = await Test.createTestingModule({
       imports: [
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-          ...(hooks === undefined ? {} : { hooks }),
-        }),
-      ],
+          ...(hooks === undefined ? {} : { hooks })
+        })
+      ]
     }).compile()
     app = moduleRef.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -75,7 +75,7 @@ describe('a planted hook over a real WebSocket connection (e2e)', () => {
     await plantedValues(values, async () => {
       const socket = ioClient(`http://127.0.0.1:${port}`, {
         transports: ['websocket'],
-        reconnection: false,
+        reconnection: false
       })
       client = socket
       outcome = await new Promise<'connected' | 'refused'>((resolve) => {
@@ -127,16 +127,16 @@ describe('a planted identity field over a real WebSocket connection (e2e)', () =
 
   /** Boots a server that authenticates `u1` and connects once, with `values` planted from the moment the client connects. */
   async function traitsOfConnection(
-    values: Record<string, unknown> = {},
+    values: Record<string, unknown> = {}
   ): Promise<{ userId?: string; tenantId?: string; roles?: string[] } | 'refused'> {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const moduleRef = await Test.createTestingModule({
       imports: [
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
-          authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-        }),
-      ],
+          authenticator: { authenticate: async () => ({ userId: 'u1' }) }
+        })
+      ]
     }).compile()
     app = moduleRef.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -146,7 +146,7 @@ describe('a planted identity field over a real WebSocket connection (e2e)', () =
     await plantedValues(values, async () => {
       const socket = ioClient(`http://127.0.0.1:${port}`, {
         transports: ['websocket'],
-        reconnection: false,
+        reconnection: false
       })
       client = socket
       outcome = await new Promise((resolve) => {

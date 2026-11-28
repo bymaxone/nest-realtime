@@ -21,7 +21,7 @@ import type {
   CallHandler,
   ExecutionContext,
   INestApplication,
-  NestInterceptor,
+  NestInterceptor
 } from '@nestjs/common'
 import { APP_INTERCEPTOR } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
@@ -49,13 +49,13 @@ class PassThroughInterceptor implements NestInterceptor {
 
 async function boot(
   authenticator: IConnectionAuthenticator,
-  withInterceptor: boolean,
+  withInterceptor: boolean
 ): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
     imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })],
     providers: withInterceptor
       ? [{ provide: APP_INTERCEPTOR, useClass: PassThroughInterceptor }]
-      : [],
+      : []
   }).compile()
   const app = moduleRef.createNestApplication()
   await app.init()
@@ -64,7 +64,7 @@ async function boot(
 
 describe.each([
   ['with a global interceptor', true],
-  ['without an interceptor', false],
+  ['without an interceptor', false]
 ])('SSE handshake refusal after I/O, %s (e2e)', (_label, withInterceptor) => {
   let app: INestApplication | undefined
 
@@ -80,9 +80,9 @@ describe.each([
         authenticate: async () => {
           await doIo()
           return null
-        },
+        }
       },
-      withInterceptor,
+      withInterceptor
     )
 
     const res = await request(await listeningServer(app))
@@ -102,9 +102,9 @@ describe.each([
         authenticate: async () => {
           await doIo()
           throw new Error('connect ECONNREFUSED 10.20.30.40:6379')
-        },
+        }
       },
-      withInterceptor,
+      withInterceptor
     )
 
     const res = await request(await listeningServer(app))
@@ -124,9 +124,9 @@ describe.each([
         authenticate: async () => {
           await doIo()
           return { userId: '' }
-        },
+        }
       },
-      withInterceptor,
+      withInterceptor
     )
 
     const res = await request(await listeningServer(app))
@@ -159,12 +159,12 @@ describe.each([
               resolve({ status: res.statusCode, type: String(res.headers['content-type']), text })
               req.destroy()
             })
-          },
+          }
         )
         req.on('error', (err) => {
           if ((err as NodeJS.ErrnoException).code !== 'ECONNRESET') reject(err)
         })
-      },
+      }
     )
 
     expect(opened.status).toBe(200)

@@ -19,7 +19,7 @@ const PUBLISH_WAIT_MS = 2_000
 const message: RealtimePubSubMessage = {
   op: 'broadcast',
   args: { event: 'tick', data: 1, id: '1' },
-  origin: 'inst-1',
+  origin: 'inst-1'
 }
 
 const clients: Redis[] = []
@@ -68,14 +68,7 @@ async function turnsUntil(what: string, condition: () => boolean): Promise<void>
 
 /** The clock belongs to the test, but the sockets and the event loop keep running. */
 const FAKE_CLOCK: Parameters<typeof jest.useFakeTimers>[0] = {
-  doNotFake: [
-    'setImmediate',
-    'clearImmediate',
-    'nextTick',
-    'queueMicrotask',
-    'Date',
-    'performance',
-  ],
+  doNotFake: ['setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'Date', 'performance']
 }
 
 describe('publishing to a Redis that has stopped answering', () => {
@@ -92,7 +85,7 @@ describe('publishing to a Redis that has stopped answering', () => {
     let outcome: unknown = 'pending'
     void pubsub.publish(message).then(
       () => (outcome = 'resolved'),
-      (error: unknown) => (outcome = error),
+      (error: unknown) => (outcome = error)
     )
     await turnsUntil('the PUBLISH reaching the server', () => held() !== undefined)
 
@@ -103,7 +96,7 @@ describe('publishing to a Redis that has stopped answering', () => {
 
     expect(outcome).toMatchObject({
       code: REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE,
-      cause: { message: 'the server did not answer within 2000 ms' },
+      cause: { message: 'the server did not answer within 2000 ms' }
     })
   })
 
@@ -145,7 +138,7 @@ describe('publishing to a Redis that has stopped answering', () => {
     await fake.start()
     servers.push(fake)
     fake.respond((command, from) =>
-      command[0] === 'PUBLISH' ? ':1\r\n' : healthyRedis(command, from),
+      command[0] === 'PUBLISH' ? ':1\r\n' : healthyRedis(command, from)
     )
     const pubsub = await readyPubSub(fake)
     jest.useFakeTimers(FAKE_CLOCK)

@@ -14,7 +14,7 @@ function build(attached = true) {
   const theirs = { disconnect: jest.fn() }
   for (const [connectionId, userId] of [
     ['s1', 'u1'],
-    ['s2', 'u2'],
+    ['s2', 'u2']
   ] as const) {
     connections.register({
       connectionId,
@@ -26,7 +26,7 @@ function build(attached = true) {
       connectedAt: new Date(),
       subject: null,
       close$: null,
-      originalAuth: { userId, tenantId: undefined, roles: undefined, metadata: undefined },
+      originalAuth: { userId, tenantId: undefined, roles: undefined, metadata: undefined }
     })
   }
   const chain = { disconnectSockets: jest.fn() }
@@ -35,15 +35,15 @@ function build(attached = true) {
     sockets: {
       sockets: new Map([
         ['s1', mine],
-        ['s2', theirs],
-      ]),
-    },
+        ['s2', theirs]
+      ])
+    }
   }
   const transport = Object.create(WebSocketTransport.prototype) as WebSocketTransport
   Object.assign(transport, {
     connections,
     server: attached ? server : undefined,
-    revokedWith: new WeakMap(),
+    revokedWith: new WeakMap()
   })
   return { transport, server, chain, mine, theirs }
 }
@@ -83,10 +83,10 @@ describe('WebSocketTransport.disconnectUser', () => {
 
     expect(failure).toHaveProperty('code', 'REALTIME_TRANSPORT_UNAVAILABLE')
     expect(String((failure as Error).message)).toContain(
-      "the revocation of a user's connections could not be sent",
+      "the revocation of a user's connections could not be sent"
     )
     expect(String((failure as Error).cause)).toContain(
-      kind === 'no server' ? 'server not attached' : 'down',
+      kind === 'no server' ? 'server not attached' : 'down'
     )
     expect(String((failure as Error).message)).not.toContain('u1')
   })
@@ -138,7 +138,7 @@ describe('the reason of a WebSocket revocation', () => {
       hooks: { onDisconnect },
       options: {},
       rooms: { leaveAll: jest.fn() },
-      logger: { error: jest.fn() },
+      logger: { error: jest.fn() }
     })
     built.mine.disconnect.mockImplementation(() => {
       void built.transport.unregisterSocket('s1', 'CLIENT_DISCONNECT')
@@ -151,7 +151,7 @@ describe('the reason of a WebSocket revocation', () => {
   // that reason, as on SSE, and not the one the close itself reports.
   it.each([
     ['disconnectUser', 'u1'],
-    ['disconnect', 's1'],
+    ['disconnect', 's1']
   ] as const)('reaches onDisconnect from %s', async (method, target) => {
     const { transport, reasons } = closing()
 
@@ -163,7 +163,7 @@ describe('the reason of a WebSocket revocation', () => {
   // Scenario: a revocation with no reason. Expected: the socket's own CLIENT_DISCONNECT stands.
   it.each([
     ['disconnectUser', 'u1'],
-    ['disconnect', 's1'],
+    ['disconnect', 's1']
   ] as const)('stays CLIENT_DISCONNECT from %s without one', async (method, target) => {
     const { transport, reasons } = closing()
 

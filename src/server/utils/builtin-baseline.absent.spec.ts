@@ -13,7 +13,7 @@ type Baseline = typeof BuiltinBaseline
 const HOLDERS: Array<[string, object]> = [
   ['Object.prototype', Object.prototype],
   ['Array.prototype', Array.prototype],
-  ['Function.prototype', Function.prototype],
+  ['Function.prototype', Function.prototype]
 ]
 
 describe('a process with a then on a root prototype before the library loaded', () => {
@@ -26,7 +26,7 @@ describe('a process with a then on a root prototype before the library loaded', 
     Object.defineProperty(holder, 'then', {
       value: () => undefined,
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       jest.isolateModules(() => {
@@ -44,7 +44,7 @@ describe('a process with a then on a root prototype before the library loaded', 
 
     expect(count).toBe(1)
     expect((refusal as Error).message).toBe(
-      'REALTIME_TRANSPORT_UNAVAILABLE: 1 built-in the library calls is not as the library expects',
+      'REALTIME_TRANSPORT_UNAVAILABLE: 1 built-in the library calls is not as the library expects'
     )
   })
 })

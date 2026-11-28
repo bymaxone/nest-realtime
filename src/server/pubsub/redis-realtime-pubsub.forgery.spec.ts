@@ -10,7 +10,7 @@ import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 const message: RealtimePubSubMessage = {
   op: 'disconnect',
   args: { connectionId: 'c-1' },
-  origin: 'inst-1',
+  origin: 'inst-1'
 }
 
 describe('RedisRealtimePubSub.publish: a revocation the server refused', () => {
@@ -22,11 +22,11 @@ describe('RedisRealtimePubSub.publish: a revocation the server refused', () => {
       status: 'ready',
       publish: () => {
         const refused = Promise.reject(
-          new Error('READONLY You cannot write against a read only replica.'),
+          new Error('READONLY You cannot write against a read only replica.')
         )
         realThen.call(refused, undefined, () => undefined)
         return refused
-      },
+      }
     }
     const pubsub = new RedisRealtimePubSub({ client: client as never })
     let handedOff = false

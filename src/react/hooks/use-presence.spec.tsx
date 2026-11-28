@@ -18,7 +18,7 @@ import { usePresence } from './use-presence'
 // Mock the context so we can inject arbitrary events without a real transport.
 jest.mock('../providers/realtime-provider', () => ({
   ...jest.requireActual('../providers/realtime-provider'),
-  useRealtimeContext: jest.fn(),
+  useRealtimeContext: jest.fn()
 }))
 
 const mockUseContext = useRealtimeContext as jest.MockedFunction<typeof useRealtimeContext>
@@ -33,7 +33,7 @@ function makeContextStub(events: Array<{ type: string; data: unknown }>) {
     error: undefined,
     reconnect: jest.fn(),
     transport: 'sse' as const,
-    emit: undefined as never,
+    emit: undefined as never
   } as unknown as ReturnType<typeof useRealtimeContext>
 }
 
@@ -50,7 +50,7 @@ describe('usePresence', () => {
     const { useRealtimeContext: realCtx } = actual
     mockUseContext.mockImplementation(realCtx)
     expect(() => renderHook(() => usePresence())).toThrow(
-      'useRealtimeContext must be used within <RealtimeProvider>',
+      'useRealtimeContext must be used within <RealtimeProvider>'
     )
   })
 
@@ -65,7 +65,7 @@ describe('usePresence', () => {
   it('adds a userId to onlineUserIds on a presence:online event', () => {
     // A presence:online event must register the userId as online.
     mockUseContext.mockReturnValue(
-      makeContextStub([{ type: 'presence:online', data: { userId: 'u1' } }]),
+      makeContextStub([{ type: 'presence:online', data: { userId: 'u1' } }])
     )
     const { result } = renderHook(() => usePresence())
     act(() => {}) // flush effects
@@ -80,7 +80,7 @@ describe('usePresence', () => {
         mockUseContext.mockReturnValue(makeContextStub(events))
         return usePresence()
       },
-      { initialProps: { events: [{ type: 'presence:online', data: { userId: 'u1' } }] } },
+      { initialProps: { events: [{ type: 'presence:online', data: { userId: 'u1' } }] } }
     )
     act(() => {})
     expect(result.current.onlineUserIds).toContain('u1')
@@ -99,7 +99,7 @@ describe('usePresence', () => {
         mockUseContext.mockReturnValue(makeContextStub(events))
         return usePresence()
       },
-      { initialProps: { events: [{ type: 'presence:online', data: { userId: 'u1' } }] } },
+      { initialProps: { events: [{ type: 'presence:online', data: { userId: 'u1' } }] } }
     )
     act(() => {})
     expect(result.current.onlineUserIds).toContain('u1')
@@ -113,7 +113,7 @@ describe('usePresence', () => {
   it('isOnline returns true for an online user and false for an offline user', () => {
     // isOnline() must reflect the current online set accurately.
     mockUseContext.mockReturnValue(
-      makeContextStub([{ type: 'presence:online', data: { userId: 'u2' } }]),
+      makeContextStub([{ type: 'presence:online', data: { userId: 'u2' } }])
     )
     const { result } = renderHook(() => usePresence())
     act(() => {})
@@ -130,9 +130,9 @@ describe('usePresence', () => {
       },
       {
         initialProps: {
-          events: [{ type: 'presence:online', data: { userId: 'u1' } }],
-        },
-      },
+          events: [{ type: 'presence:online', data: { userId: 'u1' } }]
+        }
+      }
     )
     act(() => {})
     expect(result.current.onlineUserIds).toContain('u1')
@@ -166,7 +166,7 @@ describe('usePresence', () => {
         mockUseContext.mockReturnValue(makeContextStub(events))
         return usePresence()
       },
-      { initialProps: { events: [{ type: 'presence:online', data: { userId: 'u3' } }] } },
+      { initialProps: { events: [{ type: 'presence:online', data: { userId: 'u3' } }] } }
     )
     act(() => {})
     rerender({ events: [{ type: 'presence:online', data: { userId: 'u1' } }] })

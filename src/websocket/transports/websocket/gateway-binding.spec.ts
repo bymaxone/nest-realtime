@@ -25,7 +25,7 @@ type Instance = ReturnType<typeof construct>
 /** What Nest does when it has connected the gateway. */
 function connect(gateway: Instance): void {
   const quiet = (['error', 'log'] as const).map((level) =>
-    jest.spyOn(Logger.prototype, level).mockImplementation(() => undefined),
+    jest.spyOn(Logger.prototype, level).mockImplementation(() => undefined)
   )
   const instance = gateway as unknown as { transport: object }
   Object.assign(instance.transport, { setServer: () => undefined })
@@ -47,7 +47,7 @@ describe('gatewayBoundToNamespace', () => {
 
     expect(declared(Bound)).toStrictEqual({
       ...(declared(RealtimeGateway) as object),
-      namespace: '/rt',
+      namespace: '/rt'
     })
   })
 
@@ -60,7 +60,7 @@ describe('gatewayBoundToNamespace', () => {
 
     expect([declared(first), declared(second)]).toStrictEqual([
       expect.objectContaining({ namespace: '/a' }),
-      expect.objectContaining({ namespace: '/b' }),
+      expect.objectContaining({ namespace: '/b' })
     ])
     expect(declared(RealtimeGateway)).not.toHaveProperty('namespace')
   })
@@ -104,7 +104,7 @@ describe('gatewayBoundToNamespace', () => {
       transport as never,
       {} as never,
       tally as never,
-      tracing as never,
+      tracing as never
     )
     let middleware: (socket: object, next: () => void) => Promise<void> = async () => undefined
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
@@ -117,7 +117,7 @@ describe('gatewayBoundToNamespace', () => {
     expect(tracing.span).toHaveBeenCalledWith(
       'realtime.handshake',
       expect.anything(),
-      expect.any(Function),
+      expect.any(Function)
     )
     jest.restoreAllMocks()
   })
@@ -132,7 +132,7 @@ describe('gatewayBoundToNamespace', () => {
   it.each([
     ['/rt', '/other', '/rt', '/other'],
     ['/rt', undefined, '/rt', '/'],
-    [undefined, '/rt', '/', '/rt'],
+    [undefined, '/rt', '/', '/rt']
   ])('refuses %p then %p before the first is connected', (first, second, held, asked) => {
     const Bound = gatewayBoundToNamespace()
     construct(Bound, first === undefined ? undefined : { namespace: first })
@@ -148,7 +148,7 @@ describe('gatewayBoundToNamespace', () => {
     expect(thrown?.message).toContain(`'${held}' and cannot also take '${asked}'`)
     expect(thrown?.message).toContain('RealtimeGateway')
     expect(declared(Bound)).toStrictEqual(
-      held === '/' ? declared(RealtimeGateway) : expect.objectContaining({ namespace: held }),
+      held === '/' ? declared(RealtimeGateway) : expect.objectContaining({ namespace: held })
     )
   })
 
@@ -157,20 +157,20 @@ describe('gatewayBoundToNamespace', () => {
     ['/rt', '/rt'],
     ['/rt', 'rt'],
     [undefined, ''],
-    ['', '/'],
+    ['', '/']
   ])('accepts %p then %p', (first, second) => {
     const Bound = gatewayBoundToNamespace()
     construct(Bound, first === undefined ? undefined : { namespace: first })
 
     expect(() =>
-      construct(Bound, second === undefined ? undefined : { namespace: second }),
+      construct(Bound, second === undefined ? undefined : { namespace: second })
     ).not.toThrow()
   })
 
   // Scenario: the first instance is connected, or destroyed. Expected: another namespace is accepted.
   it.each([
     ['connected', connect],
-    ['destroyed', destroy],
+    ['destroyed', destroy]
   ])('takes another namespace once the first instance is %s', (_case, release) => {
     const Bound = gatewayBoundToNamespace()
     release(construct(Bound, { namespace: '/a' }))
@@ -210,7 +210,7 @@ describe('gatewayBoundToNamespace', () => {
     WebSocketGateway({ namespace: '/probe' })(Host)
 
     expect(Reflect.getMetadata(GATEWAY_OPTIONS, Host)).toStrictEqual(
-      expect.objectContaining({ namespace: '/probe' }),
+      expect.objectContaining({ namespace: '/probe' })
     )
   })
 })

@@ -11,7 +11,7 @@ import type { IOfflineQueueStorage } from '../../interfaces/offline-queue-storag
 /** What the transport logs when a host error is the cause: the error itself, under `err`. */
 const causedBy = (text: string): unknown =>
   expect.objectContaining({
-    err: expect.objectContaining({ message: expect.stringContaining(text) }),
+    err: expect.objectContaining({ message: expect.stringContaining(text) })
   })
 
 describe('SseTransport', () => {
@@ -34,8 +34,8 @@ describe('SseTransport', () => {
       expect.objectContaining({
         op: 'emitToUser',
         origin: 'inst-1',
-        args: expect.objectContaining({ userId: 'u1', event: 'foo', data: { x: 1 } }),
-      }),
+        args: expect.objectContaining({ userId: 'u1', event: 'foo', data: { x: 1 } })
+      })
     )
   })
 
@@ -60,8 +60,8 @@ describe('SseTransport', () => {
     expect(publish).toHaveBeenCalledWith(
       expect.objectContaining({
         op: 'emitToTenant',
-        args: expect.objectContaining({ tenantId: 't1', event: 'foo' }),
-      }),
+        args: expect.objectContaining({ tenantId: 't1', event: 'foo' })
+      })
     )
   })
 
@@ -79,8 +79,8 @@ describe('SseTransport', () => {
     expect(publish).toHaveBeenCalledWith(
       expect.objectContaining({
         op: 'emitToRoom',
-        args: expect.objectContaining({ roomId: 'room:a', event: 'foo', data: { val: 1 } }),
-      }),
+        args: expect.objectContaining({ roomId: 'room:a', event: 'foo', data: { val: 1 } })
+      })
     )
   })
 
@@ -97,8 +97,8 @@ describe('SseTransport', () => {
     expect(publish).toHaveBeenCalledWith(
       expect.objectContaining({
         op: 'broadcast',
-        args: expect.objectContaining({ event: 'foo', data: {} }),
-      }),
+        args: expect.objectContaining({ event: 'foo', data: {} })
+      })
     )
   })
 
@@ -108,7 +108,7 @@ describe('SseTransport', () => {
     const throwing = {
       next: () => {
         throw new Error('boom')
-      },
+      }
     } as unknown as Subject<MessageEvent>
     connections.register({
       connectionId: 'bad',
@@ -120,7 +120,7 @@ describe('SseTransport', () => {
       connectedAt: new Date(),
       subject: throwing,
       close$: new Subject<void>(),
-      originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined },
+      originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined }
     })
     const good = addConn(connections, { connectionId: 'good', userId: 'u1' })
     await expect(transport.emitToUser('u1', 'foo', {})).resolves.toBeUndefined()
@@ -161,8 +161,8 @@ describe('SseTransport', () => {
     expect(publish).toHaveBeenCalledWith(
       expect.objectContaining({
         op: 'disconnect',
-        args: { connectionId: 'missing', reason: undefined },
-      }),
+        args: { connectionId: 'missing', reason: undefined }
+      })
     )
   })
 
@@ -221,7 +221,7 @@ describe('SseTransport', () => {
       subject: new Subject<MessageEvent>(),
       close$: new Subject<void>(),
       ip: '127.0.0.1',
-      userAgent: 'jest',
+      userAgent: 'jest'
     })
     expect(rooms.roomsOf('c1')).toEqual(expect.arrayContaining(['user:u1', 'tenant:t1']))
   })
@@ -235,7 +235,7 @@ describe('SseTransport', () => {
       subject: new Subject<MessageEvent>(),
       close$: new Subject<void>(),
       ip: '127.0.0.1',
-      userAgent: undefined,
+      userAgent: undefined
     })
     expect(rooms.roomsOf('c1')).toEqual(['user:u1'])
   })
@@ -249,7 +249,7 @@ describe('SseTransport', () => {
     await transport.unregisterConnection('c1')
     expect(onDisconnect).toHaveBeenCalledTimes(1)
     expect(onDisconnect).toHaveBeenCalledWith(
-      expect.not.objectContaining({ reason: expect.anything() }),
+      expect.not.objectContaining({ reason: expect.anything() })
     )
     expect(Object.hasOwn(onDisconnect.mock.calls[0][0] as object, 'reason')).toBe(false)
   })
@@ -284,11 +284,11 @@ describe('SseTransport', () => {
       subject: new Subject<MessageEvent>(),
       close$: new Subject<void>(),
       ip: '127.0.0.1',
-      userAgent: undefined,
+      userAgent: undefined
     })
     await transport.unregisterConnection('c1')
     expect(onDisconnect).toHaveBeenCalledWith(
-      expect.objectContaining({ metadata: { traceId: 'trace-1' } }),
+      expect.objectContaining({ metadata: { traceId: 'trace-1' } })
     )
   })
 
@@ -311,7 +311,7 @@ describe('SseTransport', () => {
         subject: new Subject<MessageEvent>(),
         close$: new Subject<void>(),
         ip: '127.0.0.1',
-        userAgent: undefined,
+        userAgent: undefined
       })
     }
     expect(connections.byUser('u1', 'sse')).toHaveLength(2)
@@ -328,7 +328,7 @@ describe('SseTransport', () => {
         subject: new Subject<MessageEvent>(),
         close$: new Subject<void>(),
         ip: '127.0.0.1',
-        userAgent: undefined,
+        userAgent: undefined
       })
     }
     expect(connections.byUser('u1', 'sse')).toHaveLength(3)
@@ -344,7 +344,7 @@ describe('SseTransport', () => {
         subject: new Subject<MessageEvent>(),
         close$: new Subject<void>(),
         ip: '127.0.0.1',
-        userAgent: undefined,
+        userAgent: undefined
       })
     }
     expect(connections.byUser('u1', 'sse')).toHaveLength(2)
@@ -430,7 +430,7 @@ describe('SseTransport', () => {
       query: {},
       ip: '127.0.0.1',
       userAgent: undefined,
-      transport: 'sse' as const,
+      transport: 'sse' as const
     }
     await expect(transport.authenticate(ctx)).resolves.toBe(result)
     expect(authenticate).toHaveBeenCalledWith(ctx, { signal: expect.any(AbortSignal) })
@@ -450,7 +450,7 @@ describe('SseTransport', () => {
         connectedAt: new Date(Date.now() - ageMs),
         subject: new Subject<MessageEvent>(),
         close$: new Subject<void>(),
-        originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined },
+        originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined }
       })
     }
     registerAged('younger', 0)
@@ -461,7 +461,7 @@ describe('SseTransport', () => {
       subject: new Subject<MessageEvent>(),
       close$: new Subject<void>(),
       ip: 'x',
-      userAgent: undefined,
+      userAgent: undefined
     })
     expect(connections.get('oldest')).toBeUndefined()
     expect(connections.get('younger')).toBeDefined()
@@ -487,7 +487,7 @@ describe('SseTransport', () => {
         connectedAt: sameInstant,
         subject: new Subject<MessageEvent>(),
         close$: new Subject<void>(),
-        originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined },
+        originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined }
       })
     }
     registerAt('first')
@@ -498,7 +498,7 @@ describe('SseTransport', () => {
       subject: new Subject<MessageEvent>(),
       close$: new Subject<void>(),
       ip: 'x',
-      userAgent: undefined,
+      userAgent: undefined
     })
     expect(connections.get('first')).toBeUndefined()
     expect(connections.get('second')).toBeDefined()
@@ -531,14 +531,14 @@ describe('SseTransport', () => {
     const offlineQueue = {
       append,
       retrieveSince: jest.fn(),
-      acknowledge: jest.fn(),
+      acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const { transport } = build({ offlineQueue })
     await transport.emitToUser('u1', 'foo', { x: 1 })
     expect(append).toHaveBeenCalledTimes(1)
     expect(append).toHaveBeenCalledWith(
       'u1',
-      expect.objectContaining({ event: 'foo', data: { x: 1 }, emittedAt: expect.any(Date) }),
+      expect.objectContaining({ event: 'foo', data: { x: 1 }, emittedAt: expect.any(Date) })
     )
   })
 
@@ -549,7 +549,7 @@ describe('SseTransport', () => {
     const offlineQueue = {
       append,
       retrieveSince: jest.fn(),
-      acknowledge: jest.fn(),
+      acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const { transport, connections } = build({ offlineQueue })
     addConn(connections, { connectionId: 'c1', userId: 'u1' })
@@ -571,7 +571,7 @@ describe('SseTransport', () => {
     const offlineQueue = {
       append,
       retrieveSince: jest.fn(),
-      acknowledge: jest.fn(),
+      acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     try {
@@ -581,8 +581,8 @@ describe('SseTransport', () => {
       await Promise.resolve()
       expect(warnSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: expect.stringContaining('Offline queue append failed'),
-        }),
+          message: expect.stringContaining('Offline queue append failed')
+        })
       )
     } finally {
       warnSpy.mockRestore()
@@ -592,13 +592,13 @@ describe('SseTransport', () => {
   // The fire-and-forget catch must survive a rejection that is not an Error.
   it.each([
     ['null', null, 'null'],
-    ['an object with no prototype', Object.create(null), 'unprintable error'],
+    ['an object with no prototype', Object.create(null), 'unprintable error']
   ])('logs an offlineQueue.append rejection with %s without raising', async (_label, reason) => {
     // Reading .message from null throws inside the .catch and surfaces as an unhandled rejection.
     const offlineQueue = {
       append: jest.fn().mockRejectedValue(reason),
       retrieveSince: jest.fn(),
-      acknowledge: jest.fn(),
+      acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     const unhandled = jest.fn()
@@ -610,8 +610,8 @@ describe('SseTransport', () => {
       expect(warnSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           message: `Offline queue append failed`,
-          err: reason,
-        }),
+          err: reason
+        })
       )
       expect(unhandled).not.toHaveBeenCalled()
     } finally {
@@ -682,7 +682,7 @@ describe('SseTransport', () => {
     close$.subscribe({
       next: () => {
         nexted = true
-      },
+      }
     })
     await transport.disconnectLocal('c1')
     expect(nexted).toBe(true)
@@ -718,10 +718,10 @@ describe('SseTransport', () => {
       subject: {
         next: () => {
           throw new Error('deliver-error')
-        },
+        }
       } as unknown as Subject<MessageEvent>,
       close$: new Subject<void>(),
-      originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined },
+      originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined }
     })
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     try {
@@ -747,7 +747,7 @@ describe('SseTransport', () => {
       connectedAt: past,
       subject: new Subject<MessageEvent>(),
       close$: new Subject<void>(),
-      originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined },
+      originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined }
     })
     await transport.unregisterConnection('c1')
     const meta = (onDisconnect as jest.Mock).mock.calls[0]?.[0] as { durationMs: number }
@@ -784,7 +784,7 @@ describe('SseTransport', () => {
       connectedAt: new Date(),
       subject: wsSubject,
       close$: new Subject<void>(),
-      originalAuth: { userId: 'u2', tenantId: undefined, roles: undefined, metadata: undefined },
+      originalAuth: { userId: 'u2', tenantId: undefined, roles: undefined, metadata: undefined }
     })
 
     rooms.join('c-sse', 'room:x')

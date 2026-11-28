@@ -28,7 +28,7 @@ export interface WindowedReport<T> {
 export function windowedReport<T>(
   fresh: () => T,
   emit: (accumulated: T) => void,
-  windowMs: number = REPORT_WINDOW_MS,
+  windowMs: number = REPORT_WINDOW_MS
 ): WindowedReport<T> {
   let startedAt = Number.NEGATIVE_INFINITY
   let pending = fresh()

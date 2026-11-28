@@ -10,7 +10,7 @@ import {
   mkReq,
   mkRes,
   mkTransport,
-  StubDelivery,
+  StubDelivery
 } from '../../../../test/fixtures/sse/subscription-harness'
 import { SseSubscriptionHandler } from './sse-subscription.handler'
 
@@ -35,7 +35,7 @@ async function reconnect(over: Partial<Record<string, unknown>>): Promise<Asked>
     mkHeartbeat(),
     mkOptions(),
     undefined,
-    new StubDelivery({ retrieve, acknowledge: jest.fn(), retrieveAppended }),
+    new StubDelivery({ retrieve, acknowledge: jest.fn(), retrieveAppended })
   )
   const req = mkReq(over)
   const res = mkRes()
@@ -46,7 +46,7 @@ async function reconnect(over: Partial<Record<string, unknown>>): Promise<Asked>
   return {
     ring: getReplayEvents.mock.calls.map((call) => call[1]),
     queue: retrieve.mock.calls.map((call) => call[1]),
-    appended: retrieveAppended.mock.calls.map((call) => call[1]),
+    appended: retrieveAppended.mock.calls.map((call) => call[1])
   }
 }
 
@@ -71,7 +71,7 @@ describe('SseSubscriptionHandler: the last event id of a reconnect', () => {
   it('prefers the header when both are present', async () => {
     const asked = await reconnect({
       headers: { 'last-event-id': 'h-1' },
-      query: { lastEventId: 'q-2' },
+      query: { lastEventId: 'q-2' }
     })
 
     expect(asked).toEqual(allAskedFor('h-1'))
@@ -84,7 +84,7 @@ describe('SseSubscriptionHandler: the last event id of a reconnect', () => {
     ['an array', ['a', 'b']],
     ['an object', { x: '1' }],
     ['a number', 7],
-    ['an empty string', ''],
+    ['an empty string', '']
   ])('ignores a query value that is %s', async (_label, value) => {
     expect(await reconnect({ query: { lastEventId: value } })).toEqual(NONE)
   })
@@ -94,13 +94,13 @@ describe('SseSubscriptionHandler: the last event id of a reconnect', () => {
   // beyond the server's header limit; the ids this library generates are 20 characters.
   it.each([
     ['header', (id: string) => ({ headers: { 'last-event-id': id } })],
-    ['query', (id: string) => ({ query: { lastEventId: id } })],
+    ['query', (id: string) => ({ query: { lastEventId: id } })]
   ])(
     'ignores a %s id longer than the bound, and believes one of exactly the bound',
     async (_s, place) => {
       expect(await reconnect(place('x'.repeat(BOUND + 1)))).toEqual(NONE)
       expect(await reconnect(place('x'.repeat(BOUND)))).toEqual(allAskedFor('x'.repeat(BOUND)))
-    },
+    }
   )
 
   // Scenario: an empty header with a good query. Expected: the query. Why: an empty id is not an
@@ -108,7 +108,7 @@ describe('SseSubscriptionHandler: the last event id of a reconnect', () => {
   it('falls back to the query when the header is empty', async () => {
     const asked = await reconnect({
       headers: { 'last-event-id': '' },
-      query: { lastEventId: 'q-4' },
+      query: { lastEventId: 'q-4' }
     })
 
     expect(asked).toEqual(allAskedFor('q-4'))
@@ -119,7 +119,7 @@ describe('SseSubscriptionHandler: the last event id of a reconnect', () => {
   it('falls back to the query when the header is longer than the bound', async () => {
     const asked = await reconnect({
       headers: { 'last-event-id': 'x'.repeat(BOUND + 1) },
-      query: { lastEventId: 'q-3' },
+      query: { lastEventId: 'q-3' }
     })
 
     expect(asked).toEqual(allAskedFor('q-3'))

@@ -42,9 +42,9 @@ describe('closing an application with WebSocket connections', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
-          authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-        }),
-      ],
+          authenticator: { authenticate: async () => ({ userId: 'u1' }) }
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -90,9 +90,9 @@ describe("closing an application on transport 'both' with an open SSE stream", (
       imports: [
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'both',
-          authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-        }),
-      ],
+          authenticator: { authenticate: async () => ({ userId: 'u1' }) }
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -114,7 +114,7 @@ describe("closing an application on transport 'both' with an open SSE stream", (
           port,
           path: '/realtime/sse',
           headers: { accept: 'text/event-stream' },
-          agent: false,
+          agent: false
         },
         (res) => {
           let text = ''
@@ -123,7 +123,7 @@ describe("closing an application on transport 'both' with an open SSE stream", (
             text += chunk
             if (text.includes('connection:established')) resolve()
           })
-        },
+        }
       )
       request.on('error', reject)
     })
@@ -161,13 +161,13 @@ describe.each(['the realtime module', "the host's root module"] as const)(
       }
       const realtime = BymaxRealtimeWebSocketModule.forRoot({
         transport: 'websocket',
-        authenticator: { authenticate },
+        authenticator: { authenticate }
       })
       const inRealtime = placement === 'the realtime module'
       if (inRealtime) realtime.providers = [...(realtime.providers ?? []), SlowToShutDown]
       const module = await Test.createTestingModule({
         imports: [realtime],
-        providers: inRealtime ? [] : [SlowToShutDown],
+        providers: inRealtime ? [] : [SlowToShutDown]
       }).compile()
       app = module.createNestApplication()
       app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -190,18 +190,18 @@ describe.each(['the realtime module', "the host's root module"] as const)(
       const refusal = await new Promise<{ message: string; data?: { code?: string } }>(
         (resolve, reject) => {
           socket?.on('connection:established', () =>
-            reject(new Error('the handshake was accepted')),
+            reject(new Error('the handshake was accepted'))
           )
           socket?.on('connect_error', resolve)
-        },
+        }
       )
       release()
 
       expect(refusal.data?.code).toBe('REALTIME_TRANSPORT_UNAVAILABLE')
       expect(authenticate).not.toHaveBeenCalled()
       await expect(
-        closeWithin({ close: () => closing } as INestApplication, CLOSE_WITHIN_MS),
+        closeWithin({ close: () => closing } as INestApplication, CLOSE_WITHIN_MS)
       ).resolves.toBeUndefined()
     })
-  },
+  }
 )

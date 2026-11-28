@@ -30,7 +30,7 @@ const mockSocket = {
   },
   emit: jest.fn<void, [string, unknown]>(),
   removeAllListeners: jest.fn<void, []>(),
-  disconnect: jest.fn<void, []>(),
+  disconnect: jest.fn<void, []>()
 }
 
 // Typed with its parameters so tests can assert on the handshake options socket.io
@@ -46,7 +46,7 @@ function makeFreshSocket() {
     onAny: jest.fn<void, [(event: string, payload: unknown) => void]>(),
     emit: jest.fn<void, [string, unknown]>(),
     removeAllListeners: jest.fn<void, []>(),
-    disconnect: jest.fn<void, []>(),
+    disconnect: jest.fn<void, []>()
   }
 }
 
@@ -77,7 +77,7 @@ describe('useRealtimeWs', () => {
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
     expect(mockIo).toHaveBeenCalledWith(
       'ws://localhost',
-      expect.objectContaining({ withCredentials: true }),
+      expect.objectContaining({ withCredentials: true })
     )
   })
 
@@ -132,7 +132,7 @@ describe('useRealtimeWs', () => {
   it('sets error to the connect_error of a refused handshake, and clears it on connect', async () => {
     // Socket.IO reports a failed or refused handshake as `connect_error`, never as `error`; `data.code` must survive.
     const refusal = Object.assign(new Error('refused'), {
-      data: { code: 'REALTIME_UNAUTHENTICATED' },
+      data: { code: 'REALTIME_UNAUTHENTICATED' }
     })
     const { result } = renderHook(() => useRealtimeWs({ url: 'ws://localhost' }))
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
@@ -158,7 +158,7 @@ describe('useRealtimeWs', () => {
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
     expect(mockIo).toHaveBeenCalledWith(
       'ws://localhost',
-      expect.objectContaining({ auth: { ticket: 'xyz' } }),
+      expect.objectContaining({ auth: { ticket: 'xyz' } })
     )
   })
 
@@ -281,7 +281,7 @@ describe('useRealtimeWs', () => {
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
     expect(mockIo).toHaveBeenCalledWith(
       'ws://localhost',
-      expect.objectContaining({ auth: { token: 't-1' } }),
+      expect.objectContaining({ auth: { token: 't-1' } })
     )
   })
 
@@ -298,7 +298,7 @@ describe('useRealtimeWs', () => {
     // the socket down and reopened it in a loop that never settled.
     const { rerender } = renderHook(
       ({ token }: { token: string }) => useRealtimeWs({ url: 'ws://localhost', auth: { token } }),
-      { initialProps: { token: 't-1' } },
+      { initialProps: { token: 't-1' } }
     )
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
 
@@ -315,7 +315,7 @@ describe('useRealtimeWs', () => {
     // A genuinely new token must reach the server, so the socket has to be replaced.
     const { rerender } = renderHook(
       ({ token }: { token: string }) => useRealtimeWs({ url: 'ws://localhost', auth: { token } }),
-      { initialProps: { token: 't-1' } },
+      { initialProps: { token: 't-1' } }
     )
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
 
@@ -324,7 +324,7 @@ describe('useRealtimeWs', () => {
 
     expect(mockIo).toHaveBeenLastCalledWith(
       'ws://localhost',
-      expect.objectContaining({ auth: { token: 't-2' } }),
+      expect.objectContaining({ auth: { token: 't-2' } })
     )
   })
 })
@@ -351,10 +351,10 @@ describe('useRealtimeWs — enabled, defaults and reconnect', () => {
   it.each([
     [true, ['websocket']],
     [false, undefined],
-    [undefined, undefined],
+    [undefined, undefined]
   ])('passes transports for websocketOnly %p', async (websocketOnly, transports) => {
     renderHook(() =>
-      useRealtimeWs({ url: 'wss://x', ...(websocketOnly !== undefined ? { websocketOnly } : {}) }),
+      useRealtimeWs({ url: 'wss://x', ...(websocketOnly !== undefined ? { websocketOnly } : {}) })
     )
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
     expect(mockIo.mock.calls[0]?.[1]?.transports).toEqual(transports)
@@ -365,7 +365,7 @@ describe('useRealtimeWs — enabled, defaults and reconnect', () => {
     const { rerender } = renderHook(
       ({ websocketOnly }: { websocketOnly: boolean }) =>
         useRealtimeWs({ url: 'wss://x', websocketOnly }),
-      { initialProps: { websocketOnly: false } },
+      { initialProps: { websocketOnly: false } }
     )
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
     rerender({ websocketOnly: true })
@@ -396,7 +396,7 @@ describe('useRealtimeWs — enabled, defaults and reconnect', () => {
   it('reconnects with the options of the latest render, not those of the first', async () => {
     // A reconnect() bound to the first render would reopen the old URL.
     const { result, rerender } = renderHook(({ url }: { url: string }) => useRealtimeWs({ url }), {
-      initialProps: { url: 'ws://a.example' },
+      initialProps: { url: 'ws://a.example' }
     })
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
     rerender({ url: 'ws://b.example' })

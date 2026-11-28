@@ -15,7 +15,7 @@ import {
   unavailableError,
   refuseReservedRoom,
   requireRoomName,
-  returnable,
+  returnable
 } from '@bymax-one/nest-realtime/internal'
 import type { ITransport } from '@bymax-one/nest-realtime/internal'
 import { WebSocketTransport } from '../websocket/websocket.transport'
@@ -57,7 +57,7 @@ export class CompositeTransport implements ITransport {
 
   constructor(
     @Inject(SseTransport) private readonly sse: SseTransport,
-    @Inject(WebSocketTransport) private readonly ws: WebSocketTransport,
+    @Inject(WebSocketTransport) private readonly ws: WebSocketTransport
   ) {}
 
   /**
@@ -72,8 +72,8 @@ export class CompositeTransport implements ITransport {
       this.fanOut(
         'emitToUser',
         () => this.sse.emitToUser(userId, event, data),
-        () => this.ws.emitToUser(userId, event, data),
-      ),
+        () => this.ws.emitToUser(userId, event, data)
+      )
     )
   }
 
@@ -89,8 +89,8 @@ export class CompositeTransport implements ITransport {
       this.fanOut(
         'emitToTenant',
         () => this.sse.emitToTenant(tenantId, event, data),
-        () => this.ws.emitToTenant(tenantId, event, data),
-      ),
+        () => this.ws.emitToTenant(tenantId, event, data)
+      )
     )
   }
 
@@ -107,8 +107,8 @@ export class CompositeTransport implements ITransport {
       this.fanOut(
         'emitToRoom',
         () => this.sse.emitToRoom(roomId, event, data),
-        () => this.ws.emitToRoom(roomId, event, data),
-      ),
+        () => this.ws.emitToRoom(roomId, event, data)
+      )
     )
   }
 
@@ -123,8 +123,8 @@ export class CompositeTransport implements ITransport {
       this.fanOut(
         'broadcast',
         () => this.sse.broadcast(event, data),
-        () => this.ws.broadcast(event, data),
-      ),
+        () => this.ws.broadcast(event, data)
+      )
     )
   }
 
@@ -139,8 +139,8 @@ export class CompositeTransport implements ITransport {
     await awaitable(
       this.settleBoth('joinRoom', connectionId, [
         () => this.sse.joinRoom(connectionId, roomId),
-        () => this.ws.joinRoom(connectionId, roomId),
-      ]),
+        () => this.ws.joinRoom(connectionId, roomId)
+      ])
     )
   }
 
@@ -156,8 +156,8 @@ export class CompositeTransport implements ITransport {
     await awaitable(
       this.settleBoth('leaveRoom', connectionId, [
         () => this.sse.leaveRoom(connectionId, roomId),
-        () => this.ws.leaveRoom(connectionId, roomId),
-      ]),
+        () => this.ws.leaveRoom(connectionId, roomId)
+      ])
     )
   }
 
@@ -171,8 +171,8 @@ export class CompositeTransport implements ITransport {
     await awaitable(
       this.settleBoth('disconnect', connectionId, [
         () => this.sse.disconnect(connectionId, reason),
-        () => this.ws.disconnect(connectionId, reason),
-      ]),
+        () => this.ws.disconnect(connectionId, reason)
+      ])
     )
   }
 
@@ -183,8 +183,8 @@ export class CompositeTransport implements ITransport {
     await awaitable(
       this.settleBoth('disconnectUser', 'a user', [
         () => this.sse.disconnectUser(userId, reason),
-        () => this.ws.disconnectUser(userId, reason),
-      ]),
+        () => this.ws.disconnectUser(userId, reason)
+      ])
     )
   }
 
@@ -223,7 +223,7 @@ export class CompositeTransport implements ITransport {
       'REALTIME_COMPOSITE_PARTIAL_FAILURE',
       `Composite ${op} partially failed`,
       { op },
-      reason,
+      reason
     )
   }
 
@@ -262,7 +262,7 @@ export class CompositeTransport implements ITransport {
       REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
       CompositeTransport.name,
       `${what} failed on both transports`,
-      new AggregateError(reasons, reasons.map(describeError).join('; ')),
+      new AggregateError(reasons, reasons.map(describeError).join('; '))
     )
   }
 }

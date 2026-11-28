@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto'
 import type {
   AuthenticationResult,
-  ConnectionAuthContext,
+  ConnectionAuthContext
 } from '../../../src/server/interfaces/connection-authenticator.interface'
 import { TicketAuthenticator } from './ticket.authenticator'
 
@@ -19,7 +19,7 @@ function mkCtx(ticket?: string): ConnectionAuthContext {
     query: ticket !== undefined ? { ticket } : {},
     ip: '127.0.0.1',
     userAgent: 'jest',
-    transport: 'sse',
+    transport: 'sse'
   }
 }
 
@@ -92,7 +92,7 @@ describe('TicketAuthenticator', () => {
       query: {},
       ip: '',
       userAgent: undefined,
-      transport: 'sse',
+      transport: 'sse'
     })
     expect(result).toBeNull()
   })

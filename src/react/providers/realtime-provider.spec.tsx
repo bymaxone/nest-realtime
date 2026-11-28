@@ -38,7 +38,7 @@ describe('RealtimeProvider', () => {
     const { getByText } = render(
       <RealtimeProvider options={{ url: '/realtime/sse' }}>
         <span>hello</span>
-      </RealtimeProvider>,
+      </RealtimeProvider>
     )
     expect(getByText('hello')).toBeTruthy()
   })
@@ -60,7 +60,7 @@ describe('RealtimeProvider', () => {
   it('throws an explanatory error when called outside a provider', () => {
     // A clear error message helps developers locate the misconfiguration.
     expect(() => renderHook(() => useRealtimeContext())).toThrow(
-      'useRealtimeContext must be used within <RealtimeProvider>',
+      'useRealtimeContext must be used within <RealtimeProvider>'
     )
   })
 
@@ -78,7 +78,7 @@ describe('RealtimeProvider', () => {
       <RealtimeProvider options={{ url: '/realtime/sse' }}>
         <ConsumerA />
         <ConsumerB />
-      </RealtimeProvider>,
+      </RealtimeProvider>
     )
     await act(async () => {
       await new Promise((r) => setTimeout(r, 10))

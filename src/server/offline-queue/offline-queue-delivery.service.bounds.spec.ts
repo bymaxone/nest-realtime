@@ -7,15 +7,15 @@ import { Logger } from '@nestjs/common'
 import type { ConnectionAuthContext } from '../interfaces/connection-authenticator.interface'
 import type {
   IOfflineQueueStorage,
-  OfflineQueuedEvent,
+  OfflineQueuedEvent
 } from '../interfaces/offline-queue-storage.interface'
 import {
   AuthenticationGate,
-  AuthenticationUnavailableError,
+  AuthenticationUnavailableError
 } from '../services/authentication-gate.service'
 import {
   OfflineQueueDeliveryService,
-  OfflineQueueTimeoutError,
+  OfflineQueueTimeoutError
 } from './offline-queue-delivery.service'
 
 function storageThatAnswers(read: IOfflineQueueStorage['retrieveSince']): IOfflineQueueStorage {
@@ -27,13 +27,13 @@ const neverAnswers = (): Promise<OfflineQueuedEvent[]> => new Promise(() => unde
 function build(
   storage: IOfflineQueueStorage,
   authenticateTimeoutMs?: number,
-  maxPendingHandshakes?: number,
+  maxPendingHandshakes?: number
 ) {
   return new OfflineQueueDeliveryService(storage, undefined, {
     transport: 'sse',
     authenticator: { authenticate: async () => null },
     ...(authenticateTimeoutMs === undefined ? {} : { authenticateTimeoutMs }),
-    ...(maxPendingHandshakes === undefined ? {} : { maxPendingHandshakes }),
+    ...(maxPendingHandshakes === undefined ? {} : { maxPendingHandshakes })
   })
 }
 
@@ -58,7 +58,7 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
       (error: unknown) => {
         outcome.settled = true
         outcome.error = error
-      },
+      }
     )
     return { outcome, pending }
   }
@@ -90,7 +90,7 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
     let answer: (events: OfflineQueuedEvent[]) => void = () => undefined
     const service = build(
       storageThatAnswers(() => new Promise<OfflineQueuedEvent[]>((resolve) => (answer = resolve))),
-      1_000,
+      1_000
     )
     const { outcome, pending } = read(service)
     await jest.advanceTimersByTimeAsync(1_000)
@@ -106,7 +106,7 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
     const event: OfflineQueuedEvent = { id: '2', event: 'e', data: {}, emittedAt: new Date() }
     const service = build(
       storageThatAnswers(async () => [event]),
-      1_000,
+      1_000
     )
 
     await expect(service.retrieve('u1', 'e-1', new Set())).resolves.toEqual([event])
@@ -126,7 +126,7 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
   it('still answers an empty gap when the queue fails, rather than giving up', async () => {
     const service = build(
       storageThatAnswers(() => Promise.reject(new Error('down'))),
-      1_000,
+      1_000
     )
 
     await expect(service.retrieve('u1', 'e-1', new Set())).resolves.toEqual([])
@@ -142,8 +142,8 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
       expect.objectContaining({
         event: 'REALTIME_RECONNECTS_GIVEN_UP',
         count: 1,
-        message: expect.stringContaining('reconnects given up on since the last report: 1,'),
-      }),
+        message: expect.stringContaining('reconnects given up on since the last report: 1,')
+      })
     )
 
     // Nothing else happens: the four folded in are written when the window ends.
@@ -154,8 +154,8 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
       expect.objectContaining({
         event: 'REALTIME_RECONNECTS_GIVEN_UP',
         count: 4,
-        message: expect.stringContaining('reconnects given up on since the last report: 4,'),
-      }),
+        message: expect.stringContaining('reconnects given up on since the last report: 4,')
+      })
     )
   })
 
@@ -212,7 +212,7 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
     it('frees the place when the call settles, whenever that is', async () => {
       const answers: Array<(events: OfflineQueuedEvent[]) => void> = []
       const storage = storageThatAnswers(
-        () => new Promise<OfflineQueuedEvent[]>((resolve) => answers.push(resolve)),
+        () => new Promise<OfflineQueuedEvent[]>((resolve) => answers.push(resolve))
       )
       const service = build(storage, 1_000, 1)
       const given = read(service)
@@ -258,12 +258,12 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
     // place taken for ever, and a few of these would refuse every reconnect until a restart.
     it('keeps no place for a store that returns its events instead of a promise', async () => {
       const events: OfflineQueuedEvent[] = [
-        { id: 'e-2', event: 'evt', data: {}, emittedAt: new Date() },
+        { id: 'e-2', event: 'evt', data: {}, emittedAt: new Date() }
       ]
       const storage: IOfflineQueueStorage = {
         retrieveSince: jest.fn().mockReturnValue(events),
         acknowledge: jest.fn(),
-        append: jest.fn(),
+        append: jest.fn()
       }
       const service = build(storage, 1_000, 1)
 
@@ -282,7 +282,7 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
       transport: 'sse',
       authenticator: { authenticate: async () => null },
       maxPendingHandshakes: 2,
-      authenticateTimeoutMs: 1_000,
+      authenticateTimeoutMs: 1_000
     } as const
     const context: ConnectionAuthContext = {
       headers: {},
@@ -290,7 +290,7 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
       cookies: {},
       ip: '127.0.0.1',
       userAgent: undefined,
-      transport: 'sse',
+      transport: 'sse'
     }
 
     it('still admits an authentication when the offline reads have filled their limit', async () => {
@@ -299,7 +299,7 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
       const service = new OfflineQueueDeliveryService(
         storageThatAnswers(neverAnswers),
         undefined,
-        options,
+        options
       )
       read(service)
       read(service)
@@ -314,12 +314,12 @@ describe('OfflineQueueDeliveryService: the read is bounded', () => {
 
     it('still admits an offline read when the authentications have filled their limit', async () => {
       const gate = new AuthenticationGate(options, {
-        authenticate: () => new Promise(() => undefined),
+        authenticate: () => new Promise(() => undefined)
       })
       gate.authenticate(context).catch(() => undefined)
       gate.authenticate(context).catch(() => undefined)
       await expect(gate.authenticate(context)).rejects.toBeInstanceOf(
-        AuthenticationUnavailableError,
+        AuthenticationUnavailableError
       )
       const storage = storageThatAnswers(async () => [])
       const service = new OfflineQueueDeliveryService(storage, undefined, options)

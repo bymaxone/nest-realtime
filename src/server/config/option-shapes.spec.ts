@@ -23,13 +23,13 @@ const PRESENCE = {
   setOffline: noop,
   isOnline: async () => false,
   listOnlineByTenant: async () => [],
-  countOnline: async () => 0,
+  countOnline: async () => 0
 }
 
 /** The message `validateOptions` throws for `path` holding something other than `expected`. */
 const refusal = (path: string, expected: string, received: string): Error =>
   new Error(
-    `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.${path} must be ${expected}, received ${received}`,
+    `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.${path} must be ${expected}, received ${received}`
   )
 
 /** Build the options with `value` at a path of one or two segments. */
@@ -48,7 +48,7 @@ const NOT_AN_OBJECT: ReadonlyArray<readonly [unknown, string]> = [
   [true, 'a boolean'],
   [[SENTINEL], 'an array'],
   [Symbol(SENTINEL), 'a symbol'],
-  [() => SENTINEL, 'a function'],
+  [() => SENTINEL, 'a function']
 ]
 
 /** What a host could hand over where a function is expected. */
@@ -58,7 +58,7 @@ const NOT_A_FUNCTION: ReadonlyArray<readonly [unknown, string]> = [
   [true, 'a boolean'],
   [{ call: SENTINEL }, 'an object'],
   [[SENTINEL], 'an array'],
-  [Symbol(SENTINEL), 'a symbol'],
+  [Symbol(SENTINEL), 'a symbol']
 ]
 
 describe.each([
@@ -68,13 +68,13 @@ describe.each([
   'hooks',
   'pubsub',
   'offlineQueue',
-  'presence',
+  'presence'
 ])('%s', (path) => {
   // Scenario: the option holds something that is not an object. Expected: refused, by type, and
   // nothing the value held is echoed.
   it.each(NOT_AN_OBJECT)('refuses %p where an object is expected', (value, received) => {
     expect(() => validateOptions(optionsWith(path, value))).toThrow(
-      refusal(path, 'an object', received),
+      refusal(path, 'an object', received)
     )
   })
 })
@@ -85,8 +85,8 @@ describe.each([
   [
     'presence',
     PRESENCE,
-    ['setOnline', 'setOffline', 'isOnline', 'listOnlineByTenant', 'countOnline'],
-  ],
+    ['setOnline', 'setOffline', 'isOnline', 'listOnlineByTenant', 'countOnline']
+  ]
 ] as const)('the %s implementation', (name, whole, required) => {
   it('is accepted when every required function is present', () => {
     expect(() => validateOptions(optionsWith(name, { ...whole }))).not.toThrow()
@@ -107,14 +107,14 @@ describe.each([
     delete without[fn]
 
     expect(() => validateOptions(optionsWith(name, without))).toThrow(
-      refusal(`${name}.${fn}`, 'a function', 'undefined'),
+      refusal(`${name}.${fn}`, 'a function', 'undefined')
     )
   })
 
   it.each(required)('refuses %s when it is not a function', (fn) => {
     for (const [value, received] of NOT_A_FUNCTION) {
       expect(() => validateOptions(optionsWith(`${name}.${fn}`, value, { [name]: whole }))).toThrow(
-        refusal(`${name}.${fn}`, 'a function', received),
+        refusal(`${name}.${fn}`, 'a function', received)
       )
     }
   })
@@ -126,11 +126,11 @@ describe('the lifecycle hooks and the tenant resolver', () => {
     'onDisconnect',
     'onError',
     'onReauthenticationFailed',
-    'onDeliveryFailure',
+    'onDeliveryFailure'
   ])('refuses hooks.%s when it is not a function', (hook) => {
     for (const [value, received] of NOT_A_FUNCTION) {
       expect(() => validateOptions(optionsWith(`hooks.${hook}`, value))).toThrow(
-        refusal(`hooks.${hook}`, 'a function', received),
+        refusal(`hooks.${hook}`, 'a function', received)
       )
     }
   })
@@ -143,9 +143,9 @@ describe('the lifecycle hooks and the tenant resolver', () => {
           onDisconnect: noop,
           onError: noop,
           onReauthenticationFailed: noop,
-          onDeliveryFailure: noop,
-        }),
-      ),
+          onDeliveryFailure: noop
+        })
+      )
     ).not.toThrow()
     expect(() => validateOptions(optionsWith('hooks', {}))).not.toThrow()
   })
@@ -153,7 +153,7 @@ describe('the lifecycle hooks and the tenant resolver', () => {
   it('refuses a tenantResolver that is not a function', () => {
     for (const [value, received] of NOT_A_FUNCTION) {
       expect(() => validateOptions(optionsWith('tenantResolver', value))).toThrow(
-        refusal('tenantResolver', 'a function', received),
+        refusal('tenantResolver', 'a function', received)
       )
     }
   })
@@ -170,10 +170,10 @@ describe.each(['sse.emitConnectionEvent', 'websocket.emitConnectionEvent'])('%s'
     [0, '0'],
     [1, '1'],
     [{}, 'an object'],
-    [[], 'an array'],
+    [[], 'an array']
   ])('refuses %p where a boolean is expected', (value, received) => {
     expect(() => validateOptions(optionsWith(path, value))).toThrow(
-      refusal(path, 'a boolean', received),
+      refusal(path, 'a boolean', received)
     )
   })
 
@@ -191,10 +191,10 @@ describe('sse.endpoint', () => {
     [5, '5'],
     [true, 'a boolean'],
     [['/x'], 'an array'],
-    [{}, 'an object'],
+    [{}, 'an object']
   ])('refuses %p', (value, received) => {
     expect(() => validateOptions(optionsWith('sse.endpoint', value))).toThrow(
-      refusal('sse.endpoint', 'a non-blank string', received),
+      refusal('sse.endpoint', 'a non-blank string', received)
     )
   })
 
@@ -212,10 +212,10 @@ describe('forRoot', () => {
     ['offlineQueue', {}],
     ['presence', {}],
     ['hooks', 'x'],
-    ['sse', 'x'],
+    ['sse', 'x']
   ])('refuses %s %p at registration, with the stable code', (path, value) => {
     expect(() => BymaxRealtimeModule.forRoot(optionsWith(path, value))).toThrow(
-      'REALTIME_INVALID_OPTIONS',
+      'REALTIME_INVALID_OPTIONS'
     )
   })
 })
@@ -232,12 +232,12 @@ describe('what the refusals never echo', () => {
     'tenantResolver',
     'sse.emitConnectionEvent',
     'hooks.onConnect',
-    'pubsub.publish',
+    'pubsub.publish'
   ])('%s does not print what it was given', (path) => {
     let message = ''
     try {
       validateOptions(
-        optionsWith(path, SENTINEL, path.startsWith('pubsub.') ? { pubsub: PUBSUB } : {}),
+        optionsWith(path, SENTINEL, path.startsWith('pubsub.') ? { pubsub: PUBSUB } : {})
       )
     } catch (error) {
       message = (error as Error).message
@@ -258,10 +258,10 @@ describe('validateShapes called on options that still hold null', () => {
     'hooks',
     'pubsub',
     'offlineQueue',
-    'presence',
+    'presence'
   ])('refuses %s set to null as not an object', (name) => {
     expect(() =>
-      validateShapes({ transport: 'sse', authenticator, [name]: null } as never),
+      validateShapes({ transport: 'sse', authenticator, [name]: null } as never)
     ).toThrow(refusal(name, 'an object', 'null'))
   })
 
@@ -270,16 +270,16 @@ describe('validateShapes called on options that still hold null', () => {
     'onDisconnect',
     'onError',
     'onReauthenticationFailed',
-    'onDeliveryFailure',
+    'onDeliveryFailure'
   ])('reads hooks.%s set to null as unset', (hook) => {
     expect(() =>
-      validateShapes({ transport: 'sse', authenticator, hooks: { [hook]: null } } as never),
+      validateShapes({ transport: 'sse', authenticator, hooks: { [hook]: null } } as never)
     ).not.toThrow()
   })
 
   it('reads a tenantResolver set to null as unset', () => {
     expect(() =>
-      validateShapes({ transport: 'sse', authenticator, tenantResolver: null } as never),
+      validateShapes({ transport: 'sse', authenticator, tenantResolver: null } as never)
     ).not.toThrow()
   })
 })
@@ -295,10 +295,10 @@ describe('websocket.cors', () => {
   // library cannot tell it from an allowlist that was meant to be there.
   it.each([
     [null, 'null'],
-    [undefined, 'undefined'],
+    [undefined, 'undefined']
   ])('refuses an origin that is set to %p', (origin, received) => {
     expect(() => validateOptions(corsOptions({ origin }))).toThrow(
-      refusal('websocket.cors.origin', ORIGIN_KINDS, received),
+      refusal('websocket.cors.origin', ORIGIN_KINDS, received)
     )
   })
 
@@ -306,7 +306,7 @@ describe('websocket.cors', () => {
   it.each([
     [
       'a non-enumerable own property',
-      () => Object.defineProperty({}, 'origin', { value: undefined }),
+      () => Object.defineProperty({}, 'origin', { value: undefined })
     ],
     [
       'a getter on the prototype',
@@ -315,11 +315,11 @@ describe('websocket.cors', () => {
           get origin(): undefined {
             return undefined
           }
-        })(),
-    ],
+        })()
+    ]
   ])('refuses an origin of undefined held as %s', (_name, build) => {
     expect(() => validateOptions(corsOptions(build()))).toThrow(
-      refusal('websocket.cors.origin', ORIGIN_KINDS, 'undefined'),
+      refusal('websocket.cors.origin', ORIGIN_KINDS, 'undefined')
     )
   })
 
@@ -327,7 +327,7 @@ describe('websocket.cors', () => {
   // TypeError from looking an origin up on null. A block that is a string is refused, not left to the other checks.
   it('leaves a cors block of null to the other checks', () => {
     expect(() =>
-      validateShapes({ transport: 'websocket', authenticator, websocket: { cors: null } } as never),
+      validateShapes({ transport: 'websocket', authenticator, websocket: { cors: null } } as never)
     ).not.toThrow()
   })
 
@@ -341,8 +341,8 @@ describe('websocket.cors', () => {
         get: () => undefined,
         has: () => {
           throw host
-        },
-      },
+        }
+      }
     )
     let caught: unknown
     try {
@@ -360,10 +360,10 @@ describe('websocket.cors', () => {
     [5, 'a number'],
     [[1], 'an array'],
     [[{}], 'an array'],
-    [['https://a.example', false], 'an array'],
+    [['https://a.example', false], 'an array']
   ])('refuses an origin of %p', (origin, received) => {
     expect(() => validateOptions(corsOptions({ origin }))).toThrow(
-      refusal('websocket.cors.origin', ORIGIN_KINDS, received),
+      refusal('websocket.cors.origin', ORIGIN_KINDS, received)
     )
   })
 
@@ -376,19 +376,19 @@ describe('websocket.cors', () => {
       'a length that is not an integer',
       () =>
         new Proxy(['https://a.example'], {
-          get: (t, k, r) => (k === 'length' ? 1.5 : Reflect.get(t, k, r)),
-        }),
+          get: (t, k, r) => (k === 'length' ? 1.5 : Reflect.get(t, k, r))
+        })
     ],
     [
       'a negative length',
       () =>
         new Proxy(['https://a.example'], {
-          get: (t, k, r) => (k === 'length' ? -1 : Reflect.get(t, k, r)),
-        }),
-    ],
+          get: (t, k, r) => (k === 'length' ? -1 : Reflect.get(t, k, r))
+        })
+    ]
   ])('refuses an origin list of %s', (_name, build) => {
     expect(() => validateOptions(corsOptions({ origin: build() }))).toThrow(
-      'options.websocket.cors.origin must be',
+      'options.websocket.cors.origin must be'
     )
   })
 
@@ -400,21 +400,21 @@ describe('websocket.cors', () => {
       1.5,
       () =>
         new Proxy(['https://a.example'], {
-          get: (t, k, r) => (k === 'length' ? 1.5 : Reflect.get(t, k, r)),
-        }),
+          get: (t, k, r) => (k === 'length' ? 1.5 : Reflect.get(t, k, r))
+        })
     ],
     [
       -1,
       () =>
         new Proxy(['https://a.example'], {
-          get: (t, k, r) => (k === 'length' ? -1 : Reflect.get(t, k, r)),
-        }),
-    ],
+          get: (t, k, r) => (k === 'length' ? -1 : Reflect.get(t, k, r))
+        })
+    ]
   ])('refuses an origin list whose length is %p with the module and the code', (_length, build) => {
     expect(() => validateOptions(corsOptions({ origin: build() }))).toThrow(
       new Error(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.origin must be ${ORIGIN_KINDS}, received a list whose length is not an integer from 0 to 1000`,
-      ),
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.origin must be ${ORIGIN_KINDS}, received a list whose length is not an integer from 0 to 1000`
+      )
     )
   })
 
@@ -424,15 +424,15 @@ describe('websocket.cors', () => {
     [1001, () => Array.from({ length: 1001 }, () => 'GET')],
     [
       1.5,
-      () => new Proxy(['GET'], { get: (t, k, r) => (k === 'length' ? 1.5 : Reflect.get(t, k, r)) }),
-    ],
+      () => new Proxy(['GET'], { get: (t, k, r) => (k === 'length' ? 1.5 : Reflect.get(t, k, r)) })
+    ]
   ])('refuses a methods list whose length is %p with the module and the code', (_length, build) => {
     expect(() =>
-      validateOptions(corsOptions({ origin: 'https://a.example', methods: build() })),
+      validateOptions(corsOptions({ origin: 'https://a.example', methods: build() }))
     ).toThrow(
       new Error(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.methods must be ${METHODS_KINDS}, received a list whose length is not an integer from 0 to 1000`,
-      ),
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.methods must be ${METHODS_KINDS}, received a list whose length is not an integer from 0 to 1000`
+      )
     )
   })
 
@@ -442,12 +442,12 @@ describe('websocket.cors', () => {
     ['a subclass', () => new (class Mine extends RegExp {})('x')],
     ['a subclass in a list', () => [new (class Mine extends RegExp {})('x')]],
     ['one with a test of its own', () => Object.assign(/x/, { test: () => true })],
-    ['a sticky one', () => /x/y],
+    ['a sticky one', () => /x/y]
   ])('refuses %s with the way out', (_name, build) => {
     expect(() => validateOptions(corsOptions({ origin: build() }))).toThrow(
       new Error(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.origin must be ${ORIGIN_KINDS}, received a RegExp, or an object that looks like one, that cannot be copied faithfully: a subclass, one with a property of its own, one from another realm, one with the y flag, one whose source is longer than 1000 characters, a proxy over one or an object that only has its prototype: use a function origin for custom matching`,
-      ),
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.origin must be ${ORIGIN_KINDS}, received a RegExp, or an object that looks like one, that cannot be copied faithfully: a subclass, one with a property of its own, one from another realm, one with the y flag, one whose source is longer than 1000 characters, a proxy over one or an object that only has its prototype: use a function origin for custom matching`
+      )
     )
   })
 
@@ -462,14 +462,14 @@ describe('websocket.cors', () => {
         },
         get: () => {
           throw new Error('host text')
-        },
-      },
+        }
+      }
     )
 
     expect(() => validateOptions(corsOptions({ origin }))).toThrow(
       new Error(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.origin must be ${ORIGIN_KINDS}, received a built-in object`,
-      ),
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.origin must be ${ORIGIN_KINDS}, received a built-in object`
+      )
     )
   })
 
@@ -485,10 +485,10 @@ describe('websocket.cors', () => {
     [5, 'a number'],
     [{}, 'an object'],
     [['GET', 1], 'an array'],
-    [['GET', {}], 'an array'],
+    [['GET', {}], 'an array']
   ])('refuses methods of %p', (methods, received) => {
     expect(() => validateOptions(corsOptions({ origin: 'https://a.example', methods }))).toThrow(
-      refusal('websocket.cors.methods', METHODS_KINDS, received),
+      refusal('websocket.cors.methods', METHODS_KINDS, received)
     )
   })
 
@@ -503,19 +503,19 @@ describe('websocket.cors', () => {
     ['a list holding an object', () => ['x-a', {}], 'an array'],
     ['a list holding a nested list', () => ['x-a', ['x-b']], 'an array'],
     ['a list holding a number', () => ['x-a', 1], 'an array'],
-    ['a list with a hole', () => new Array<string>(2).fill('x-a', 0, 1), 'an array'],
+    ['a list with a hole', () => new Array<string>(2).fill('x-a', 0, 1), 'an array']
   ]
 
   describe.each(TOKEN_KEYS)('%s', (key) => {
     it.each(wrongTokens)('refuses %s', (_name, build, received) => {
       expect(() =>
-        validateOptions(corsOptions({ origin: 'https://a.example', [key]: build() })),
+        validateOptions(corsOptions({ origin: 'https://a.example', [key]: build() }))
       ).toThrow(refusal(`websocket.cors.${key}`, METHODS_KINDS, received))
     })
 
     it.each([['x-a,x-b'], [['x-a', 'x-b']], [[]]])('accepts %p', (value) => {
       expect(() =>
-        validateOptions(corsOptions({ origin: 'https://a.example', [key]: value })),
+        validateOptions(corsOptions({ origin: 'https://a.example', [key]: value }))
       ).not.toThrow()
     })
   })
@@ -524,13 +524,13 @@ describe('websocket.cors', () => {
     const methods = Array.from({ length: 1001 }, () => 'GET')
 
     expect(() => validateOptions(corsOptions({ origin: 'https://a.example', methods }))).toThrow(
-      'options.websocket.cors.methods must be a string or a list of at most 1000 strings, received a list whose length is not an integer from 0 to 1000',
+      'options.websocket.cors.methods must be a string or a list of at most 1000 strings, received a list whose length is not an integer from 0 to 1000'
     )
   })
 
   it.each([['GET,POST'], [['GET', 'POST']], [[]]])('accepts methods of %p', (methods) => {
     expect(() =>
-      validateOptions(corsOptions({ origin: 'https://a.example', methods })),
+      validateOptions(corsOptions({ origin: 'https://a.example', methods }))
     ).not.toThrow()
   })
 
@@ -557,7 +557,7 @@ describe('websocket.cors', () => {
       }
 
       expect(outcome).toBe('REALTIME_TRANSPORT_UNAVAILABLE')
-    },
+    }
   )
 
   // Scenario: a headers list over the bound, or with a length that is not a count. Expected: refused whole, as an
@@ -566,11 +566,11 @@ describe('websocket.cors', () => {
     const list = Array.from({ length: 1001 }, () => 'x-a')
 
     expect(() =>
-      validateOptions(corsOptions({ origin: 'https://a.example', [key]: list })),
+      validateOptions(corsOptions({ origin: 'https://a.example', [key]: list }))
     ).toThrow(
       new Error(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.${key} must be ${METHODS_KINDS}, received a list whose length is not an integer from 0 to 1000`,
-      ),
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.${key} must be ${METHODS_KINDS}, received a list whose length is not an integer from 0 to 1000`
+      )
     )
   })
 
@@ -578,7 +578,7 @@ describe('websocket.cors', () => {
   // preflight in the handshake spec.
   it('accepts a key it does not name', () => {
     expect(() =>
-      validateOptions(corsOptions({ origin: 'https://a.example', allowedHeaders: 'x-token' })),
+      validateOptions(corsOptions({ origin: 'https://a.example', allowedHeaders: 'x-token' }))
     ).not.toThrow()
   })
 
@@ -590,7 +590,7 @@ describe('websocket.cors', () => {
     [['https://a.example', /b\.example$/]],
     [[]],
     [true],
-    [false],
+    [false]
   ])('accepts an origin of %p', (origin) => {
     expect(() => validateOptions(corsOptions({ origin }))).not.toThrow()
   })
@@ -608,10 +608,10 @@ describe('websocket.cors', () => {
     [new Date(0), 'a built-in object'],
     [new Set(), 'a built-in object'],
     [Promise.resolve(), 'a built-in object'],
-    [new (class Tagged extends Map<string, string> {})(), 'a built-in object'],
+    [new (class Tagged extends Map<string, string> {})(), 'a built-in object']
   ])('refuses a cors block of %p', (cors, received) => {
     expect(() => validateOptions(corsOptions(cors))).toThrow(
-      refusal('websocket.cors', 'an object', received),
+      refusal('websocket.cors', 'an object', received)
     )
   })
 
@@ -629,16 +629,16 @@ describe('websocket.cors', () => {
     ['true', 'a string'],
     ['false', 'a string'],
     [1, 'a number'],
-    [{}, 'an object'],
+    [{}, 'an object']
   ])('refuses credentials %p', (value, received) => {
     expect(() =>
-      validateOptions(corsOptions({ origin: 'https://a.example', credentials: value })),
+      validateOptions(corsOptions({ origin: 'https://a.example', credentials: value }))
     ).toThrow(refusal('websocket.cors.credentials', 'a boolean', received))
   })
 
   it.each([true, false])('accepts credentials %p', (value) => {
     expect(() =>
-      validateOptions(corsOptions({ origin: 'https://a.example', credentials: value })),
+      validateOptions(corsOptions({ origin: 'https://a.example', credentials: value }))
     ).not.toThrow()
   })
 })

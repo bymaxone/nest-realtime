@@ -21,9 +21,9 @@ describe('resolveClientAddress', () => {
       'returns the address %s unchanged',
       (ip) => {
         expect(resolveClientAddress({ ip, ips: [ip], socket: { remoteAddress: '10.0.0.1' } })).toBe(
-          ip,
+          ip
         )
-      },
+      }
     )
 
     // Scenario: req.ip is a string the caller wrote and the next hop toward the socket is an
@@ -34,8 +34,8 @@ describe('resolveClientAddress', () => {
         resolveClientAddress({
           ip: 'garbage',
           ips: ['garbage', '10.0.0.2', '10.0.0.3'],
-          socket: { remoteAddress: '10.0.0.1' },
-        }),
+          socket: { remoteAddress: '10.0.0.1' }
+        })
       ).toBe('10.0.0.2')
     })
 
@@ -46,8 +46,8 @@ describe('resolveClientAddress', () => {
         resolveClientAddress({
           ip: 'not-an-ip',
           ips: ['not-an-ip'],
-          socket: { remoteAddress: '10.0.0.1' },
-        }),
+          socket: { remoteAddress: '10.0.0.1' }
+        })
       ).toBe('10.0.0.1')
     })
 
@@ -58,8 +58,8 @@ describe('resolveClientAddress', () => {
         resolveClientAddress({
           ip: 'junk',
           ips: ['junk', 'also-junk', '10.0.0.3'],
-          socket: { remoteAddress: '10.0.0.1' },
-        }),
+          socket: { remoteAddress: '10.0.0.1' }
+        })
       ).toBe('10.0.0.3')
     })
 
@@ -70,7 +70,7 @@ describe('resolveClientAddress', () => {
       [{ ip: '', ips: [], socket: { remoteAddress: '' } }],
       [{ ip: 'junk', ips: ['junk'], socket: { remoteAddress: 'also junk' } }],
       [{ ip: undefined, ips: undefined, socket: undefined }],
-      [{ ip: 'junk', ips: ['junk', 7 as unknown as string], socket: {} }],
+      [{ ip: 'junk', ips: ['junk', 7 as unknown as string], socket: {} }]
     ])('returns an empty string when there is no address to be had: %j', (source) => {
       expect(resolveClientAddress(source)).toBe('')
     })
@@ -85,22 +85,22 @@ describe('resolveClientAddress', () => {
           resolveClientAddress({
             ip: entry,
             ips: [entry, '10.0.0.2'],
-            socket: { remoteAddress: '10.0.0.1' },
-          }),
+            socket: { remoteAddress: '10.0.0.1' }
+          })
         ).toBe('10.0.0.2')
-      },
+      }
     )
 
     // Scenario: the socket peer carries a zone, as a link-local peer is reported. Expected: the
     // bare address, because the zone is scope rather than identity.
     it.each([
       ['fe80::2%en0', 'fe80::2'],
-      [`fe80::2%${'z'.repeat(5000)}`, 'fe80::2'],
+      [`fe80::2%${'z'.repeat(5000)}`, 'fe80::2']
     ])('cuts the zone index from the socket peer %.20s', (peer, expected) => {
       const resolved = resolveClientAddress({
         ip: 'junk',
         ips: ['junk'],
-        socket: { remoteAddress: peer },
+        socket: { remoteAddress: peer }
       })
 
       expect(resolved).toBe(expected)
@@ -114,8 +114,8 @@ describe('resolveClientAddress', () => {
         resolveClientAddress({
           ip: 'fe80::3%en0',
           ips: [],
-          socket: { remoteAddress: 'fe80::3%en0' },
-        }),
+          socket: { remoteAddress: 'fe80::3%en0' }
+        })
       ).toBe('fe80::3')
     })
 
@@ -127,8 +127,8 @@ describe('resolveClientAddress', () => {
         resolveClientAddress({
           ip: '1.2.3.4%eth0',
           ips: [],
-          socket: { remoteAddress: '5.6.7.8%eth0' },
-        }),
+          socket: { remoteAddress: '5.6.7.8%eth0' }
+        })
       ).toBe('')
     })
 
@@ -136,7 +136,7 @@ describe('resolveClientAddress', () => {
     // leaves `ips` empty and `ip` is the socket address, which is what is returned.
     it('returns the socket address when trust proxy is unset', () => {
       expect(
-        resolveClientAddress({ ip: '10.0.0.9', ips: [], socket: { remoteAddress: '10.0.0.9' } }),
+        resolveClientAddress({ ip: '10.0.0.9', ips: [], socket: { remoteAddress: '10.0.0.9' } })
       ).toBe('10.0.0.9')
     })
   })
@@ -160,7 +160,7 @@ describe('resolveClientAddress', () => {
       return new Promise<T>((resolve, reject) => {
         const timer = setTimeout(
           () => reject(new Error(`${what} did not happen within ${WAIT_MS} ms`)),
-          WAIT_MS,
+          WAIT_MS
         )
         work.then(
           (value) => {
@@ -170,7 +170,7 @@ describe('resolveClientAddress', () => {
           (error: unknown) => {
             clearTimeout(timer)
             reject(error instanceof Error ? error : new Error(String(error)))
-          },
+          }
         )
       })
     }
@@ -186,7 +186,7 @@ describe('resolveClientAddress', () => {
     async function startApp(
       trustProxy: string | undefined,
       seen: Seen,
-      hookDelayMs: number,
+      hookDelayMs: number
     ): Promise<Started> {
       let markHookRan: () => void = () => undefined
       const hookRan = new Promise<void>((resolve) => {
@@ -196,7 +196,7 @@ describe('resolveClientAddress', () => {
         authenticate: (context) => {
           seen.authenticateIp = context.ip
           return Promise.resolve({ userId: 'u1' })
-        },
+        }
       }
       const hooks = {
         onConnect: (meta: { readonly ip: string }) => {
@@ -204,10 +204,10 @@ describe('resolveClientAddress', () => {
             seen.hookIp = meta.ip
             markHookRan()
           }, hookDelayMs)
-        },
+        }
       }
       const moduleRef = await Test.createTestingModule({
-        imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator, hooks })],
+        imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator, hooks })]
       }).compile()
       const app = moduleRef.createNestApplication<NestExpressApplication>()
       if (trustProxy !== undefined) app.set('trust proxy', trustProxy)
@@ -218,11 +218,11 @@ describe('resolveClientAddress', () => {
     /** Open the SSE stream; `firstChunk` settles when its first chunk arrives or the stream ends first. */
     function openStream(
       port: number,
-      forwardedFor: string | undefined,
+      forwardedFor: string | undefined
     ): { readonly req: ClientRequest; readonly firstChunk: Promise<void> } {
       const headers = {
         accept: 'text/event-stream',
-        ...(forwardedFor === undefined ? {} : { 'x-forwarded-for': forwardedFor }),
+        ...(forwardedFor === undefined ? {} : { 'x-forwarded-for': forwardedFor })
       }
       let settle: { resolve: () => void; reject: (error: Error) => void } | undefined
       const firstChunk = new Promise<void>((resolve, reject) => {
@@ -233,9 +233,9 @@ describe('resolveClientAddress', () => {
         (res) => {
           res.once('data', () => settle?.resolve())
           res.once('close', () =>
-            settle?.reject(new Error('the stream closed before its first chunk')),
+            settle?.reject(new Error('the stream closed before its first chunk'))
           )
-        },
+        }
       )
       req.on('error', (error) => settle?.reject(error))
       return { req, firstChunk }
@@ -250,7 +250,7 @@ describe('resolveClientAddress', () => {
     async function openAndDrop(
       port: number,
       forwardedFor: string | undefined,
-      hookRan: Promise<void> | undefined,
+      hookRan: Promise<void> | undefined
     ): Promise<void> {
       const { req, firstChunk } = openStream(port, forwardedFor)
       try {
@@ -265,7 +265,7 @@ describe('resolveClientAddress', () => {
       trustProxy: string | undefined,
       forwardedFor: string | undefined,
       awaitHook = false,
-      hookDelayMs = 0,
+      hookDelayMs = 0
     ): Promise<Seen> {
       const seen: Seen = {}
       const { app, port, hookRan } = await startApp(trustProxy, seen, hookDelayMs)
@@ -306,7 +306,7 @@ describe('resolveClientAddress', () => {
 
         expect(isIP(seen.authenticateIp ?? '')).not.toBe(0)
         expect(seen.authenticateIp).not.toContain('junk')
-      },
+      }
     )
 
     // Scenario: a direct deployment, with no `trust proxy` set, and a client that sends the header

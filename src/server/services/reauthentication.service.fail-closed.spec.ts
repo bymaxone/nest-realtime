@@ -9,7 +9,7 @@ import {
   mkAuth,
   mkOptions,
   build,
-  flush,
+  flush
 } from '../../../test/fixtures/reauthentication/harness'
 
 const REVOKED = 'REALTIME_REAUTHENTICATION_FAILED'
@@ -21,7 +21,7 @@ async function cycleWith(result: unknown) {
     mkConnections([mkRecord()]),
     realtime,
     mkAuth(jest.fn().mockResolvedValue(result)),
-    mkOptions({ intervalSeconds: 60 }),
+    mkOptions({ intervalSeconds: 60 })
   )
   await svc.runCycle()
   await flush()
@@ -37,7 +37,7 @@ describe('ReauthenticationService: only an explicit true keeps a connection', ()
     ['1', 1],
     ['the string "true"', 'true'],
     ['an empty string', ''],
-    ['a user-like object', { userId: 'u1' }],
+    ['a user-like object', { userId: 'u1' }]
   ])('disconnects the connection when revalidate resolves to %s', async (_label, result) => {
     const realtime = await cycleWith(result)
 

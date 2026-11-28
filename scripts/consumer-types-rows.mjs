@@ -55,9 +55,9 @@ export function consumerTypeFailures({ rootDir, tarball, packageName, workDir })
           module: moduleResolution === 'node16' ? 'node16' : 'esnext',
           moduleResolution,
           types: ['node'],
-          typeRoots: [join(rootDir, 'node_modules', '@types')],
+          typeRoots: [join(rootDir, 'node_modules', '@types')]
         },
-        files: ['index.ts'],
+        files: ['index.ts']
       }
       writeFileSync(join(dir, `tsconfig.${moduleResolution}.json`), JSON.stringify(config))
       const label = `${copies} socket.io ${copies === 'one' ? 'copy' : 'copies'}, ${moduleResolution}`
@@ -65,7 +65,7 @@ export function consumerTypeFailures({ rootDir, tarball, packageName, workDir })
         execFileSync('node', [tsc, '-p', join(dir, `tsconfig.${moduleResolution}.json`)], {
           cwd: dir,
           encoding: 'utf8',
-          stdio: 'pipe',
+          stdio: 'pipe'
         })
         console.log(`✓ declarations compile with ${label}`)
       } catch (error) {

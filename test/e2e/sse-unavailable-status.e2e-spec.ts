@@ -61,15 +61,15 @@ describe('A transport rejection that reaches HTTP (e2e)', () => {
           offlineQueue: {
             retrieveSince: async () => [],
             acknowledge: async () => undefined,
-            append: () => Promise.reject(new Error(DRIVER_TEXT)),
+            append: () => Promise.reject(new Error(DRIVER_TEXT))
           },
           pubsub: {
             publish: () => Promise.reject(new Error(DRIVER_TEXT)),
-            subscribe: async () => async () => undefined,
-          },
-        }),
+            subscribe: async () => async () => undefined
+          }
+        })
       ],
-      controllers: [OperationsController],
+      controllers: [OperationsController]
     }).compile()
     app = moduleRef.createNestApplication()
     if (filter) app.useGlobalFilters(filter)
@@ -124,7 +124,7 @@ describe('A transport rejection that reaches HTTP (e2e)', () => {
     const [caught] = filter.caught as [ServiceUnavailableException & { code?: string }]
     expect(caught.code).toBe('REALTIME_PUBSUB_UNAVAILABLE')
     expect(caught.message).toBe(
-      `[SseTransport] REALTIME_PUBSUB_UNAVAILABLE: the revocation of held-elsewhere could not be published`,
+      `[SseTransport] REALTIME_PUBSUB_UNAVAILABLE: the revocation of held-elsewhere could not be published`
     )
     expect((caught.cause as Error).message).toBe(DRIVER_TEXT)
   })

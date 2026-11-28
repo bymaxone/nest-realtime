@@ -24,7 +24,7 @@ function makeSocket() {
     handshake: { address: '1.2.3.4', auth: {}, headers: { cookie: '' }, query: {} },
     conn: engine,
     disconnect: jest.fn(),
-    emit: jest.fn(),
+    emit: jest.fn()
   }
 }
 
@@ -39,14 +39,14 @@ async function setup() {
     },
     authenticate: jest.fn().mockResolvedValue({ userId: 'alice', tenantId: 't-1' }),
     registerSocket: jest.fn().mockResolvedValue(undefined),
-    shuttingDown: false,
+    shuttingDown: false
   }
   const module = await Test.createTestingModule({
     providers: [
       RealtimeGateway,
       { provide: WebSocketTransport, useValue: transport },
-      { provide: REALTIME_OPTIONS_TOKEN, useValue: {} as BymaxRealtimeModuleOptions },
-    ],
+      { provide: REALTIME_OPTIONS_TOKEN, useValue: {} as BymaxRealtimeModuleOptions }
+    ]
   }).compile()
   const gateway = module.get(RealtimeGateway)
   const server = { use: jest.fn() }

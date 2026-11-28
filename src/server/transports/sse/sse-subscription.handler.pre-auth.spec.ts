@@ -12,7 +12,7 @@ import {
   InternalServerErrorException,
   Logger,
   ServiceUnavailableException,
-  UnauthorizedException,
+  UnauthorizedException
 } from '@nestjs/common'
 import {
   mkTransport,
@@ -21,7 +21,7 @@ import {
   mkReq,
   mkRes,
   build,
-  StubDelivery,
+  StubDelivery
 } from '../../../../test/fixtures/sse/subscription-harness'
 import { AuthenticationUnavailableError } from '../../services/authentication-gate.service'
 import { SseSubscriptionHandler } from './sse-subscription.handler'
@@ -37,7 +37,7 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
     const handler = build(mkTransport({ authenticate }), mkHeartbeat(), mkOptions())
 
     await expect(handler.authenticateBeforeCommit(mkReq())).rejects.toBeInstanceOf(
-      UnauthorizedException,
+      UnauthorizedException
     )
   })
 
@@ -56,13 +56,13 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
 
       expect(thrown).toBeInstanceOf(InternalServerErrorException)
       expect(JSON.stringify((thrown as InternalServerErrorException).getResponse())).not.toContain(
-        '10.20.30.40',
+        '10.20.30.40'
       )
       expect(errorSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           message: 'SSE authentication failed — responding 500',
-          err: expect.objectContaining({ message: 'connect ECONNREFUSED 10.20.30.40:6379' }),
-        }),
+          err: expect.objectContaining({ message: 'connect ECONNREFUSED 10.20.30.40:6379' })
+        })
       )
     } finally {
       errorSpy.mockRestore()
@@ -81,13 +81,13 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
       const handler = build(mkTransport({ authenticate }), mkHeartbeat(), mkOptions())
 
       await expect(handler.handle(mkReq(), mkRes())).rejects.toBeInstanceOf(
-        InternalServerErrorException,
+        InternalServerErrorException
       )
       expect(errorSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           message: 'SSE authentication failed — responding 500',
-          err: expect.objectContaining({ message: 'connect ECONNREFUSED 10.20.30.40:6379' }),
-        }),
+          err: expect.objectContaining({ message: 'connect ECONNREFUSED 10.20.30.40:6379' })
+        })
       )
     } finally {
       errorSpy.mockRestore()
@@ -101,7 +101,7 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
     const handler = build(
       mkTransport({ authenticate: jest.fn().mockRejectedValue(limit) }),
       mkHeartbeat(),
-      mkOptions(),
+      mkOptions()
     )
 
     await expect(handler.authenticateBeforeCommit(mkReq())).rejects.toBe(limit)
@@ -117,14 +117,14 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
         retrieve: jest
           .fn()
           .mockRejectedValue(new HttpException('cache 10.20.30.40:6379 down', 503)),
-        acknowledge: jest.fn(),
+        acknowledge: jest.fn()
       })
       const handler = new SseSubscriptionHandler(
         mkTransport(),
         mkHeartbeat(),
         mkOptions(),
         undefined,
-        offlineDelivery,
+        offlineDelivery
       )
 
       const thrown = await handler
@@ -133,13 +133,13 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
 
       expect(thrown).toBeInstanceOf(InternalServerErrorException)
       expect(JSON.stringify((thrown as InternalServerErrorException).getResponse())).not.toContain(
-        '10.20.30.40',
+        '10.20.30.40'
       )
       expect(errorSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           message: 'SSE handshake failed — responding 500',
-          err: expect.objectContaining({ message: 'cache 10.20.30.40:6379 down' }),
-        }),
+          err: expect.objectContaining({ message: 'cache 10.20.30.40:6379 down' })
+        })
       )
     } finally {
       errorSpy.mockRestore()
@@ -153,16 +153,16 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
       const handler = build(
         mkTransport({ authenticate: jest.fn().mockRejectedValue(null) }),
         mkHeartbeat(),
-        mkOptions(),
+        mkOptions()
       )
 
       await expect(handler.authenticateBeforeCommit(mkReq())).rejects.toBeInstanceOf(
-        InternalServerErrorException,
+        InternalServerErrorException
       )
       expect(errorSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          err: null,
-        }),
+          err: null
+        })
       )
     } finally {
       errorSpy.mockRestore()
@@ -179,14 +179,14 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
           await sleep(5)
           throw new Error('connect ECONNREFUSED 10.20.30.40:6379')
         }),
-        acknowledge: jest.fn(),
+        acknowledge: jest.fn()
       })
       const handler = new SseSubscriptionHandler(
         mkTransport(),
         mkHeartbeat(),
         mkOptions(),
         undefined,
-        offlineDelivery,
+        offlineDelivery
       )
 
       const thrown = await handler
@@ -195,13 +195,13 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
 
       expect(thrown).toBeInstanceOf(InternalServerErrorException)
       expect(JSON.stringify((thrown as InternalServerErrorException).getResponse())).not.toContain(
-        '10.20.30.40',
+        '10.20.30.40'
       )
       expect(errorSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           message: 'SSE handshake failed — responding 500',
-          err: expect.objectContaining({ message: 'connect ECONNREFUSED 10.20.30.40:6379' }),
-        }),
+          err: expect.objectContaining({ message: 'connect ECONNREFUSED 10.20.30.40:6379' })
+        })
       )
     } finally {
       errorSpy.mockRestore()
@@ -216,7 +216,7 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
       const handler = build(transport, mkHeartbeat(), mkOptions())
 
       await expect(handler.authenticateBeforeCommit(mkReq())).rejects.toBeInstanceOf(
-        InternalServerErrorException,
+        InternalServerErrorException
       )
       expect(transport.registerConnection).not.toHaveBeenCalled()
     } finally {
@@ -277,7 +277,7 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
   it('registers the rooms that were validated, not what the authenticator holds by then', async () => {
     const returned = ['workspace:w1']
     const transport = mkTransport({
-      authenticate: jest.fn().mockResolvedValue({ userId: 'u1', rooms: returned }),
+      authenticate: jest.fn().mockResolvedValue({ userId: 'u1', rooms: returned })
     })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     const req = mkReq()
@@ -288,7 +288,7 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
     stream.subscribe().unsubscribe()
 
     expect(transport.registerConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ auth: expect.objectContaining({ rooms: ['workspace:w1'] }) }),
+      expect.objectContaining({ auth: expect.objectContaining({ rooms: ['workspace:w1'] }) })
     )
   })
 
@@ -301,10 +301,10 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
       try {
         const handler = build(
           mkTransport({
-            authenticate: jest.fn().mockRejectedValue(new AuthenticationUnavailableError(reason)),
+            authenticate: jest.fn().mockRejectedValue(new AuthenticationUnavailableError(reason))
           }),
           mkHeartbeat(),
-          mkOptions(),
+          mkOptions()
         )
 
         const thrown = await handler.authenticateBeforeCommit(mkReq()).catch((err: unknown) => err)
@@ -312,11 +312,11 @@ describe('SseSubscriptionHandler — authenticateBeforeCommit', () => {
         expect(thrown).toBeInstanceOf(ServiceUnavailableException)
         expect(errorSpy).not.toHaveBeenCalled()
         await expect(handler.handle(mkReq(), mkRes())).rejects.toBeInstanceOf(
-          ServiceUnavailableException,
+          ServiceUnavailableException
         )
       } finally {
         errorSpy.mockRestore()
       }
-    },
+    }
   )
 })

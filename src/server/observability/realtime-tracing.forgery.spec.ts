@@ -20,11 +20,11 @@ describe('RealtimeTracing: the result is checked after the tracer has run', () =
   it('refuses a then that the tracer planted while it ended the span', async () => {
     const span = {
       setStatus: () => undefined,
-      end: () => plantSelfErasingThen(Object.prototype, FORGED),
+      end: () => plantSelfErasingThen(Object.prototype, FORGED)
     }
     const tracer = {
       startActiveSpan: (_name: string, ...rest: unknown[]) =>
-        (rest[rest.length - 1] as (s: unknown) => unknown)(span),
+        (rest[rest.length - 1] as (s: unknown) => unknown)(span)
     }
     trace.setGlobalTracerProvider({ getTracer: () => tracer } as never)
     const tracing = new RealtimeTracing()
@@ -35,7 +35,7 @@ describe('RealtimeTracing: the result is checked after the tracer has run', () =
     try {
       result = await tracing.span('realtime.handshake', {}, async () => ({
         userId: 'alice',
-        tenantId: 't-1',
+        tenantId: 't-1'
       }))
     } catch (error) {
       failure = error

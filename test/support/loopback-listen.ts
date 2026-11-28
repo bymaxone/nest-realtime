@@ -60,6 +60,6 @@ export function installLoopbackListen(prototype: object = Server.prototype): voi
     writable: true,
     value: function listen(this: Server, ...args: unknown[]): Server {
       return original.apply(this, withLoopbackHost(args))
-    },
+    }
   })
 }

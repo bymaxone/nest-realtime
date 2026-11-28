@@ -22,7 +22,7 @@ async function build(sse: Partial<Record<keyof SseTransport, jest.Mock>> = {}) {
       handler = h
       return async () => undefined
     }),
-    publish: jest.fn(),
+    publish: jest.fn()
   }
   const subscriber = new RealtimePubSubSubscriber(pubsub as never, 'inst-1', sse as never)
   await subscriber.onModuleInit()
@@ -63,8 +63,8 @@ describe('messages the subscriber cannot act on', () => {
         count: 2,
         last: 'unknown op',
         message:
-          'Pub/sub dropped 2 message(s) it could not act on since the last report (last: unknown op)',
-      }),
+          'Pub/sub dropped 2 message(s) it could not act on since the last report (last: unknown op)'
+      })
     )
   })
 
@@ -84,8 +84,8 @@ describe('messages the subscriber cannot act on', () => {
         count: 1,
         last: 'TypeError',
         message:
-          'Pub/sub dropped 1 message(s) it could not act on since the last report (last: TypeError)',
-      }),
+          'Pub/sub dropped 1 message(s) it could not act on since the last report (last: TypeError)'
+      })
     )
   })
 
@@ -105,8 +105,8 @@ describe('messages the subscriber cannot act on', () => {
         count: 1,
         last: 'TypeError',
         message:
-          'Pub/sub dropped 1 message(s) it could not act on since the last report (last: TypeError)',
-      }),
+          'Pub/sub dropped 1 message(s) it could not act on since the last report (last: TypeError)'
+      })
     )
   })
 
@@ -149,13 +149,13 @@ describe('messages the subscriber cannot act on', () => {
     const deliver = await build({
       emitToUserLocal: jest.fn(() => {
         throw new Error('secret\r\nFORGED line')
-      }),
+      })
     })
 
     deliver({
       op: 'emitToUser',
       origin: 'other',
-      args: { userId: 'u', event: 'e', data: 1, id: '1' },
+      args: { userId: 'u', event: 'e', data: 1, id: '1' }
     })
 
     const line = lineOf(warn.mock.calls[0]?.[0])
@@ -172,13 +172,13 @@ describe('messages the subscriber cannot act on', () => {
     const deliver = await build({
       emitToUserLocal: jest.fn(() => {
         throw Object.create(null)
-      }),
+      })
     })
 
     deliver({
       op: 'emitToUser',
       origin: 'other',
-      args: { userId: 'u', event: 'e', data: 1, id: '1' },
+      args: { userId: 'u', event: 'e', data: 1, id: '1' }
     })
 
     expect(warn).toHaveBeenCalledWith(
@@ -187,8 +187,8 @@ describe('messages the subscriber cannot act on', () => {
         count: 1,
         last: 'Error',
         message:
-          'Pub/sub dropped 1 message(s) it could not act on since the last report (last: Error)',
-      }),
+          'Pub/sub dropped 1 message(s) it could not act on since the last report (last: Error)'
+      })
     )
   })
 })
