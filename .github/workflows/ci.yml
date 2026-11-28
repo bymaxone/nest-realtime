@@ -83,6 +83,8 @@ jobs:
           # not stay in the repository's git configuration for them to read.
           persist-credentials: false
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+      - name: TruffleHog runs the release its pin names
+        run: pnpm check:trufflehog-version
       - name: Mutation directives parse and carry their reason
         run: pnpm check:mutants
       - name: Choose the revision the baselines are compared with
@@ -204,6 +206,22 @@ jobs:
       - name: E2E tests (cross-instance suite excluded)
         run: pnpm test:e2e
 
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan for secrets
+        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          # The action runs the scanner image tagged by this input, which defaults to `latest`.
+          version: 3.100.1
+
   security:
     # Dependency review needs the dependency graph (public repos, or private + GHAS).
     # Gated on visibility so it starts running automatically once this repo is public.
@@ -226,12 +244,12 @@ jobs:
   # A cancelled job is not a passing one, and a queue timeout produces exactly that.
   #
   # Only `security` may be skipped: it runs on pull requests alone. A skipped job
-  # reports success to a required check, so `ci`, `verify` and `e2e` have to say
-  # `success` themselves.
+  # reports success to a required check, so `ci`, `verify`, `e2e` and `secret-scan`
+  # have to say `success` themselves.
   ci-pass:
     name: CI passed
     if: always()
-    needs: [ci, verify, e2e, security]
+    needs: [ci, verify, e2e, secret-scan, security]
     runs-on: ubuntu-latest
     # Once this is the required check, a hung runner holds every merge behind it
     # for GitHub's default of six hours. The job is one comparison, so a short
@@ -255,8 +273,10 @@ jobs:
           CI_RESULT: ${{ needs.ci.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
+          SECRET_SCAN_RESULT: ${{ needs.secret-scan.result }}
           SECURITY_RESULT: ${{ needs.security.result }}
         run: |
           # One command, so its status is the step's status.
           [[ "$CI_RESULT" == success && "$VERIFY_RESULT" == success && "$E2E_RESULT" == success &&
+            "$SECRET_SCAN_RESULT" == success &&
             ( "$SECURITY_RESULT" == success || "$SECURITY_RESULT" == skipped ) ]]
