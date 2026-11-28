@@ -24,10 +24,17 @@
  *   node scripts/strip-bundle-comments.mjs <dir>      strips another directory, for tests
  */
 
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const ts = require('typescript')
@@ -202,6 +209,12 @@ function main() {
   return 0
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Both sides are real paths: a symlinked spelling would otherwise skip the run and exit 0.
+const entry = process.argv[1]
+if (
+  entry !== undefined &&
+  existsSync(entry) &&
+  realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))
+) {
   process.exit(main())
 }
