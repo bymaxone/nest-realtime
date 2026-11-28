@@ -30,6 +30,9 @@ jobs:
       run-format-check: false # no format:check script; prettier runs via lint/pre-commit
       run-build: false # build + size verified in the `verify` job below
       unit-command: pnpm test:cov # unit coverage across the server/shared/react projects
+      # The lockfile stays on the peer floor; this non-blocking job type-checks and tests
+      # against the newest ioredis the peer range admits.
+      peer-latest: ioredis
       run-mutation: true
       # Anything that can change a mutation verdict, not just the mutated sources.
       # `test/` holds shared spec harnesses, and a harness the runner cannot see from

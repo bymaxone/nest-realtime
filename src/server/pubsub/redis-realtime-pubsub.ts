@@ -318,9 +318,9 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
     // connection exists.
     // `disconnectTimeout` is how long ioredis lets a socket close after `disconnect()` before it
     // destroys it, 2,000 ms by default. The timer that waits is cleared only by the socket's
-    // `close`, which a subscriber that has ended, or is waiting to reconnect, no longer has coming,
-    // so the default would keep the process alive that long. A retired subscriber has nothing in
-    // flight worth waiting for.
+    // `close`, which a subscriber that has ended no longer has coming, nor, on ioredis 6.0.0, one
+    // waiting to reconnect (6.1.0 ends that one at once), so the default would keep the process
+    // alive that long. A retired subscriber has nothing in flight worth waiting for.
     // Auto-pipelining is off: a pipeline lost with its connection is never completed when the host
     // does not resend, and no later PING would be written.
     // The host's retry strategies decide as before, except while the watch is replacing a silent
