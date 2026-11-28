@@ -128,6 +128,8 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     await probeOnce()
     await jest.advanceTimersByTimeAsync(PROBE_DEADLINE_MS - 1_000)
     thaw()
+    // The reply is on its way over a real socket; the clock is jumped again only after it is read.
+    await new Promise((resolve) => setTimeout(resolve, 30))
     await probeOnce()
 
     expect(count('HELLO')).toBe(handshakes)
