@@ -23,8 +23,9 @@ let warn: jest.SpyInstance
 const warnings = (): string[] => warn.mock.calls.map((call) => lineWithError(call[0]))
 
 beforeEach(() => {
-  // The clock follows real time, for the sockets, and can be jumped over the probe's waits.
-  jest.useFakeTimers({ advanceTimers: true })
+  // The clock follows real time, for the sockets, and can be jumped over the probe's waits. nextTick stays real: ioredis
+  // emits `ready` with it, and a faked one lets the load of the machine decide whether `ready` or the first reply is first.
+  jest.useFakeTimers({ advanceTimers: true, doNotFake: ['nextTick'] })
   warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
 })
@@ -59,8 +60,7 @@ async function subscribedBus(options: Partial<RedisOptions> | { retryStrategy: u
   const unsubscribe = await pubsub.subscribe(jest.fn())
   unsubscribers.push(unsubscribe)
   const count = (name: string): number => fake.seen.filter(([word]) => word === name).length
-  // The fake clock holds back nextTick, so `ready` arrives after the first confirmation and sends another.
-  await until('the subscription', () => count('SUBSCRIBE') === 2 && pubsub.isSubscribed())
+  await until('the subscription', () => pubsub.isSubscribed())
   return { fake, pubsub, unsubscribe, count }
 }
 
@@ -112,21 +112,24 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     for (let round = 0; round < 3; round++) await probeOnce()
 
     expect(count('PING')).toBe(3)
-    expect(count('SUBSCRIBE')).toBe(2)
+    expect(count('SUBSCRIBE')).toBe(1)
     expect(pubsub.isSubscribed()).toBe(true)
     expect(warnings()).toEqual([])
   })
 
   // Scenario: the host's client has a commandTimeout shorter than the probe's deadline, and a PING
   // is answered later than that. Expected: the subscriber takes the whole deadline, same connection.
+  // The handshake and the first SUBSCRIBE keep the commandTimeout, so it is long enough for a loaded machine.
   it("gives a PING the whole deadline whatever the host's commandTimeout", async () => {
-    const { fake, pubsub, count } = await subscribedBus({ commandTimeout: 300 })
+    const { fake, pubsub, count } = await subscribedBus({ commandTimeout: 2_000 })
     const handshakes = count('HELLO')
     const thaw = freeze(fake)
 
     await probeOnce()
     await jest.advanceTimersByTimeAsync(PROBE_DEADLINE_MS - 1_000)
     thaw()
+    // The reply is on its way over a real socket; the clock is jumped again only after it is read.
+    await new Promise((resolve) => setTimeout(resolve, 30))
     await probeOnce()
 
     expect(count('HELLO')).toBe(handshakes)
@@ -187,7 +190,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     await until('the subscription', () => pubsub.isSubscribed())
     // The new connection is subscribed by the bus, whatever the host chose for ioredis's replay:
     // its `ready` sends one SUBSCRIBE.
-    expect(count('SUBSCRIBE')).toBe(3)
+    expect(count('SUBSCRIBE')).toBe(2)
   })
 
   // Scenario: the host's retryStrategy gives up, and the server freezes. Without the watch the
