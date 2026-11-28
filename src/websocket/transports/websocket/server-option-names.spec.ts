@@ -490,6 +490,12 @@ describe('what the packet guard relies on in engine.io', () => {
 })
 
 describe('the own keys the shadows give', () => {
+  // Scenario: the list a server is shadowed with. Expected: these three names. socket.io sets two of them itself on the
+  // servers the other cases build, and the cases below follow whatever the list holds, so only this one sees a lost name.
+  it('lists the names a server is shadowed with', () => {
+    expect(SERVER_INSTANCE_NAMES).toStrictEqual(['_corsMiddleware', '_serveClient', 'httpServer'])
+  })
+
   // Scenario: an empty object is given its own keys. Expected: exactly the names, and no other (a loop that read one past
   // the list would define a key named undefined).
   it.each([

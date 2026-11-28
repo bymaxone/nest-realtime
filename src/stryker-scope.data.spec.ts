@@ -1,0 +1,21 @@
+/**
+ * @fileoverview Pins the entries `stryker-scope.data` requires of the shipped closure. The scope spec accepts any
+ * closure that contains them, so a shorter list would pass it.
+ *
+ * @layer tests
+ */
+import { EXPECTED } from './stryker-scope.data'
+
+describe('the expected shipped entries', () => {
+  // Scenario: the list the scope spec looks for in the closure. Expected: the barrel of each of the six entry points.
+  it('names the six entry barrels', () => {
+    expect(EXPECTED.includes).toStrictEqual([
+      'src/internal/index.ts',
+      'src/server/index.ts',
+      'src/websocket/index.ts',
+      'src/observability/index.ts',
+      'src/shared/index.ts',
+      'src/react/index.ts'
+    ])
+  })
+})
