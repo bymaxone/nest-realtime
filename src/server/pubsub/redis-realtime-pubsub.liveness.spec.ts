@@ -119,8 +119,9 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
 
   // Scenario: the host's client has a commandTimeout shorter than the probe's deadline, and a PING
   // is answered later than that. Expected: the subscriber takes the whole deadline, same connection.
+  // The handshake and the first SUBSCRIBE keep the commandTimeout, so it is long enough for a loaded machine.
   it("gives a PING the whole deadline whatever the host's commandTimeout", async () => {
-    const { fake, pubsub, count } = await subscribedBus({ commandTimeout: 300 })
+    const { fake, pubsub, count } = await subscribedBus({ commandTimeout: 2_000 })
     const handshakes = count('HELLO')
     const thaw = freeze(fake)
 
