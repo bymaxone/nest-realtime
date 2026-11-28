@@ -108,6 +108,7 @@
   "scripts": {
     "build": "pnpm clean && tsup && node scripts/strip-bundle-comments.mjs",
     "check:exports": "attw --pack . --profile strict",
+    "check:trufflehog-version": "node scripts/check-trufflehog-version.mjs",
     "check:mutants": "node scripts/check-mutation-directives.mjs",
     "check:file-length": "node scripts/check-file-length.mjs",
     "check:function-length": "node scripts/check-function-length.mjs",
@@ -119,7 +120,7 @@
     "benchmark": "node scripts/benchmark/run.mjs",
     "check:surface": "node scripts/check-public-surface.mjs",
     "clean": "rm -rf dist coverage",
-    "lint": "eslint src test scripts && pnpm check:spec-headers && pnpm check:suppressions && node --test scripts/check-suppressions-baseline.test.mjs && node --test scripts/check-dist-fresh.test.mjs scripts/size-script.test.mjs scripts/check-mutation-directives.test.mjs",
+    "lint": "eslint src test scripts && pnpm check:spec-headers && pnpm check:suppressions && node --test scripts/check-suppressions-baseline.test.mjs && node --test scripts/check-dist-fresh.test.mjs scripts/size-script.test.mjs scripts/check-mutation-directives.test.mjs scripts/check-trufflehog-version.test.mjs",
     "lint:fix": "eslint src test scripts --fix",
     "mutation": "stryker run",
     "mutation:full": "node -e \"require('node:fs').rmSync('reports/stryker-incremental.json',{force:true,recursive:true})\" && stryker run",
