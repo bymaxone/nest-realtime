@@ -23,8 +23,9 @@ let warn: jest.SpyInstance
 const warnings = (): string[] => warn.mock.calls.map((call) => lineWithError(call[0]))
 
 beforeEach(() => {
-  // The clock follows real time, for the sockets, and can be jumped over the probe's waits.
-  jest.useFakeTimers({ advanceTimers: true })
+  // The clock follows real time, for the sockets, and can be jumped over the probe's waits. nextTick stays real: ioredis
+  // emits `ready` with it, and a faked one lets the load of the machine decide whether `ready` or the first reply is first.
+  jest.useFakeTimers({ advanceTimers: true, doNotFake: ['nextTick'] })
   warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
 })
@@ -59,8 +60,7 @@ async function subscribedBus(options: Partial<RedisOptions> | { retryStrategy: u
   const unsubscribe = await pubsub.subscribe(jest.fn())
   unsubscribers.push(unsubscribe)
   const count = (name: string): number => fake.seen.filter(([word]) => word === name).length
-  // The fake clock holds back nextTick, so `ready` arrives after the first confirmation and sends another.
-  await until('the subscription', () => count('SUBSCRIBE') === 2 && pubsub.isSubscribed())
+  await until('the subscription', () => pubsub.isSubscribed())
   return { fake, pubsub, unsubscribe, count }
 }
 
@@ -112,7 +112,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     for (let round = 0; round < 3; round++) await probeOnce()
 
     expect(count('PING')).toBe(3)
-    expect(count('SUBSCRIBE')).toBe(2)
+    expect(count('SUBSCRIBE')).toBe(1)
     expect(pubsub.isSubscribed()).toBe(true)
     expect(warnings()).toEqual([])
   })
@@ -187,7 +187,7 @@ describe('RedisRealtimePubSub: the PING watch of the subscriber', () => {
     await until('the subscription', () => pubsub.isSubscribed())
     // The new connection is subscribed by the bus, whatever the host chose for ioredis's replay:
     // its `ready` sends one SUBSCRIBE.
-    expect(count('SUBSCRIBE')).toBe(3)
+    expect(count('SUBSCRIBE')).toBe(2)
   })
 
   // Scenario: the host's retryStrategy gives up, and the server freezes. Without the watch the
