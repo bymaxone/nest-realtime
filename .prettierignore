@@ -1,6 +1,6 @@
 # The function-length check and its specs are the family templates' files,
 # kept byte-identical to bymaxone/.github's copy: reformatting them here would make every later
-# sync a diff, and the templates are written without trailing commas.
+# sync a diff.
 scripts/check-function-length.mjs
 scripts/function-length-key.mjs
 src/check-function-length.spec.ts
