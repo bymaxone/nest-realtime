@@ -457,7 +457,7 @@ This section lists the bounds the library applies, what happens when each one is
 
 ### Known limits
 
-**ioredis 6.1.0 needs `@types/redis-errors` to type-check.** Its declarations import `redis-errors` and the types for it are not installed with it, so `tsc` reports two `TS7016` errors in `ioredis/built/errors/` with `skipLibCheck: false`, in any project that imports ioredis, with or without this library. Measured on 6.1.0; 6.0.0 does not have them. Add `@types/redis-errors` to your `devDependencies`, or set `skipLibCheck: true`.
+**ioredis 6.1.0 needs `@types/redis-errors` to type-check.** Its declarations import `redis-errors` and the types for it are not installed with it, so `tsc` reports `TS7016` errors in `ioredis/built/errors/` with `skipLibCheck: false`, in any project that imports ioredis, with or without this library. Measured on 6.1.0; 6.0.0 does not have them. Add `@types/redis-errors` to your `devDependencies`, or set `skipLibCheck: true`.
 
 **A WebSocket call can resolve although its cross-node publish failed.** `@socket.io/redis-adapter` does not wait for its own publish, so an emit, `disconnect` or `disconnectUser` can resolve when it failed: other nodes may miss the event, and their sockets may stay connected. With `websocket.redisAdapter` the library handles the rejection, logs `REALTIME_ADAPTER_PUBLISH_FAILED` and counts it in `bymax_realtime_adapter_publish_failures_total`. Reported upstream as [socket.io-redis-adapter#578](https://github.com/socketio/socket.io-redis-adapter/issues/578).
 

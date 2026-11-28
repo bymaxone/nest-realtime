@@ -9,7 +9,7 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ### Documentation
 
-- **ioredis 6.1.0.** The README now says two things about this version, which the `ioredis` peer range admits: type-checking with `skipLibCheck: false` needs `@types/redis-errors`, and a Redis maintenance window raises a `commandTimeout` or `socketTimeout` set on your client to at least 10,000 ms.
+- **ioredis 6.1.0.** The README now covers this version, which the `ioredis` peer range admits: type-checking with `skipLibCheck: false` needs `@types/redis-errors`, and a Redis maintenance window raises a `commandTimeout` or `socketTimeout` set on your client to at least 10,000 ms.
   - **Apply to a derived backend:** on ioredis 6.1.0, add `@types/redis-errors` to `devDependencies` if `tsc` reports `TS7016` for `redis-errors`. Nothing to change in the library's API or behaviour.
 
 ## [1.2.40] - 2026-11-27
