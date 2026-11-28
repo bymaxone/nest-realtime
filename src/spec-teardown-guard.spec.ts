@@ -67,7 +67,7 @@ function unguardedTeardowns(source: string): string[] {
       const [, name, optional, method] = call
       if (name === undefined || !handles.has(name) || optional === '?') continue
       const tested = new RegExp(
-        `if\\s*\\(\\s*${name}\\b|\\b${name}\\s*&&|\\b${name}\\s*!==?\\s*undefined`,
+        `if\\s*\\(\\s*${name}\\b|\\b${name}\\s*&&|\\b${name}\\s*!==?\\s*undefined`
       )
       if (!tested.test(body.slice(0, call.index))) found.push(`${name}.${method ?? ''}()`)
     }
@@ -105,23 +105,23 @@ describe('the teardown scan', () => {
   it.each([
     [
       'declared with undefined and closed with ?.',
-      'let app: App | undefined\nafterAll(async () => { await app?.close() })',
+      'let app: App | undefined\nafterAll(async () => { await app?.close() })'
     ],
     ['tested first with if', 'let app: App\nafterAll(async () => { if (app) await app.close() })'],
     ['tested first with &&', 'let app: App\nafterAll(async () => { app && (await app.close()) })'],
     [
       'written as a function expression and guarded',
-      'let app: App\nafterAll(async function () { await app?.close() })',
+      'let app: App\nafterAll(async function () { await app?.close() })'
     ],
     ['not a handle the file declares', 'afterAll(async () => { await other.close() })'],
     [
       'an afterEach, which the scan leaves out',
-      'let app: App\nafterEach(async () => { await app.close() })',
+      'let app: App\nafterEach(async () => { await app.close() })'
     ],
     [
       'named only in a comment',
-      'let app: App\nafterAll(async () => {\n // app.close() would throw\n })',
-    ],
+      'let app: App\nafterAll(async () => {\n // app.close() would throw\n })'
+    ]
   ])('leaves a teardown that is %s', (_name, source) => {
     expect(unguardedTeardowns(source)).toStrictEqual([])
   })
@@ -130,22 +130,22 @@ describe('the teardown scan', () => {
     ['a function expression', 'let app: App\nafterAll(async function () { await app.close() })'],
     [
       'a named function expression',
-      'let app: App\nafterAll(async function t() { await app.close() })',
+      'let app: App\nafterAll(async function t() { await app.close() })'
     ],
     [
       'an arrow with a return type',
-      'let app: App\nafterAll(async (): Promise<void> => { await app.close() })',
+      'let app: App\nafterAll(async (): Promise<void> => { await app.close() })'
     ],
     [
       'a close inside Promise.all',
-      'let app: App\nafterAll(async () => { await Promise.all([app.close()]) })',
+      'let app: App\nafterAll(async () => { await Promise.all([app.close()]) })'
     ],
     ['a non-null assertion', 'let app: App\nafterAll(async () => { await app!.close() })'],
     ['a definite-assignment handle', 'let app!: App\nafterAll(async () => { await app.close() })'],
     [
       'a test that comes only after the close',
-      'let app: App\nafterAll(async () => { await app.close(); if (app) jest.restoreAllMocks() })',
-    ],
+      'let app: App\nafterAll(async () => { await app.close(); if (app) jest.restoreAllMocks() })'
+    ]
   ])('finds an unguarded close written as %s', (_name, source) => {
     expect(unguardedTeardowns(source)).toStrictEqual(['app.close()'])
   })
@@ -157,8 +157,8 @@ describe('every spec in the repository', () => {
       .filter((path) => !path.endsWith(OWN_NAME))
       .flatMap((path) =>
         unguardedTeardowns(readFileSync(path, 'utf8')).map(
-          (call) => `${relative('.', path)}: ${call}`,
-        ),
+          (call) => `${relative('.', path)}: ${call}`
+        )
       )
 
     expect(offenders).toStrictEqual([])

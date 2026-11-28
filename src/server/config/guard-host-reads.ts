@@ -4,7 +4,7 @@
  */
 import {
   REALTIME_ERROR_CODES,
-  type RealtimeErrorCode,
+  type RealtimeErrorCode
 } from '../../shared/constants/error-codes.constants'
 import { realtimeError } from '../utils/realtime-error'
 
@@ -37,7 +37,7 @@ export function guardHostReads<T>(what: string, read: () => T): T {
     throw realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `${what} could not be read: a getter or a proxy on it throws`,
-      { who: 'BymaxRealtimeModule', cause: error },
+      { who: 'BymaxRealtimeModule', cause: error }
     )
   }
 }
@@ -57,7 +57,7 @@ export function guardHostReads<T>(what: string, read: () => T): T {
  */
 export function awaitHostResult<T>(
   returned: T | PromiseLike<T>,
-  what = 'the options',
+  what = 'the options'
 ): Promise<{ readonly value: T }> {
   const then = guardHostReads(what, () => (returned as { then?: unknown } | null | undefined)?.then)
   if (typeof then !== 'function') return Promise.resolve({ value: returned as T })

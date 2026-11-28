@@ -25,7 +25,7 @@ function build(opts?: {
 }) {
   const options = {
     transport: 'sse' as const,
-    authenticator: { authenticate: async () => null },
+    authenticator: { authenticate: async () => null }
   }
   const publish = jest.fn().mockResolvedValue(undefined)
   const subscribe = jest.fn().mockResolvedValue(jest.fn().mockResolvedValue(undefined))
@@ -41,7 +41,7 @@ function build(opts?: {
     opts?.hooks ?? {},
     options,
     'inst-1',
-    opts?.offlineQueue,
+    opts?.offlineQueue
   )
   return { transport, publish }
 }
@@ -55,7 +55,7 @@ describe('SseTransport delivery failures', () => {
     await expect(transport.emitToUser('u1', 'foo', {})).resolves.toBeUndefined()
     await new Promise((resolve) => setImmediate(resolve))
     expect(onDeliveryFailure).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 'REALTIME_PUBSUB_UNAVAILABLE', op: 'emitToUser' }),
+      expect.objectContaining({ code: 'REALTIME_PUBSUB_UNAVAILABLE', op: 'emitToUser' })
     )
   })
 
@@ -74,14 +74,14 @@ describe('SseTransport delivery failures', () => {
           event: 'REALTIME_DELIVERY_FAILED',
           op: 'emitToTenant',
           message: 'pubsub.publish failed',
-          err: expect.objectContaining({ message: 'redis down' }),
-        }),
+          err: expect.objectContaining({ message: 'redis down' })
+        })
       )
       expect(onDeliveryFailure).toHaveBeenCalledTimes(1)
       expect(onDeliveryFailure).toHaveBeenCalledWith({
         code: 'REALTIME_PUBSUB_UNAVAILABLE',
         op: 'emitToTenant',
-        error: expect.objectContaining({ message: 'redis down' }),
+        error: expect.objectContaining({ message: 'redis down' })
       })
     } finally {
       warnSpy.mockRestore()
@@ -94,9 +94,9 @@ describe('SseTransport delivery failures', () => {
       'throws',
       () => {
         throw new Error('hook boom')
-      },
+      }
     ],
-    ['rejects', () => Promise.reject(new Error('hook boom'))],
+    ['rejects', () => Promise.reject(new Error('hook boom'))]
   ])(
     'an onDeliveryFailure hook that %s does not fail the emit',
     async (_label, onDeliveryFailure) => {
@@ -113,15 +113,15 @@ describe('SseTransport delivery failures', () => {
             event: 'REALTIME_HOOK_FAILED',
             hook: 'onDeliveryFailure',
             message: 'onDeliveryFailure hook failed',
-            err: expect.objectContaining({ message: 'hook boom' }),
-          }),
+            err: expect.objectContaining({ message: 'hook boom' })
+          })
         )
         expect(unhandled).not.toHaveBeenCalled()
       } finally {
         process.off('unhandledRejection', unhandled)
         warnSpy.mockRestore()
       }
-    },
+    }
   )
 
   // The offline append is awaited: the emit does not resolve before the queue has answered.
@@ -131,12 +131,12 @@ describe('SseTransport delivery failures', () => {
       () =>
         new Promise<void>((resolve) => {
           finish = resolve
-        }),
+        })
     )
     const offlineQueue = {
       append,
       retrieveSince: jest.fn(),
-      acknowledge: jest.fn(),
+      acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const { transport } = build({ offlineQueue })
     let resolved = false
@@ -158,13 +158,13 @@ describe('SseTransport delivery failures', () => {
     const offlineQueue = {
       append: jest.fn().mockRejectedValue(new Error('queue down')),
       retrieveSince: jest.fn(),
-      acknowledge: jest.fn(),
+      acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const { transport } = build({ offlineQueue, pubsub: new InMemoryPubSub() })
     const failure = await transport.emitToUser('u1', 'foo', {}).catch((error: unknown) => error)
     expectGenericServiceUnavailable(failure)
     expect((failure as Error).message).toBe(
-      '[SseTransport] REALTIME_TRANSPORT_UNAVAILABLE: foo for u1 has no delivery path: the user is offline here and the offline queue failed',
+      '[SseTransport] REALTIME_TRANSPORT_UNAVAILABLE: foo for u1 has no delivery path: the user is offline here and the offline queue failed'
     )
     expect(((failure as Error).cause as Error).message).toBe('queue down')
   })
@@ -173,12 +173,12 @@ describe('SseTransport delivery failures', () => {
     const offlineQueue = {
       append: jest.fn().mockRejectedValue(new Error('queue down')),
       retrieveSince: jest.fn(),
-      acknowledge: jest.fn(),
+      acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const { transport, publish } = build({ offlineQueue })
     publish.mockRejectedValueOnce(new Error('redis down'))
     await expect(transport.emitToUser('u1', 'foo', {})).rejects.toThrow(
-      '[SseTransport] REALTIME_TRANSPORT_UNAVAILABLE: foo for u1 has no delivery path: the user is offline here and the offline queue failed',
+      '[SseTransport] REALTIME_TRANSPORT_UNAVAILABLE: foo for u1 has no delivery path: the user is offline here and the offline queue failed'
     )
   })
 
@@ -186,22 +186,22 @@ describe('SseTransport delivery failures', () => {
   // same failure twice, so the hook hears only about failures behind a call that resolved.
   it.each([
     ['the bus cannot reach another instance', 'memory'],
-    ['the bus failed too', 'failed'],
+    ['the bus failed too', 'failed']
   ])('does not call onDeliveryFailure when the emit rejects because %s', async (_label, bus) => {
     const onDeliveryFailure = jest.fn()
     const offlineQueue = {
       append: jest.fn().mockRejectedValue(new Error('queue down')),
       retrieveSince: jest.fn(),
-      acknowledge: jest.fn(),
+      acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const { transport, publish } = build({
       offlineQueue,
       hooks: { onDeliveryFailure },
-      ...(bus === 'memory' ? { pubsub: new InMemoryPubSub() } : {}),
+      ...(bus === 'memory' ? { pubsub: new InMemoryPubSub() } : {})
     })
     if (bus === 'failed') publish.mockRejectedValueOnce(new Error('redis down'))
     await expect(transport.emitToUser('u1', 'foo', {})).rejects.toThrow(
-      '[SseTransport] REALTIME_TRANSPORT_UNAVAILABLE: foo for u1 has no delivery path: the user is offline here and the offline queue failed',
+      '[SseTransport] REALTIME_TRANSPORT_UNAVAILABLE: foo for u1 has no delivery path: the user is offline here and the offline queue failed'
     )
     await new Promise((resolve) => setImmediate(resolve))
     expect(onDeliveryFailure).not.toHaveBeenCalled()
@@ -214,13 +214,13 @@ describe('SseTransport delivery failures', () => {
     const offlineQueue = {
       append: jest.fn().mockRejectedValue(new Error('queue down')),
       retrieveSince: jest.fn(),
-      acknowledge: jest.fn(),
+      acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const { transport } = build({ offlineQueue, hooks: { onDeliveryFailure } })
     await expect(transport.emitToUser('u1', 'foo', {})).resolves.toBeUndefined()
     await new Promise((resolve) => setImmediate(resolve))
     expect(onDeliveryFailure).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 'REALTIME_TRANSPORT_UNAVAILABLE', op: 'offlineAppend' }),
+      expect.objectContaining({ code: 'REALTIME_TRANSPORT_UNAVAILABLE', op: 'offlineAppend' })
     )
   })
 
@@ -232,7 +232,7 @@ describe('SseTransport delivery failures', () => {
     const failure = await transport.disconnect('held-elsewhere').catch((error: unknown) => error)
     expectGenericServiceUnavailable(failure)
     expect((failure as Error).message).toBe(
-      '[SseTransport] REALTIME_PUBSUB_UNAVAILABLE: the revocation of held-elsewhere could not be published',
+      '[SseTransport] REALTIME_PUBSUB_UNAVAILABLE: the revocation of held-elsewhere could not be published'
     )
     expect(((failure as Error).cause as Error).message).toBe('redis down')
   })

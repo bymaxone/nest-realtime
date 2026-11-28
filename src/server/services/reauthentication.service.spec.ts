@@ -11,7 +11,7 @@ import {
   mkAuth,
   mkOptions,
   build,
-  withFakeClock,
+  withFakeClock
 } from '../../../test/fixtures/reauthentication/harness'
 import { RESERVED_EVENT_NAMES } from '../../shared/constants/reserved-events.constants'
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
@@ -82,7 +82,7 @@ describe('ReauthenticationService', () => {
     expect(revalidate).toHaveBeenCalledWith(
       'c1',
       expect.objectContaining({ userId: 'u1' }),
-      WITH_SIGNAL,
+      WITH_SIGNAL
     )
   })
 
@@ -97,7 +97,7 @@ describe('ReauthenticationService', () => {
       connections,
       realtime,
       auth,
-      mkOptions({ intervalSeconds: 10, cacheTtlMs: 120_000 }),
+      mkOptions({ intervalSeconds: 10, cacheTtlMs: 120_000 })
     )
     svc.onModuleInit()
     // First tick: revalidate called, cache set.
@@ -121,7 +121,7 @@ describe('ReauthenticationService', () => {
       connections,
       realtime,
       auth,
-      mkOptions({ intervalSeconds: 10, cacheTtlMs: 15_000 }),
+      mkOptions({ intervalSeconds: 10, cacheTtlMs: 15_000 })
     )
     withFakeClock(svc)
     svc.onModuleInit()
@@ -150,7 +150,7 @@ describe('ReauthenticationService', () => {
       connections,
       realtime,
       auth,
-      mkOptions({ intervalSeconds: 10, cacheTtlMs: 10_000 }),
+      mkOptions({ intervalSeconds: 10, cacheTtlMs: 10_000 })
     )
     withFakeClock(svc)
     svc.onModuleInit()
@@ -174,13 +174,13 @@ describe('ReauthenticationService', () => {
       connections,
       realtime,
       auth,
-      mkOptions({ intervalSeconds: 60, onFailure: 'disconnect' }),
+      mkOptions({ intervalSeconds: 60, onFailure: 'disconnect' })
     )
     await svc.runCycle()
     await flush()
     expect(realtime.disconnect).toHaveBeenCalledWith(
       'c1',
-      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
     )
     expect(realtime.emitToUser).not.toHaveBeenCalled()
   })
@@ -195,18 +195,18 @@ describe('ReauthenticationService', () => {
       connections,
       realtime,
       auth,
-      mkOptions({ intervalSeconds: 60, onFailure: 'event' }),
+      mkOptions({ intervalSeconds: 60, onFailure: 'event' })
     )
     await svc.runCycle()
     await flush()
     expect(realtime.emitToUser).toHaveBeenCalledWith(
       'u1',
       RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED,
-      { reason: REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED },
+      { reason: REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED }
     )
     expect(realtime.disconnect).toHaveBeenCalledWith(
       'c1',
-      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
     )
   })
 
@@ -219,12 +219,12 @@ describe('ReauthenticationService', () => {
     REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
     'CompositeTransport',
     'emitToUser failed on both transports',
-    new AggregateError([new Error('sse fail'), new Error('ws fail')], 'sse fail; ws fail'),
+    new AggregateError([new Error('sse fail'), new Error('ws fail')], 'sse fail; ws fail')
   )
   describe.each([
     ['sse', 'SSE has no delivery path', () => new Error('REALTIME_TRANSPORT_UNAVAILABLE: no path')],
     ['websocket', 'a websocket emit threw', () => new Error('socket.io error')],
-    ['sse', 'the composite failed on both transports', () => compositeFailure],
+    ['sse', 'the composite failed on both transports', () => compositeFailure]
   ] as const)(
     'when the failure event for a %s connection is rejected (%s)',
     (transport, _label, failure) => {
@@ -241,7 +241,7 @@ describe('ReauthenticationService', () => {
             realtime,
             mkAuth(revalidate),
             mkOptions({ intervalSeconds: 60, onFailure: 'event' }),
-            hooks,
+            hooks
           )
 
           await svc.runCycle()
@@ -250,7 +250,7 @@ describe('ReauthenticationService', () => {
           expect(realtime.disconnect).toHaveBeenCalledTimes(1)
           expect(realtime.disconnect).toHaveBeenCalledWith(
             'c1',
-            REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+            REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
           )
           expect(hooks.onReauthenticationFailed).toHaveBeenCalledTimes(1)
           expect(warnSpy).toHaveBeenCalledTimes(1)
@@ -259,14 +259,14 @@ describe('ReauthenticationService', () => {
               event: 'REALTIME_REAUTH_FAILED',
               connectionId: 'c1',
               message: `Reauthentication notification failed, disconnecting anyway`,
-              err: expect.objectContaining({ message: `${describeError(failure())}` }),
-            }),
+              err: expect.objectContaining({ message: `${describeError(failure())}` })
+            })
           )
         } finally {
           warnSpy.mockRestore()
         }
       })
-    },
+    }
   )
 
   // An emit that throws before it returns a promise is a failed notification like any other.
@@ -281,7 +281,7 @@ describe('ReauthenticationService', () => {
         mkConnections([mkRecord()]),
         realtime,
         mkAuth(jest.fn().mockResolvedValue(false)),
-        mkOptions({ intervalSeconds: 60, onFailure: 'event' }),
+        mkOptions({ intervalSeconds: 60, onFailure: 'event' })
       )
 
       await svc.runCycle()
@@ -292,8 +292,8 @@ describe('ReauthenticationService', () => {
           event: 'REALTIME_REAUTH_FAILED',
           connectionId: 'c1',
           message: 'Reauthentication notification failed, disconnecting anyway',
-          err: expect.objectContaining({ message: 'sync throw' }),
-        }),
+          err: expect.objectContaining({ message: 'sync throw' })
+        })
       )
     } finally {
       warnSpy.mockRestore()
@@ -316,7 +316,7 @@ describe('ReauthenticationService', () => {
       mkConnections([mkRecord()]),
       realtime,
       mkAuth(jest.fn().mockResolvedValue(false)),
-      mkOptions({ intervalSeconds: 60, onFailure: 'event' }),
+      mkOptions({ intervalSeconds: 60, onFailure: 'event' })
     )
 
     const cycle = svc.runCycle()
@@ -338,7 +338,7 @@ describe('ReauthenticationService', () => {
         mkConnections([mkRecord()]),
         realtime,
         mkAuth(revalidate),
-        mkOptions({ intervalSeconds: 60, onFailure: 'event' }),
+        mkOptions({ intervalSeconds: 60, onFailure: 'event' })
       )
 
       await svc.runCycle()
@@ -348,8 +348,8 @@ describe('ReauthenticationService', () => {
           event: 'REALTIME_REVOCATION_FAILED',
           connectionId: 'c1',
           message: 'Revocation failed, retrying next cycle',
-          err: expect.objectContaining({ message: 'REALTIME_PUBSUB_UNAVAILABLE' }),
-        }),
+          err: expect.objectContaining({ message: 'REALTIME_PUBSUB_UNAVAILABLE' })
+        })
       )
       await svc.runCycle()
       expect(realtime.disconnect).toHaveBeenCalledTimes(2)
@@ -373,12 +373,12 @@ describe('ReauthenticationService', () => {
     // c1 threw → fail-closed: c1 is disconnected.
     expect(realtime.disconnect).toHaveBeenCalledWith(
       'c1',
-      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
     )
     // c2 succeeded → not disconnected.
     expect(realtime.disconnect).not.toHaveBeenCalledWith(
       'c2',
-      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
     )
   })
 
@@ -395,12 +395,12 @@ describe('ReauthenticationService', () => {
         connections,
         realtime,
         mkAuth(revalidate),
-        mkOptions({ intervalSeconds: 60 }),
+        mkOptions({ intervalSeconds: 60 })
       )
       await expect(svc.runCycle()).resolves.toBeUndefined()
       expect(realtime.disconnect).toHaveBeenCalledWith(
         'c2',
-        REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+        REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
       )
       expect(warnSpy).toHaveBeenCalledWith(expect.objectContaining({ connectionId: 'c1' }))
       await svc.runCycle()
@@ -418,7 +418,7 @@ describe('ReauthenticationService', () => {
         mkConnections([]),
         mkRealtime(),
         mkAuth(jest.fn()),
-        mkOptions({ intervalSeconds: 1 }),
+        mkOptions({ intervalSeconds: 1 })
       )
       const cycle = jest.spyOn(svc, 'runCycle').mockRejectedValue(new Error('cycle boom'))
       svc.onModuleInit()
@@ -427,8 +427,8 @@ describe('ReauthenticationService', () => {
       expect(warnSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           message: 'Reauthentication cycle failed',
-          err: expect.objectContaining({ message: expect.stringContaining('cycle boom') }),
-        }),
+          err: expect.objectContaining({ message: expect.stringContaining('cycle boom') })
+        })
       )
       svc.onApplicationShutdown()
     } finally {
@@ -447,7 +447,7 @@ describe('ReauthenticationService', () => {
     await flush()
     expect(realtime.disconnect).toHaveBeenCalledWith(
       'c1',
-      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
     )
   })
 
@@ -476,7 +476,7 @@ describe('ReauthenticationService', () => {
     await svc.runCycle()
     await flush()
     expect(hooks.onReauthenticationFailed).toHaveBeenCalledWith(
-      expect.objectContaining({ connectionId: 'c1', userId: 'u1', transport: 'sse' }),
+      expect.objectContaining({ connectionId: 'c1', userId: 'u1', transport: 'sse' })
     )
   })
 
@@ -485,7 +485,7 @@ describe('ReauthenticationService', () => {
     const revalidate = jest.fn().mockResolvedValue(false)
     const record: ConnectionRecord = {
       ...mkRecord(),
-      originalAuth: { userId: 'u1', tenantId: 't1', roles: ['admin'], metadata: undefined },
+      originalAuth: { userId: 'u1', tenantId: 't1', roles: ['admin'], metadata: undefined }
     }
     const connections = mkConnections([record])
     const auth = mkAuth(revalidate)
@@ -494,7 +494,7 @@ describe('ReauthenticationService', () => {
     await svc.runCycle()
     await flush()
     expect(hooks.onReauthenticationFailed).toHaveBeenCalledWith(
-      expect.objectContaining({ roles: ['admin'] }),
+      expect.objectContaining({ roles: ['admin'] })
     )
   })
 
@@ -508,7 +508,7 @@ describe('ReauthenticationService', () => {
     await svc.runCycle()
     await flush()
     expect(hooks.onReauthenticationFailed).toHaveBeenCalledWith(
-      expect.objectContaining({ roles: undefined }),
+      expect.objectContaining({ roles: undefined })
     )
   })
 
@@ -521,8 +521,8 @@ describe('ReauthenticationService', () => {
         userId: 'u1',
         tenantId: 't1',
         roles: undefined,
-        metadata: { traceId: 'trace-1' },
-      },
+        metadata: { traceId: 'trace-1' }
+      }
     }
     const connections = mkConnections([record])
     const auth = mkAuth(revalidate)
@@ -531,7 +531,7 @@ describe('ReauthenticationService', () => {
     await svc.runCycle()
     await flush()
     expect(hooks.onReauthenticationFailed).toHaveBeenCalledWith(
-      expect.objectContaining({ metadata: { traceId: 'trace-1' } }),
+      expect.objectContaining({ metadata: { traceId: 'trace-1' } })
     )
   })
 
@@ -545,7 +545,7 @@ describe('ReauthenticationService', () => {
     await svc.runCycle()
     await flush()
     expect(hooks.onReauthenticationFailed).toHaveBeenCalledWith(
-      expect.objectContaining({ metadata: undefined }),
+      expect.objectContaining({ metadata: undefined })
     )
   })
 
@@ -557,20 +557,20 @@ describe('ReauthenticationService', () => {
     const wsRecord: ConnectionRecord = {
       ...mkRecord(),
       connectionId: 'c-ws',
-      transport: 'websocket',
+      transport: 'websocket'
     }
     const connections = mkConnections([wsRecord])
     const svc = build(
       connections,
       mkRealtime(),
       mkAuth(revalidate),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
     await svc.runCycle()
     expect(revalidate).toHaveBeenCalledWith(
       'c-ws',
       expect.objectContaining({ userId: 'u1' }),
-      WITH_SIGNAL,
+      WITH_SIGNAL
     )
   })
 
@@ -581,7 +581,7 @@ describe('ReauthenticationService', () => {
     const wsRecord: ConnectionRecord = {
       ...mkRecord(),
       connectionId: 'c-ws',
-      transport: 'websocket',
+      transport: 'websocket'
     }
     const connections = mkConnections([wsRecord])
     const hooks = { onReauthenticationFailed: jest.fn().mockResolvedValue(undefined) }
@@ -590,12 +590,12 @@ describe('ReauthenticationService', () => {
       mkRealtime(),
       mkAuth(revalidate),
       mkOptions({ intervalSeconds: 60 }),
-      hooks,
+      hooks
     )
     await svc.runCycle()
     await flush()
     expect(hooks.onReauthenticationFailed).toHaveBeenCalledWith(
-      expect.objectContaining({ transport: 'websocket' }),
+      expect.objectContaining({ transport: 'websocket' })
     )
   })
 
@@ -612,7 +612,7 @@ describe('ReauthenticationService', () => {
     // Disconnect is still called despite the hook throwing.
     expect(realtime.disconnect).toHaveBeenCalledWith(
       'c1',
-      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
     )
   })
 
@@ -658,7 +658,7 @@ describe('ReauthenticationService', () => {
     const realtime = mkRealtime()
     const auth = mkAuth(revalidate)
     const hooks = {
-      onReauthenticationFailed: jest.fn().mockRejectedValue(new Error('hook-crash')),
+      onReauthenticationFailed: jest.fn().mockRejectedValue(new Error('hook-crash'))
     }
     const svc = build(connections, realtime, auth, mkOptions({ intervalSeconds: 60 }), hooks)
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -667,8 +667,8 @@ describe('ReauthenticationService', () => {
       await flush()
       expect(warnSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          err: expect.objectContaining({ message: expect.stringContaining('hook-crash') }),
-        }),
+          err: expect.objectContaining({ message: expect.stringContaining('hook-crash') })
+        })
       )
     } finally {
       warnSpy.mockRestore()
@@ -687,7 +687,7 @@ describe('ReauthenticationService', () => {
     await flush()
     expect(realtime.disconnect).toHaveBeenCalledWith(
       'c1',
-      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+      REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
     )
   })
 

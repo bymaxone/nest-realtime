@@ -7,7 +7,7 @@ import {
   awaitable,
   REALTIME_ERROR_CODES,
   realtimeError,
-  type BymaxRealtimeModuleOptions,
+  type BymaxRealtimeModuleOptions
 } from '@bymax-one/nest-realtime/internal'
 
 /** What engine.io hands `allowRequest` to answer with: `success` false refuses the upgrade with a 400. */
@@ -33,7 +33,7 @@ export function wantsPolicy(websocket: BymaxRealtimeModuleOptions['websocket']):
  */
 export function listDifference(
   built: readonly string[] = [],
-  own: readonly string[] = [],
+  own: readonly string[] = []
 ): string | undefined {
   if (built.length !== own.length) {
     return `the server's list has ${built.length} entries and this registration's has ${own.length}`
@@ -78,7 +78,7 @@ async function askHost(
   host: AllowRequest,
   self: unknown,
   request: IncomingMessage,
-  answer: Answer,
+  answer: Answer
 ): Promise<void> {
   let answered = false
   const once: Answer = (message, success) => {
@@ -104,7 +104,7 @@ async function askHost(
  */
 export function allowRequestFor(
   allowedOrigins: readonly string[] | undefined,
-  host: AllowRequest | undefined,
+  host: AllowRequest | undefined
 ): AllowRequest {
   return function policy(this: unknown, request, answer) {
     const origin = request.headers.origin
@@ -142,6 +142,6 @@ export function refuseHostAllowRequest(value: unknown): void {
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     'the gateway option allowRequest must be a function when websocket.allowedOrigins or websocket.websocketOnly is set',
-    { who: 'RealtimeIoAdapter' },
+    { who: 'RealtimeIoAdapter' }
   )
 }

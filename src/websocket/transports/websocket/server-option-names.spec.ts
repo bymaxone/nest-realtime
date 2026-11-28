@@ -32,7 +32,7 @@ import {
   serverOptionsWithOwnNames,
   shadowDecoder,
   shadowServerInstance,
-  shadowSocket,
+  shadowSocket
 } from './server-option-names'
 
 /** The names `cors` reads that its defaults name: the copy has them as its own, so nothing planted can answer. */
@@ -40,7 +40,7 @@ const CORS_DEFAULTED_NAMES = [
   'methods',
   'optionsSuccessStatus',
   'origin',
-  'preflightContinue',
+  'preflightContinue'
 ] as const
 
 /** The names engine.io reads off the server options that its defaults name. */
@@ -54,7 +54,7 @@ const SERVER_DEFAULTED_NAMES = [
   'pingTimeout',
   'transports',
   'upgradeTimeout',
-  'wsEngine',
+  'wsEngine'
 ] as const
 
 /**
@@ -73,7 +73,7 @@ const NOT_SERVER_OPTION_NAMES: Readonly<Record<string, string>> = {
   volatile: 'a per-packet flag of a client',
   strict: "an option of the v3 parser's utf8 encoder, which the parser gives itself",
   wsPreEncoded: 'a per-packet field engine.io sets for the ws transport',
-  wsPreEncodedFrame: 'a per-packet field engine.io sets for the ws transport',
+  wsPreEncodedFrame: 'a per-packet field engine.io sets for the ws transport'
 }
 
 /** The names the `cookie` package reads that engine.io's cookie defaults name, and the one it reads only to parse. */
@@ -81,7 +81,7 @@ const COOKIE_DEFAULTED_NAMES = ['httpOnly', 'path', 'sameSite'] as const
 
 /** What `cookie` reads of its options that is not read from the object engine.io hands it to write a cookie. */
 const COOKIE_NOT_WRITTEN_NAMES: Readonly<Record<string, string>> = {
-  decode: 'read only when a cookie is parsed, which engine.io does without options',
+  decode: 'read only when a cookie is parsed, which engine.io does without options'
 }
 
 /** The names `ws` reads of per-message deflate that engine.io's default or `ws` itself sets. */
@@ -106,7 +106,7 @@ function sources(directory: string, only?: string): string[] {
     return [
       readFileSync(path, 'utf8')
         .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/^\s*\/\/.*$/gm, ''),
+        .replace(/^\s*\/\/.*$/gm, '')
     ]
   })
 }
@@ -118,7 +118,7 @@ function namesRead(directory: string, carriers: readonly string[], only?: string
     const ids = new Set<string>(carriers)
     const alias = new RegExp(
       `(?:const|let|var)\\s+(\\w+)\\s*=\\s*(?:this\\.)?(?:${carriers.join('|')})\\s*(?:;|,|\\n)`,
-      'g',
+      'g'
     )
     for (const match of text.matchAll(alias)) ids.add(match[1] as string)
     for (const id of ids) {
@@ -126,7 +126,7 @@ function namesRead(directory: string, carriers: readonly string[], only?: string
       const patterns = [
         new RegExp(`\\b${carrier}\\??\\.([A-Za-z0-9_]+)`, 'g'),
         new RegExp(`\\b${carrier}\\??\\.?\\[\\s*['"]([A-Za-z0-9_]+)['"]\\s*\\]`, 'g'),
-        new RegExp(`['"]([A-Za-z0-9_]+)['"]\\s+in\\s+${carrier}\\b`, 'g'),
+        new RegExp(`['"]([A-Za-z0-9_]+)['"]\\s+in\\s+${carrier}\\b`, 'g')
       ]
       for (const pattern of patterns) {
         for (const match of text.matchAll(pattern)) names.add(match[1] as string)
@@ -160,12 +160,12 @@ describe('the option names the adapter gives an own key', () => {
   // server option, with the reason.
   it.each([
     ['engine.io', join(engineIoDir, 'build')],
-    ['socket.io', join(socketIoDir, 'dist')],
+    ['socket.io', join(socketIoDir, 'dist')]
   ])('hold every name the installed %s reads', (_name, directory) => {
     const known = [
       ...SERVER_OWN_NAMES,
       ...SERVER_DEFAULTED_NAMES,
-      ...Object.keys(NOT_SERVER_OPTION_NAMES),
+      ...Object.keys(NOT_SERVER_OPTION_NAMES)
     ]
 
     expect(missing(namesRead(directory, ['opts', '_opts', 'options']), known)).toStrictEqual([])
@@ -177,7 +177,7 @@ describe('the option names the adapter gives an own key', () => {
     const known = [
       ...COOKIE_OWN_NAMES,
       ...COOKIE_DEFAULTED_NAMES,
-      ...Object.keys(COOKIE_NOT_WRITTEN_NAMES),
+      ...Object.keys(COOKIE_NOT_WRITTEN_NAMES)
     ]
 
     expect(missing(namesRead(cookieDir, ['opt', 'options']), known)).toStrictEqual([])
@@ -187,7 +187,7 @@ describe('the option names the adapter gives an own key', () => {
     const known = [...DEFLATE_OWN_NAMES, ...DEFLATE_SET_NAMES]
 
     expect(
-      missing(namesRead(wsDeflateDir, ['options', '_options'], 'permessage-deflate.js'), known),
+      missing(namesRead(wsDeflateDir, ['options', '_options'], 'permessage-deflate.js'), known)
     ).toStrictEqual([])
   })
 
@@ -207,7 +207,7 @@ describe('the option names the adapter gives an own key', () => {
       'params',
       'strategy',
       'threshold',
-      'windowBits',
+      'windowBits'
     ])
   })
 
@@ -226,7 +226,7 @@ describe('the option names the adapter gives an own key', () => {
       [CORS_OWN_NAMES, CORS_DEFAULTED_NAMES],
       [SERVER_OWN_NAMES, SERVER_DEFAULTED_NAMES],
       [COOKIE_OWN_NAMES, COOKIE_DEFAULTED_NAMES],
-      [DEFLATE_OWN_NAMES, DEFLATE_SET_NAMES.filter((name) => name === 'threshold')],
+      [DEFLATE_OWN_NAMES, DEFLATE_SET_NAMES.filter((name) => name === 'threshold')]
     ]
 
     for (const [own, defaulted] of pairs) {
@@ -245,12 +245,12 @@ describe('the option names the adapter gives an own key', () => {
         'a(opts.plain, opts?.optional, opts["bracket"], "membership" in opts)',
         'const { destructured, renamed: other, ...rest } = opts',
         'b(alias.viaAlias)',
-        '// opts.inComment',
-      ].join('\n'),
+        '// opts.inComment'
+      ].join('\n')
     )
 
     expect([...namesRead(directory, ['opts'])].sort()).toStrictEqual(
-      ['bracket', 'destructured', 'membership', 'optional', 'plain', 'renamed', 'viaAlias'].sort(),
+      ['bracket', 'destructured', 'membership', 'optional', 'plain', 'renamed', 'viaAlias'].sort()
     )
   })
 })
@@ -258,7 +258,7 @@ describe('the option names the adapter gives an own key', () => {
 describe('the keys the WebSocket server accepts on Object.prototype', () => {
   /** This realm's root prototype, and the one Node's own classes end in, which differ under a test runner. */
   const roots: object[] = [
-    ...new Set<object>([Object.prototype, Object.getPrototypeOf(EventEmitter.prototype) as object]),
+    ...new Set<object>([Object.prototype, Object.getPrototypeOf(EventEmitter.prototype) as object])
   ]
 
   // Scenario: the runtime this suite runs in. Expected: every name `Object.prototype` holds is in the standard set, so a
@@ -266,7 +266,7 @@ describe('the keys the WebSocket server accepts on Object.prototype', () => {
   it('hold exactly the names this runtime puts on Object.prototype, in every root', () => {
     for (const root of roots) {
       const extra = Object.getOwnPropertyNames(root).filter(
-        (name) => !(STANDARD_OBJECT_PROTOTYPE_NAMES as readonly string[]).includes(name),
+        (name) => !(STANDARD_OBJECT_PROTOTYPE_NAMES as readonly string[]).includes(name)
       )
       expect(extra).toStrictEqual([])
     }
@@ -293,7 +293,7 @@ describe('the keys the WebSocket server accepts on Object.prototype', () => {
   const withDescriptor = <T>(
     name: string,
     descriptor: PropertyDescriptor | undefined,
-    run: () => T,
+    run: () => T
   ): T => {
     const before = Object.getOwnPropertyDescriptor(Object.prototype, name)
     if (descriptor === undefined)
@@ -315,7 +315,7 @@ describe('the keys the WebSocket server accepts on Object.prototype', () => {
 
       expect(withDescriptor(name, { ...before, value: 1 }, plantedKeyCount)).toBe(1)
       expect(plantedKeyCount()).toBe(0)
-    },
+    }
   )
 
   // Scenario: a standard name whose descriptor changed without a new value: made read-only, hidden from enumeration, made
@@ -324,11 +324,11 @@ describe('the keys the WebSocket server accepts on Object.prototype', () => {
     ['made read-only', (d: PropertyDescriptor) => ({ ...d, writable: false })],
     ['made enumerable', (d: PropertyDescriptor) => ({ ...d, enumerable: true })],
     ['made an accessor', () => ({ get: () => 1, configurable: true })],
-    ['removed', () => undefined],
+    ['removed', () => undefined]
   ])('count a standard name that was %s', (_what, change) => {
     const before = Object.getOwnPropertyDescriptor(
       Object.prototype,
-      'propertyIsEnumerable',
+      'propertyIsEnumerable'
     ) as PropertyDescriptor
 
     expect(withDescriptor('propertyIsEnumerable', change(before), plantedKeyCount)).toBe(1)
@@ -339,7 +339,7 @@ describe('the keys the WebSocket server accepts on Object.prototype', () => {
   it('does not count a standard name set to what it already was', () => {
     const before = Object.getOwnPropertyDescriptor(
       Object.prototype,
-      'toString',
+      'toString'
     ) as PropertyDescriptor
 
     expect(withDescriptor('toString', { ...before }, plantedKeyCount)).toBe(0)
@@ -349,12 +349,12 @@ describe('the keys the WebSocket server accepts on Object.prototype', () => {
   it.each([
     [
       1,
-      '1 change to Object.prototype or to a built-in the library calls found: the WebSocket server does not run while it is there',
+      '1 change to Object.prototype or to a built-in the library calls found: the WebSocket server does not run while it is there'
     ],
     [
       3,
-      '3 changes to Object.prototype or to a built-in the library calls found: the WebSocket server does not run while they are there',
-    ],
+      '3 changes to Object.prototype or to a built-in the library calls found: the WebSocket server does not run while they are there'
+    ]
   ])('say %p planted keys without naming them', (count, text) => {
     expect(plantedKeyMessage(count)).toBe(text)
   })
@@ -395,7 +395,7 @@ describe('corsWithOwnNames and serverOptionsWithOwnNames', () => {
     const asked: unknown[] = []
     const delegate = (
       request: unknown,
-      done: (error: unknown, options?: unknown) => void,
+      done: (error: unknown, options?: unknown) => void
     ): void => {
       asked.push(request)
       done(null, { origin: ['https://a.example'] })
@@ -404,11 +404,11 @@ describe('corsWithOwnNames and serverOptionsWithOwnNames', () => {
 
     ;(corsWithOwnNames(delegate) as (request: unknown, done: (...args: unknown[]) => void) => void)(
       'request',
-      (...args) => answers.push(args),
+      (...args) => answers.push(args)
     )
     ;(
       corsWithOwnNames((_request: unknown, done: (error: unknown, options?: unknown) => void) =>
-        done(new Error('refused'), false),
+        done(new Error('refused'), false)
       ) as (request: unknown, done: (...args: unknown[]) => void) => void
     )('request', (...args) => answers.push(args))
 
@@ -416,7 +416,7 @@ describe('corsWithOwnNames and serverOptionsWithOwnNames', () => {
     const [first, second] = answers as [unknown[], unknown[]]
     expect(first[0]).toBeNull()
     expect(Object.keys(first[1] as object).sort()).toStrictEqual(
-      [...CORS_OWN_NAMES, 'origin'].sort(),
+      [...CORS_OWN_NAMES, 'origin'].sort()
     )
     expect((second[0] as Error).message).toBe('refused')
     expect(second[1]).toBe(false)
@@ -440,7 +440,7 @@ describe('corsWithOwnNames and serverOptionsWithOwnNames', () => {
   it.each([
     ['cookie', COOKIE_OWN_NAMES],
     ['perMessageDeflate', DEFLATE_OWN_NAMES],
-    ['httpCompression', COMPRESSION_OWN_NAMES],
+    ['httpCompression', COMPRESSION_OWN_NAMES]
   ])('give the %s option the keys of the package that reads it', (key, names) => {
     const own = (value: unknown): Record<string, unknown> =>
       serverOptionsWithOwnNames({ [key]: value })[key] as Record<string, unknown>
@@ -482,7 +482,7 @@ describe('what the packet guard relies on in engine.io', () => {
     expect(server).toContain('this.middlewares[i](req, res,')
     expect(handler.indexOf('this.emit("packet", packet);')).toBeGreaterThan(-1)
     expect(handler.indexOf('this.emit("packet", packet);')).toBeLessThan(
-      handler.indexOf('switch (packet.type) {'),
+      handler.indexOf('switch (packet.type) {')
     )
     expect(handler).not.toContain('case "noop"')
     expect(handler).toMatch(/case "message":\s+this\.emit\("data", packet\.data\)/)
@@ -494,7 +494,7 @@ describe('the own keys the shadows give', () => {
   // the list would define a key named undefined).
   it.each([
     ['a server', shadowServerInstance, SERVER_INSTANCE_NAMES],
-    ['a socket', shadowSocket, SOCKET_LAZY_NAMES],
+    ['a socket', shadowSocket, SOCKET_LAZY_NAMES]
   ])('gives %s exactly its names', (_what, shadow, names) => {
     const target = {}
 
@@ -507,7 +507,7 @@ describe('the own keys the shadows give', () => {
   // target holds is not defined again.
   it.each([
     ['a server', shadowServerInstance, SERVER_INSTANCE_NAMES],
-    ['a socket', shadowSocket, SOCKET_LAZY_NAMES],
+    ['a socket', shadowSocket, SOCKET_LAZY_NAMES]
   ])('leaves a name %s already holds as it is', (_what, shadow, names) => {
     const target = Object.fromEntries(names.map((name) => [name, 7]))
 
@@ -568,7 +568,7 @@ describe('a symbol key planted on Object.prototype', () => {
       value: true,
       configurable: true,
       enumerable,
-      writable: true,
+      writable: true
     })
     try {
       return plantedKeyCount()
@@ -589,7 +589,7 @@ describe('a symbol key planted on Object.prototype', () => {
   it.each([
     ['a registered symbol under another key', Symbol.for('zz-other-registered-key'), false],
     ['an unregistered symbol with the description Jest uses', Symbol(JEST_KEY), false],
-    ['a registered symbol under another key, enumerable', Symbol.for('zz-other-enumerable'), true],
+    ['a registered symbol under another key, enumerable', Symbol.for('zz-other-enumerable'), true]
   ])('counts %s', (_name, key, enumerable) => {
     expect(countWith(key, enumerable)).toBe(1)
   })

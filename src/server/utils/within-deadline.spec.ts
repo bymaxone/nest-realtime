@@ -14,7 +14,7 @@ function whilePlanted<T>(target: object, run: () => T): T {
   Object.defineProperty(target, 'then', {
     value: () => undefined,
     configurable: true,
-    writable: true,
+    writable: true
   })
   try {
     return run()
@@ -26,7 +26,7 @@ function whilePlanted<T>(target: object, run: () => T): T {
 const ROOTS: readonly [string, object][] = [
   ['Object.prototype', Object.prototype],
   ['Array.prototype', Array.prototype],
-  ['Function.prototype', Function.prototype],
+  ['Function.prototype', Function.prototype]
 ]
 const REFUSED = { code: 'REALTIME_TRANSPORT_UNAVAILABLE' }
 
@@ -46,7 +46,7 @@ describe('withinDeadline', () => {
     const onSettled = jest.fn()
     const waiting = withinDeadline(Promise.reject(failure), 50, {
       timeoutError: () => new Error('late'),
-      onSettled,
+      onSettled
     })
 
     await expect(waiting).rejects.toBe(failure)
@@ -61,7 +61,7 @@ describe('withinDeadline', () => {
         order.push('error')
         return lateError
       },
-      onExpire: () => order.push('expire'),
+      onExpire: () => order.push('expire')
     })
     const outcome = (async () => {
       try {
@@ -134,7 +134,7 @@ describe('withinDeadline', () => {
   // prototypes after the wait cannot answer for it.
   it('settles with a box that has no prototype', async () => {
     const box = await withinDeadline({ userId: 'alice' }, 50, {
-      timeoutError: () => new Error('late'),
+      timeoutError: () => new Error('late')
     })
 
     expect(Object.getPrototypeOf(box)).toBeNull()
@@ -145,7 +145,7 @@ describe('withinDeadline', () => {
   it.each(ROOTS)('refuses a then planted on %s before the call', async (_name, root) => {
     const onSettled = jest.fn()
     const waiting = whilePlanted(root, () =>
-      withinDeadline(Promise.resolve(1), 50, { timeoutError: () => new Error('late'), onSettled }),
+      withinDeadline(Promise.resolve(1), 50, { timeoutError: () => new Error('late'), onSettled })
     )
 
     await expect(waiting).rejects.toMatchObject(REFUSED)
@@ -172,7 +172,7 @@ describe('withinDeadline', () => {
   // released when the call settles, and the wait nobody holds leaves nothing unhandled.
   it.each([
     ['answers', false],
-    ['rejects', true],
+    ['rejects', true]
   ])(
     'refuses when the timer plants a then, and still releases the call when it later %s',
     async (_name, rejects) => {
@@ -186,7 +186,7 @@ describe('withinDeadline', () => {
       const timers = jest.spyOn(global, 'setTimeout').mockImplementation(((...args: unknown[]) => {
         Object.defineProperty(Object.prototype, 'then', {
           value: () => undefined,
-          configurable: true,
+          configurable: true
         })
         return { unref: () => undefined, args }
       }) as unknown as typeof setTimeout)
@@ -209,7 +209,7 @@ describe('withinDeadline', () => {
 
       expect(onSettled).toHaveBeenCalledTimes(1)
       expect(unhandled).not.toHaveBeenCalled()
-    },
+    }
   )
 
   // Scenario: a then is planted before the wait starts, so it refuses before the timer is armed. Expected: no timer is
@@ -217,7 +217,7 @@ describe('withinDeadline', () => {
   it('arms no timer for a wait that refused before it started', async () => {
     const onExpire = jest.fn()
     const waiting = whilePlanted(Object.prototype, () =>
-      withinDeadline(1, 50, { timeoutError: () => new Error('late'), onExpire }),
+      withinDeadline(1, 50, { timeoutError: () => new Error('late'), onExpire })
     )
     await expect(waiting).rejects.toMatchObject(REFUSED)
 
@@ -236,8 +236,8 @@ describe('withinDeadline', () => {
       await expect(
         withinDeadline(Promise.resolve(1), 50, {
           timeoutError: () => new Error('late'),
-          onSettled,
-        }),
+          onSettled
+        })
       ).rejects.toThrow('no timer')
     } finally {
       timers.mockRestore()
@@ -250,7 +250,7 @@ describe('withinDeadline', () => {
   // Scenario: nobody reads the outcome (a revocation). Expected: a planted then does not stop the wait.
   it('does not refuse a wait whose outcome is unread', async () => {
     const waiting = whilePlanted(Object.prototype, () =>
-      withinDeadline(1, 50, { timeoutError: () => new Error('late'), outcomeUnread: true }),
+      withinDeadline(1, 50, { timeoutError: () => new Error('late'), outcomeUnread: true })
     )
 
     expect((await waiting).v).toBe(1)
@@ -283,7 +283,7 @@ describe('withinDeadline', () => {
 describe('firstOf', () => {
   it.each([
     ['the first', Promise.resolve('a'), never(), 'a'],
-    ['the second', never(), Promise.resolve('b'), 'b'],
+    ['the second', never(), Promise.resolve('b'), 'b']
   ])('settles with %s to settle', async (_label, first, second, expected) => {
     expect((await firstOf(first, second)).v).toBe(expected)
   })
@@ -310,14 +310,14 @@ describe('firstOf', () => {
       const unhandled = jest.fn()
       process.on('unhandledRejection', unhandled)
       const waiting = whilePlanted(root, () =>
-        firstOf(Promise.resolve('a'), Promise.reject(new Error('lost'))),
+        firstOf(Promise.resolve('a'), Promise.reject(new Error('lost')))
       )
       await expect(waiting).rejects.toMatchObject(REFUSED)
       await new Promise((resolve) => setImmediate(resolve))
       process.off('unhandledRejection', unhandled)
 
       expect(unhandled).not.toHaveBeenCalled()
-    },
+    }
   )
 })
 

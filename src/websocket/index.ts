@@ -13,5 +13,5 @@ export { RealtimeIoAdapter } from './transports/websocket/realtime-io-adapter'
 export { CompositeTransport } from './transports/composite/composite.transport'
 export type {
   WebSocketRealtimeModuleAsyncOptions,
-  WebSocketRealtimeModuleOptions,
+  WebSocketRealtimeModuleOptions
 } from '@bymax-one/nest-realtime/internal'

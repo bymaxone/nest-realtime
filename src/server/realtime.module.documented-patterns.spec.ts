@@ -15,7 +15,7 @@ import { RealtimeService } from './services/realtime.service'
 import type { SseTransport } from './transports/sse/sse.transport'
 import {
   REALTIME_HOOKS_TOKEN,
-  REALTIME_TRANSPORT_TOKEN,
+  REALTIME_TRANSPORT_TOKEN
 } from './constants/injection-tokens.constants'
 import type { ConnectionEventMeta, IConnectionLifecycleHooks } from './interfaces'
 
@@ -32,7 +32,7 @@ function mkMeta(roles: readonly string[] | undefined): ConnectionEventMeta {
     transport: 'sse',
     ip: '127.0.0.1',
     userAgent: undefined,
-    connectedAt: new Date(),
+    connectedAt: new Date()
   }
 }
 
@@ -82,11 +82,11 @@ function roleRoomModule() {
               if (!meta.roles?.includes('admin')) return
               const realtime = moduleRef.get(RealtimeService)
               await realtime.joinRoom(meta.connectionId, 'role:admin')
-            },
-          },
-        }),
-      }),
-    ],
+            }
+          }
+        })
+      })
+    ]
   }).compile()
 }
 
@@ -136,10 +136,10 @@ describe('README — role-scoped rooms', () => {
           useFactory: (moduleRef: ModuleRef) => ({
             transport: 'sse' as const,
             authenticator,
-            hooks: { onConnect: joinRoleRoom(moduleRef, 'admin', 'role:admin') },
-          }),
-        }),
-      ],
+            hooks: { onConnect: joinRoleRoom(moduleRef, 'admin', 'role:admin') }
+          })
+        })
+      ]
     }).compile()
     await mod.init()
     const joinRoom = jest

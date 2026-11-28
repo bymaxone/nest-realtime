@@ -27,7 +27,7 @@ describe('describeReceived', () => {
     [new Map(), 'a built-in object'],
     [new Date(0), 'a built-in object'],
     [new (class Own {})(), 'an object'],
-    [Object.create(null), 'an object'],
+    [Object.create(null), 'an object']
   ])('describes %p as %s', (value, expected) => {
     expect(describeReceived(value)).toBe(expected)
   })

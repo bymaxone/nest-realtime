@@ -42,16 +42,16 @@ async function boot(options: Partial<Omit<BymaxRealtimeModuleOptions, 'transport
       BymaxRealtimeWebSocketModule.forRoot({
         transport: 'websocket',
         authenticator: {
-          authenticate: async (context) => ({ userId: String(context.query['user']) }),
+          authenticate: async (context) => ({ userId: String(context.query['user']) })
         },
         hooks: {
           onDisconnect: (meta) => {
             reasons.push(meta.reason)
-          },
+          }
         },
-        ...options,
-      }),
-    ],
+        ...options
+      })
+    ]
   }).compile()
   app = module.createNestApplication()
   app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -61,7 +61,7 @@ async function boot(options: Partial<Omit<BymaxRealtimeModuleOptions, 'transport
     const socket = ioClient(`http://localhost:${port}`, {
       transports: ['websocket'],
       reconnection: false,
-      query: { user },
+      query: { user }
     })
     clients.push(socket)
     await new Promise<void>((resolve, reject) => {

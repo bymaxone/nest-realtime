@@ -10,7 +10,7 @@ import {
   mkRealtime,
   mkAuth,
   mkOptions,
-  build,
+  build
 } from '../../../test/fixtures/reauthentication/harness'
 
 describe('ReauthenticationService: a failing onReauthenticationFailed hook', () => {
@@ -23,14 +23,14 @@ describe('ReauthenticationService: a failing onReauthenticationFailed hook', () 
     const hooks = {
       onReauthenticationFailed: jest.fn(() => {
         throw new Error('hook down')
-      }),
+      })
     }
     const svc = build(
       connections,
       realtime,
       mkAuth(revalidate),
       mkOptions({ intervalSeconds: 60 }),
-      hooks,
+      hooks
     )
 
     await svc.runCycle()
@@ -49,7 +49,7 @@ describe('ReauthenticationService: a failing onReauthenticationFailed hook', () 
       realtime,
       mkAuth(revalidate),
       mkOptions({ intervalSeconds: 60 }),
-      hooks,
+      hooks
     )
 
     await svc.runCycle()
@@ -61,8 +61,8 @@ describe('ReauthenticationService: a failing onReauthenticationFailed hook', () 
         event: 'REALTIME_HOOK_FAILED',
         hook: 'onReauthenticationFailed',
         message: 'onReauthenticationFailed hook failed',
-        err: expect.objectContaining({ message: 'hook down' }),
-      }),
+        err: expect.objectContaining({ message: 'hook down' })
+      })
     )
     warn.mockRestore()
   })

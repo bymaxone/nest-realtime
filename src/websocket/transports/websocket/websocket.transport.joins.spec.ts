@@ -13,7 +13,7 @@ import {
   RoomRegistry,
   REALTIME_AUTHENTICATOR_TOKEN,
   REALTIME_HOOKS_TOKEN,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '@bymax-one/nest-realtime/internal'
 import { WebSocketTransport } from './websocket.transport'
 
@@ -32,7 +32,7 @@ function makeSocket(joined: Joined, between: () => void) {
       await Promise.resolve()
     },
     leave: async (): Promise<void> => undefined,
-    disconnect: () => undefined,
+    disconnect: () => undefined
   }
 }
 
@@ -49,8 +49,8 @@ describe('WebSocketTransport, with a built-in replaced after admission', () => {
         AuthenticationGate,
         { provide: REALTIME_AUTHENTICATOR_TOKEN, useValue: { authenticate: async () => null } },
         { provide: REALTIME_HOOKS_TOKEN, useValue: {} },
-        { provide: REALTIME_OPTIONS_TOKEN, useValue: {} },
-      ],
+        { provide: REALTIME_OPTIONS_TOKEN, useValue: {} }
+      ]
     }).compile()
     transport = module.get(WebSocketTransport)
     rooms = module.get(RoomRegistry)
@@ -63,7 +63,7 @@ describe('WebSocketTransport, with a built-in replaced after admission', () => {
     const admitted = Object.freeze(['workspace:w1'])
     const original = Object.getOwnPropertyDescriptor(
       Array.prototype,
-      Symbol.iterator,
+      Symbol.iterator
     ) as PropertyDescriptor
     const joined: Joined = []
     const socket = makeSocket(joined, () => {
@@ -73,7 +73,7 @@ describe('WebSocketTransport, with a built-in replaced after admission', () => {
           return (original.value as () => Iterator<string>).call(source)
         },
         configurable: true,
-        writable: true,
+        writable: true
       })
     })
     let error: unknown
@@ -81,7 +81,7 @@ describe('WebSocketTransport, with a built-in replaced after admission', () => {
       await transport.registerSocket(socket as never, {
         userId: 'u-1',
         tenantId: 't1',
-        rooms: admitted,
+        rooms: admitted
       })
     } catch (caught) {
       error = caught
@@ -100,13 +100,13 @@ describe('WebSocketTransport, with a built-in replaced after admission', () => {
     const joined: Joined = []
     const original = Object.getOwnPropertyDescriptor(
       String.prototype,
-      'startsWith',
+      'startsWith'
     ) as PropertyDescriptor
     const socket = makeSocket(joined, () => {
       Object.defineProperty(String.prototype, 'startsWith', {
         value: () => false,
         configurable: true,
-        writable: true,
+        writable: true
       })
     })
     let error: unknown
@@ -114,7 +114,7 @@ describe('WebSocketTransport, with a built-in replaced after admission', () => {
       await transport.registerSocket(socket as never, {
         userId: 'u-1',
         tenantId: 't1',
-        rooms: Object.freeze(['workspace:w1', 'workspace:w2']),
+        rooms: Object.freeze(['workspace:w1', 'workspace:w2'])
       })
     } catch (caught) {
       error = caught
@@ -133,13 +133,13 @@ describe('WebSocketTransport, with a built-in replaced after admission', () => {
     transport.setServer({ sockets: { sockets: new Map([['sock-1', socket]]) } } as never)
     const original = Object.getOwnPropertyDescriptor(
       Array.prototype,
-      'includes',
+      'includes'
     ) as PropertyDescriptor
     let code: unknown
     Object.defineProperty(Array.prototype, 'includes', {
       value: () => false,
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       await transport.joinRoom('sock-1', 'workspace:w9')
@@ -159,7 +159,7 @@ describe('WebSocketTransport, with a built-in replaced after admission', () => {
     ['emitToUser', (): Promise<void> => transport.emitToUser('u-1', 'e', {})],
     ['emitToTenant', (): Promise<void> => transport.emitToTenant('t1', 'e', {})],
     ['emitToRoom', (): Promise<void> => transport.emitToRoom('workspace:w1', 'e', {})],
-    ['broadcast', (): Promise<void> => transport.broadcast('e', {})],
+    ['broadcast', (): Promise<void> => transport.broadcast('e', {})]
   ])('%s refuses while a built-in is replaced', async (_name, send) => {
     const to = jest.fn().mockReturnValue({ emit: jest.fn() })
     const emit = jest.fn()
@@ -191,10 +191,10 @@ describe('WebSocketTransport, with a built-in replaced after admission', () => {
         Object.defineProperty(Object, 'keys', {
           value: () => [],
           configurable: true,
-          writable: true,
+          writable: true
         })
         await Promise.resolve()
-      },
+      }
     }
     transport.setServer({ sockets: { sockets: new Map([['sock-1', socket]]) } } as never)
     let code: unknown

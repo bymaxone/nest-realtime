@@ -83,7 +83,7 @@ describe('RedisRealtimePubSub: a server that does not answer', () => {
     expect(Date.now() - started).toBeLessThan(6_000)
     expect(pubsub.isSubscribed()).toBe(false)
     expect(warnings()).toEqual([
-      expect.stringMatching(/^not subscribed\. .*no answer to SUBSCRIBE within 2000 ms/),
+      expect.stringMatching(/^not subscribed\. .*no answer to SUBSCRIBE within 2000 ms/)
     ])
     const closing = Date.now()
     await unsubscribe()
@@ -94,7 +94,7 @@ describe('RedisRealtimePubSub: a server that does not answer', () => {
   // completed handshake. Expected: the instance becomes subscribed and delivers.
   it.each([
     ['nothing was answered', () => true],
-    ['only SUBSCRIBE was held', (command: readonly string[]) => command[0] === 'SUBSCRIBE'],
+    ['only SUBSCRIBE was held', (command: readonly string[]) => command[0] === 'SUBSCRIBE']
   ])('subscribes when the answer comes late (%s)', async (_label, holds) => {
     const { fake, answer } = await holding(holds)
     const pubsub = bus(fake.port)
@@ -132,7 +132,7 @@ describe('RedisRealtimePubSub: a server that does not answer', () => {
     const pubsub = bus(fake.port)
     const outcome = pubsub.subscribe(jest.fn())
     const rejected = expect(outcome).rejects.toThrow(
-      'REALTIME_PUBSUB_UNAVAILABLE: could not subscribe to "bymax:realtime"',
+      'REALTIME_PUBSUB_UNAVAILABLE: could not subscribe to "bymax:realtime"'
     )
     await new Promise((resolve) => setTimeout(resolve, 1_000))
 
@@ -220,7 +220,7 @@ describe('RedisRealtimePubSub: a server that does not answer', () => {
     answer(() => '-NOPERM refused late\r\n')
 
     await until('the refusal line', () =>
-      warnings().some((line) => line.startsWith('the server refused the subscription')),
+      warnings().some((line) => line.startsWith('the server refused the subscription'))
     )
     expect(pubsub.isSubscribed()).toBe(false)
     // Long enough for a SUBSCRIBE sent again to reach the server.

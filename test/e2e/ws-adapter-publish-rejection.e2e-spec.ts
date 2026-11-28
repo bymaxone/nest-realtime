@@ -25,9 +25,9 @@ describe('WebSocket Redis adapter with rejected publishes (e2e)', () => {
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-          websocket: { redisAdapter: { pubClient } },
-        }),
-      ],
+          websocket: { redisAdapter: { pubClient } }
+        })
+      ]
     }).compile()
     const app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -42,7 +42,7 @@ describe('WebSocket Redis adapter with rejected publishes (e2e)', () => {
 
       expect(publish.mock.calls.length).toBeGreaterThanOrEqual(4)
       expect(app.get(RealtimeMetricsTally).snapshot().adapterPublishFailures).toBe(
-        publish.mock.calls.length,
+        publish.mock.calls.length
       )
       const lines = warn.mock.calls
         .map(([line]) => line as { event?: string })

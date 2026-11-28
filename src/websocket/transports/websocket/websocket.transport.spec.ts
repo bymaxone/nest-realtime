@@ -12,12 +12,12 @@ import {
   RoomRegistry,
   REALTIME_AUTHENTICATOR_TOKEN,
   REALTIME_HOOKS_TOKEN,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '@bymax-one/nest-realtime/internal'
 import type {
   AuthenticationResult,
   IConnectionLifecycleHooks,
-  BymaxRealtimeModuleOptions,
+  BymaxRealtimeModuleOptions
 } from '@bymax-one/nest-realtime/internal'
 import { expectGenericServiceUnavailable } from '../../../../test/fixtures/service-unavailable'
 import { WebSocketTransport } from './websocket.transport'
@@ -28,11 +28,11 @@ function makeSocket(id = 'sock-1') {
     id,
     handshake: {
       address: '127.0.0.1',
-      headers: { 'user-agent': 'test' },
+      headers: { 'user-agent': 'test' }
     },
     join: jest.fn().mockResolvedValue(undefined),
     leave: jest.fn().mockResolvedValue(undefined),
-    disconnect: jest.fn(),
+    disconnect: jest.fn()
   }
 }
 
@@ -46,7 +46,7 @@ function makeServer(sockets: Map<string, ReturnType<typeof makeSocket>> = new Ma
     emit: jest.fn(),
     sockets: { sockets },
     _toChain: toChain,
-    _inChain: inChain,
+    _inChain: inChain
   }
 }
 
@@ -64,7 +64,7 @@ function makeNamespaceServer(sockets: Map<string, ReturnType<typeof makeSocket>>
     emit: jest.fn(),
     sockets,
     _toChain: toChain,
-    _inChain: inChain,
+    _inChain: inChain
   }
 }
 
@@ -79,16 +79,16 @@ describe('WebSocketTransport', () => {
   const auth: AuthenticationResult = {
     userId: 'u-1',
     tenantId: 'tenant-1',
-    roles: ['user'],
+    roles: ['user']
   }
 
   /** Build the test module with optional module options override. */
   async function buildModule(
-    opts: Partial<BymaxRealtimeModuleOptions> = {},
+    opts: Partial<BymaxRealtimeModuleOptions> = {}
   ): Promise<TestingModule> {
     hooks = {
       onConnect: jest.fn().mockResolvedValue(undefined),
-      onDisconnect: jest.fn().mockResolvedValue(undefined),
+      onDisconnect: jest.fn().mockResolvedValue(undefined)
     }
     return Test.createTestingModule({
       providers: [
@@ -98,8 +98,8 @@ describe('WebSocketTransport', () => {
         AuthenticationGate,
         { provide: REALTIME_AUTHENTICATOR_TOKEN, useValue: authenticatorMock },
         { provide: REALTIME_HOOKS_TOKEN, useValue: hooks },
-        { provide: REALTIME_OPTIONS_TOKEN, useValue: opts },
-      ],
+        { provide: REALTIME_OPTIONS_TOKEN, useValue: opts }
+      ]
     }).compile()
   }
 
@@ -147,7 +147,7 @@ describe('WebSocketTransport', () => {
     await expect(transport.authenticate(context)).resolves.toBeNull()
 
     expect(authenticatorMock.authenticate).toHaveBeenCalledWith(context, {
-      signal: expect.any(AbortSignal),
+      signal: expect.any(AbortSignal)
     })
   })
 
@@ -168,8 +168,8 @@ describe('WebSocketTransport', () => {
       expect(warnSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           message:
-            'no WebSocket server is attached yet, so emits are dropped until the gateway initialises',
-        }),
+            'no WebSocket server is attached yet, so emits are dropped until the gateway initialises'
+        })
       )
     } finally {
       warnSpy.mockRestore()
@@ -181,7 +181,7 @@ describe('WebSocketTransport', () => {
     ['emitToUser', (t: WebSocketTransport) => t.emitToUser('u-1', 'evt', {})],
     ['emitToTenant', (t: WebSocketTransport) => t.emitToTenant('t-1', 'evt', {})],
     ['emitToRoom', (t: WebSocketTransport) => t.emitToRoom('room:r', 'evt', {})],
-    ['broadcast', (t: WebSocketTransport) => t.broadcast('evt', {})],
+    ['broadcast', (t: WebSocketTransport) => t.broadcast('evt', {})]
   ])('names %s in the unattached warning', async (op, call) => {
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     try {
@@ -191,8 +191,8 @@ describe('WebSocketTransport', () => {
           event: 'REALTIME_SERVER_NOT_ATTACHED',
           op,
           message:
-            'no WebSocket server is attached yet, so emits are dropped until the gateway initialises',
-        }),
+            'no WebSocket server is attached yet, so emits are dropped until the gateway initialises'
+        })
       )
     } finally {
       warnSpy.mockRestore()
@@ -257,7 +257,7 @@ describe('WebSocketTransport', () => {
     expect(socket.join).toHaveBeenCalledWith('workspace:w1')
     expect(socket.join).toHaveBeenCalledWith('b')
     expect(roomRegistry.roomsOf('sock-1')).toEqual(
-      expect.arrayContaining(['workspace:w1', 'b', 'user:u-1', 'tenant:tenant-1']),
+      expect.arrayContaining(['workspace:w1', 'b', 'user:u-1', 'tenant:tenant-1'])
     )
     expect(connectionRegistry.get('sock-1')?.originalAuth.rooms).toEqual(['workspace:w1', 'b'])
   })
@@ -282,7 +282,7 @@ describe('WebSocketTransport', () => {
     await transport.registerSocket(socket as never, auth)
     expect(hooks.onConnect).toHaveBeenCalledTimes(1)
     expect(hooks.onConnect).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'u-1', transport: 'websocket' }),
+      expect.objectContaining({ userId: 'u-1', transport: 'websocket' })
     )
   })
 
@@ -294,8 +294,8 @@ describe('WebSocketTransport', () => {
         ip: '127.0.0.1',
         userAgent: 'test',
         tenantId: 'tenant-1',
-        connectedAt: expect.any(Date),
-      }),
+        connectedAt: expect.any(Date)
+      })
     )
   })
 
@@ -323,10 +323,10 @@ describe('WebSocketTransport', () => {
     const socket = makeSocket()
     await transport.registerSocket(socket as never, {
       userId: 'u-3',
-      metadata: { traceId: 'trace-1' },
+      metadata: { traceId: 'trace-1' }
     })
     expect(hooks.onConnect).toHaveBeenCalledWith(
-      expect.objectContaining({ metadata: { traceId: 'trace-1' } }),
+      expect.objectContaining({ metadata: { traceId: 'trace-1' } })
     )
   })
 
@@ -357,8 +357,8 @@ describe('WebSocketTransport', () => {
       expect.objectContaining({
         connectionId: 'sock-1',
         reason: 'test-reason',
-        durationMs: expect.any(Number),
-      }),
+        durationMs: expect.any(Number)
+      })
     )
     const meta = (hooks.onDisconnect as jest.Mock).mock.calls[0]?.[0] as { durationMs: number }
     // durationMs must be an elapsed duration, not a timestamp sum (~3.5e12 ms).
@@ -370,7 +370,7 @@ describe('WebSocketTransport', () => {
     await transport.registerSocket(socket as never, auth)
     await transport.unregisterSocket('sock-1', 'test-reason')
     expect(hooks.onDisconnect).toHaveBeenCalledWith(
-      expect.objectContaining({ transport: 'websocket' }),
+      expect.objectContaining({ transport: 'websocket' })
     )
   })
 
@@ -390,7 +390,7 @@ describe('WebSocketTransport', () => {
     await transport.registerSocket(socket as never, { ...auth, metadata: { traceId: 'trace-1' } })
     await transport.unregisterSocket('sock-1', 'test-reason')
     expect(hooks.onDisconnect).toHaveBeenCalledWith(
-      expect.objectContaining({ metadata: { traceId: 'trace-1' } }),
+      expect.objectContaining({ metadata: { traceId: 'trace-1' } })
     )
   })
 
@@ -399,7 +399,7 @@ describe('WebSocketTransport', () => {
     await transport.registerSocket(socket as never, auth)
     await transport.unregisterSocket('sock-1', 'test-reason')
     expect(hooks.onDisconnect).toHaveBeenCalledWith(
-      expect.objectContaining({ metadata: undefined }),
+      expect.objectContaining({ metadata: undefined })
     )
   })
 
@@ -409,7 +409,7 @@ describe('WebSocketTransport', () => {
     await transport.registerSocket(socket as never, auth)
     await transport.unregisterSocket('sock-1')
     expect(hooks.onDisconnect).toHaveBeenCalledWith(
-      expect.not.objectContaining({ reason: expect.anything() }),
+      expect.not.objectContaining({ reason: expect.anything() })
     )
     const [meta] = (hooks.onDisconnect as unknown as jest.Mock).mock.calls[0] as [object]
     expect(Object.hasOwn(meta, 'reason')).toBe(false)
@@ -495,7 +495,7 @@ describe('WebSocketTransport', () => {
     const failure = await transport.disconnect('sock-1').catch((error: unknown) => error)
     expectGenericServiceUnavailable(failure)
     expect((failure as Error).message).toBe(
-      '[WebSocketTransport] REALTIME_TRANSPORT_UNAVAILABLE: the WebSocket server is not attached, so sock-1 cannot be revoked (server not attached)',
+      '[WebSocketTransport] REALTIME_TRANSPORT_UNAVAILABLE: the WebSocket server is not attached, so sock-1 cannot be revoked (server not attached)'
     )
     expect(((failure as Error).cause as Error).message).toBe('server not attached')
   })
@@ -510,7 +510,7 @@ describe('WebSocketTransport', () => {
     const failure = await transport.disconnect('remote-id').catch((error: unknown) => error)
     expectGenericServiceUnavailable(failure)
     expect((failure as Error).message).toBe(
-      '[WebSocketTransport] REALTIME_TRANSPORT_UNAVAILABLE: the revocation of remote-id could not be sent',
+      '[WebSocketTransport] REALTIME_TRANSPORT_UNAVAILABLE: the revocation of remote-id could not be sent'
     )
     expect(((failure as Error).cause as Error).message).toBe('adapter down')
   })

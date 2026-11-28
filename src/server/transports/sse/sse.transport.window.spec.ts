@@ -51,7 +51,7 @@ describe('SseTransport, with a built-in replaced after admission', () => {
     const admitted = Object.freeze(['workspace:w1'])
     const original = Object.getOwnPropertyDescriptor(
       Array.prototype,
-      Symbol.iterator,
+      Symbol.iterator
     ) as PropertyDescriptor
     Object.defineProperty(Array.prototype, Symbol.iterator, {
       value: function (this: unknown[]): Iterator<string> {
@@ -59,7 +59,7 @@ describe('SseTransport, with a built-in replaced after admission', () => {
         return (original.value as () => Iterator<string>).call(source)
       },
       configurable: true,
-      writable: true,
+      writable: true
     })
     let error: unknown
     try {
@@ -69,7 +69,7 @@ describe('SseTransport, with a built-in replaced after admission', () => {
         subject: new Subject<MessageEvent>(),
         close$: new Subject<void>(),
         ip: '127.0.0.1',
-        userAgent: undefined,
+        userAgent: undefined
       })
     } catch (caught) {
       error = caught
@@ -92,13 +92,13 @@ describe('SseTransport, with a built-in replaced after admission', () => {
         auth: {
           userId: 'u1',
           tenantId: 't1',
-          rooms: Object.freeze(['workspace:w1', 'workspace:w2']),
+          rooms: Object.freeze(['workspace:w1', 'workspace:w2'])
         },
         subject: new Subject<MessageEvent>(),
         close$: new Subject<void>(),
         ip: '127.0.0.1',
-        userAgent: undefined,
-      }),
+        userAgent: undefined
+      })
     )
 
     expect((outcome.thrown as { code?: string } | undefined)?.code).toBe(CODE)
@@ -118,7 +118,7 @@ describe('SseTransport, registering a connection', () => {
       subject: new Subject<MessageEvent>(),
       close$: new Subject<void>(),
       ip: '127.0.0.1',
-      userAgent: undefined,
+      userAgent: undefined
     })
 
     expect([...rooms.roomsOf('c1')].sort()).toStrictEqual(['tenant:t1', 'user:u1', 'workspace:w1'])
@@ -133,13 +133,13 @@ describe('SseTransport, with a built-in replaced while a message is sent', () =>
     ['emitToTenant', (t: ReturnType<typeof build>['transport']) => t.emitToTenant('t1', 'e', {})],
     [
       'emitToRoom',
-      (t: ReturnType<typeof build>['transport']) => t.emitToRoom('workspace:w1', 'e', {}),
+      (t: ReturnType<typeof build>['transport']) => t.emitToRoom('workspace:w1', 'e', {})
     ],
     ['broadcast', (t: ReturnType<typeof build>['transport']) => t.broadcast('e', {})],
     ['joinRoom', (t: ReturnType<typeof build>['transport']) => t.joinRoom('c1', 'workspace:w1')],
     ['leaveRoom', (t: ReturnType<typeof build>['transport']) => t.leaveRoom('c1', 'workspace:w1')],
     ['disconnect', (t: ReturnType<typeof build>['transport']) => t.disconnect('c1')],
-    ['disconnectLocal', (t: ReturnType<typeof build>['transport']) => t.disconnectLocal('c1')],
+    ['disconnectLocal', (t: ReturnType<typeof build>['transport']) => t.disconnectLocal('c1')]
   ])('%s refuses first', async (_name, call) => {
     const { transport, connections, rooms, publish } = build()
     const { received } = addConn(connections, { connectionId: 'c1', userId: 'u1', tenantId: 't1' })
@@ -158,21 +158,21 @@ describe('SseTransport, with a built-in replaced while a message is sent', () =>
   it.each([
     [
       'emitToUserLocal',
-      (t: ReturnType<typeof build>['transport']) => t.emitToUserLocal('u1', 'e', {}, 'id-1'),
+      (t: ReturnType<typeof build>['transport']) => t.emitToUserLocal('u1', 'e', {}, 'id-1')
     ],
     [
       'emitToTenantLocal',
-      (t: ReturnType<typeof build>['transport']) => t.emitToTenantLocal('t1', 'e', {}, 'id-1'),
+      (t: ReturnType<typeof build>['transport']) => t.emitToTenantLocal('t1', 'e', {}, 'id-1')
     ],
     [
       'emitToRoomLocal',
       (t: ReturnType<typeof build>['transport']) =>
-        t.emitToRoomLocal('workspace:w1', 'e', {}, 'id-1'),
+        t.emitToRoomLocal('workspace:w1', 'e', {}, 'id-1')
     ],
     [
       'broadcastLocal',
-      (t: ReturnType<typeof build>['transport']) => t.broadcastLocal('e', {}, 'id-1'),
-    ],
+      (t: ReturnType<typeof build>['transport']) => t.broadcastLocal('e', {}, 'id-1')
+    ]
   ])('%s throws first', (_name, call) => {
     const { transport, connections, rooms } = build()
     const { received } = addConn(connections, { connectionId: 'c1', userId: 'u1', tenantId: 't1' })

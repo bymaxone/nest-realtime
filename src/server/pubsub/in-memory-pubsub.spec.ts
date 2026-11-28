@@ -90,8 +90,8 @@ describe('InMemoryPubSub', () => {
     await pubsub.subscribe((m) => received.push((m.args as { n: number }).n))
     await Promise.all(
       Array.from({ length: count }, (_, i) =>
-        pubsub.publish({ op: 'broadcast', args: { n: i }, origin: 'x' }),
-      ),
+        pubsub.publish({ op: 'broadcast', args: { n: i }, origin: 'x' })
+      )
     )
     expect(received).toHaveLength(count)
   })

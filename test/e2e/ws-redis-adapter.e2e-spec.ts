@@ -16,7 +16,7 @@ import { RealtimeIoAdapter } from '../../src/websocket/transports/websocket/real
 import type { IConnectionAuthenticator } from '../../src/server/interfaces/connection-authenticator.interface'
 
 const authenticator: IConnectionAuthenticator = {
-  authenticate: jest.fn().mockResolvedValue({ userId: 'u-cross', tenantId: 't-1' }),
+  authenticate: jest.fn().mockResolvedValue({ userId: 'u-cross', tenantId: 't-1' })
 }
 
 async function waitForEvent<T>(socket: ClientSocket, event: string, timeoutMs = 5_000): Promise<T> {
@@ -52,16 +52,16 @@ describe('RealtimeIoAdapter + Redis adapter smoke', () => {
   })
 
   async function buildApp(
-    pubClient: InstanceType<typeof IORedisMock>,
+    pubClient: InstanceType<typeof IORedisMock>
   ): Promise<{ app: INestApplication; port: number; service: RealtimeService }> {
     const module = await Test.createTestingModule({
       imports: [
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator,
-          websocket: { redisAdapter: { pubClient } },
-        }),
-      ],
+          websocket: { redisAdapter: { pubClient } }
+        })
+      ]
     }).compile()
 
     const app = module.createNestApplication()
@@ -92,7 +92,7 @@ describe('RealtimeIoAdapter + Redis adapter smoke', () => {
     const socket = ioClient(`http://localhost:${portA}`, {
       auth: { token: 'ok' },
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     clients.push(socket)
 
@@ -125,7 +125,7 @@ describe('RealtimeIoAdapter + Redis adapter smoke', () => {
     const socketB = ioClient(`http://localhost:${portB}`, {
       auth: { token: 'ok' },
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     clients.push(socketB)
     await waitForEvent(socketB, 'connection:established')

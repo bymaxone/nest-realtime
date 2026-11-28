@@ -16,8 +16,8 @@ jest.mock('../internal/use-realtime-sse', () => ({
     events: [],
     lastEvent: undefined,
     error: undefined,
-    reconnect: jest.fn(),
-  })),
+    reconnect: jest.fn()
+  }))
 }))
 
 jest.mock('../internal/use-realtime-ws', () => ({
@@ -27,8 +27,8 @@ jest.mock('../internal/use-realtime-ws', () => ({
     lastEvent: undefined,
     error: undefined,
     emit: jest.fn(),
-    reconnect: jest.fn(),
-  })),
+    reconnect: jest.fn()
+  }))
 }))
 
 import { renderHook } from '@testing-library/react'
@@ -90,7 +90,7 @@ describe('useRealtime — transport detection', () => {
   it('forces WebSocket when transport: websocket overrides an http:// URL', () => {
     // An explicit transport: websocket must override the http URL auto-detection.
     const { result } = renderHook(() =>
-      useRealtime({ url: 'http://localhost/realtime', transport: 'websocket' }),
+      useRealtime({ url: 'http://localhost/realtime', transport: 'websocket' })
     )
     expect(result.current.transport).toBe('websocket')
     expect(mockWs).toHaveBeenCalledWith(expect.objectContaining({ enabled: true }))
@@ -147,16 +147,16 @@ describe('useRealtime — transport detection', () => {
         eventNames: ['order.created'],
         reconnectInitialMs: 250,
         reconnectMaxMs: 5_000,
-        maxAttempts: 3,
-      }),
+        maxAttempts: 3
+      })
     )
     expect(mockSse).toHaveBeenCalledWith(
       expect.objectContaining({
         eventNames: ['order.created'],
         reconnectInitialMs: 250,
         reconnectMaxMs: 5_000,
-        maxAttempts: 3,
-      }),
+        maxAttempts: 3
+      })
     )
   })
 

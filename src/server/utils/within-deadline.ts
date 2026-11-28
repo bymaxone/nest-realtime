@@ -119,7 +119,7 @@ async function failed<T>(error: unknown): Promise<T> {
 /** `awaitable`, giving back the caller's place when it refuses: the promise that place was taken for will not be tracked. */
 function awaitableOrGiveBack<T>(
   work: PromiseLike<T> | T,
-  onSettled: (() => void) | undefined,
+  onSettled: (() => void) | undefined
 ): PromiseLike<T> | T {
   try {
     return awaitable(work)
@@ -220,7 +220,7 @@ export interface DeadlineOptions {
 export function withinDeadline<T>(
   work: PromiseLike<T> | T,
   ms: number,
-  options: DeadlineOptions,
+  options: DeadlineOptions
 ): Promise<Decided<T>> {
   const { timeoutError, onExpire, onSettled, outcomeUnread } = options
   // Before anything awaits it: a host's native promise carries no constructor of its own, and the first await of it would
@@ -276,7 +276,7 @@ export function withinDeadline<T>(
  */
 export function firstOf<A, B>(
   first: PromiseLike<A>,
-  second: PromiseLike<B>,
+  second: PromiseLike<B>
 ): Promise<Decided<A | B>> {
   let calls: [PromiseLike<A>, PromiseLike<B>]
   try {

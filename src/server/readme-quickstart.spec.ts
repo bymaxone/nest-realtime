@@ -40,7 +40,7 @@ function quickStartBlocks(): string[] {
   if (start === -1 || end === -1) throw new Error('README has no Quick Start section')
   return Array.from(
     README.slice(start, end).matchAll(/```typescript\n([\s\S]*?)```/g),
-    (match) => match[1] ?? '',
+    (match) => match[1] ?? ''
   )
 }
 
@@ -59,7 +59,7 @@ type Modules = Readonly<Record<string, unknown>>
 function runBlock(
   source: string,
   modules: Modules,
-  globals: Readonly<Record<string, unknown>> = {},
+  globals: Readonly<Record<string, unknown>> = {}
 ): Record<string, unknown> {
   const { outputText } = transpileModule(source, {
     compilerOptions: {
@@ -67,8 +67,8 @@ function runBlock(
       target: ScriptTarget.ES2022,
       esModuleInterop: true,
       experimentalDecorators: true,
-      emitDecoratorMetadata: true,
-    },
+      emitDecoratorMetadata: true
+    }
   })
   const exported: Record<string, unknown> = {}
   const load = (specifier: string): unknown => {
@@ -81,7 +81,7 @@ function runBlock(
   compileFunction(outputText, ['require', 'exports', ...Object.keys(scope)])(
     load,
     exported,
-    ...Object.values(scope),
+    ...Object.values(scope)
   )
   return exported
 }
@@ -91,7 +91,7 @@ const jwt = {
   verifyAccessToken: (token: string): Promise<{ sub: string; tid: string }> =>
     token === 'good-token'
       ? Promise.resolve({ sub: 'user-1', tid: 'tenant-1' })
-      : Promise.reject(new Error('invalid token')),
+      : Promise.reject(new Error('invalid token'))
 }
 
 /** An in-memory `ioredis`, with the default export the README imports. */
@@ -103,7 +103,7 @@ const publicModules: Modules = {
   '@bymax-one/nest-realtime': server,
   '@bymax-one/nest-realtime/websocket': websocket,
   './jwt': jwt,
-  ioredis,
+  ioredis
 }
 
 /** The `CookieAuthenticator` class the README's second block declares. */
@@ -152,7 +152,7 @@ function openStream(port: number, cookie?: string): Promise<SseStream> {
         port,
         path: '/realtime/sse',
         headers: { accept: 'text/event-stream', ...(cookie ? { cookie } : {}) },
-        agent: false,
+        agent: false
       },
       (res) => {
         clearTimeout(answered)
@@ -168,9 +168,9 @@ function openStream(port: number, cookie?: string): Promise<SseStream> {
           contentType: res.headers['content-type'],
           text: () => text,
           waitFor: (needle) => waitForText(() => text, waiting, needle),
-          close: () => req.destroy(),
+          close: () => req.destroy()
         })
-      },
+      }
     )
     req.on('error', (error) => {
       clearTimeout(answered)
@@ -202,19 +202,19 @@ describe('README Quick Start — SSE', () => {
      */
     const exports3 = runBlock(
       block(
-        "import { BymaxRealtimeModule } from '@bymax-one/nest-realtime'\nimport { CookieAuthenticator }",
+        "import { BymaxRealtimeModule } from '@bymax-one/nest-realtime'\nimport { CookieAuthenticator }"
       ),
       {
         ...publicModules,
-        './auth/cookie-authenticator': { CookieAuthenticator: loadAuthenticator() },
-      },
+        './auth/cookie-authenticator': { CookieAuthenticator: loadAuthenticator() }
+      }
     )
     const { InvoicesController } = runBlock(block('class InvoicesController'), publicModules) as {
       InvoicesController: Type<unknown>
     }
     const moduleRef = await Test.createTestingModule({
       imports: [exports3['AppModule'] as Type<unknown>],
-      controllers: [InvoicesController],
+      controllers: [InvoicesController]
     }).compile()
     app = moduleRef.createNestApplication()
     const port = await listen(app)
@@ -248,7 +248,7 @@ describe('README Quick Start — SSE', () => {
     const forRoot = jest.spyOn(server.BymaxRealtimeModule, 'forRoot')
     try {
       runBlock(block('pubsub: new RedisRealtimePubSub'), publicModules, {
-        CookieAuthenticator: loadAuthenticator(),
+        CookieAuthenticator: loadAuthenticator()
       })
       // A second client on the same in-memory server sees whatever the README's client publishes.
       const observer = new RedisMock('redis://localhost:6379')
@@ -292,16 +292,16 @@ async function startMainTs(onCreate: (app: INestApplication) => void): Promise<n
       app.listen = ((_port: number | string, ...rest: unknown[]) =>
         (listenOn as (...a: unknown[]) => Promise<unknown>)(0, ...rest)) as typeof app.listen
       return app
-    },
+    }
   }
   const moduleExports = runBlock(block('BymaxRealtimeWebSocketModule.forRoot'), {
     ...publicModules,
-    './auth/cookie-authenticator': { CookieAuthenticator: loadAuthenticator() },
+    './auth/cookie-authenticator': { CookieAuthenticator: loadAuthenticator() }
   })
   runBlock(block('NestFactory.create'), {
     ...publicModules,
     '@nestjs/core': { ...nestCore, NestFactory: nestFactory },
-    './app.module': moduleExports,
+    './app.module': moduleExports
   })
   for (let attempt = 0; attempt < 100; attempt++) {
     const address = started?.getHttpServer().address() as AddressInfo | null | undefined
@@ -316,7 +316,7 @@ async function connectAccepted(url: string): Promise<void> {
   const socket = io(url, {
     transports: ['websocket'],
     reconnection: false,
-    extraHeaders: { cookie: 'access_token=good-token' },
+    extraHeaders: { cookie: 'access_token=good-token' }
   })
   try {
     await new Promise<void>((resolve, reject) => {
@@ -375,8 +375,8 @@ describe('README Quick Start — WebSocket', () => {
       errorLog.mock.calls.some(
         ([line]) =>
           (line as { event?: string } | undefined)?.event === 'REALTIME_ADAPTER_MISSING' ||
-          lineOf(line).includes('is not the active WebSocket'),
-      ),
+          lineOf(line).includes('is not the active WebSocket')
+      )
     ).toBe(false)
   })
 })

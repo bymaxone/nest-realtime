@@ -117,11 +117,7 @@ describe('useRealtimeSse: resuming after a new EventSource', () => {
   it.each([
     ['a url that has a query', '/realtime/sse?room=a', '/realtime/sse?room=a&lastEventId=ev-7'],
     ['a url that has a fragment', '/realtime/sse#top', '/realtime/sse?lastEventId=ev-7#top'],
-    [
-      'a url that has both',
-      '/realtime/sse?room=a#top',
-      '/realtime/sse?room=a&lastEventId=ev-7#top',
-    ],
+    ['a url that has both', '/realtime/sse?room=a#top', '/realtime/sse?room=a&lastEventId=ev-7#top']
   ])('adds the parameter to %s', (_label, url, expected) => {
     renderHook(() => useRealtimeSse({ url }))
     receive('ev-7')
@@ -140,13 +136,13 @@ describe('useRealtimeSse: resuming after a new EventSource', () => {
     [
       'a cursor between other parameters',
       '/realtime/sse?room=a&lastEventId=e-1&x=2',
-      '/realtime/sse?room=a&lastEventId=ev-7&x=2',
+      '/realtime/sse?room=a&lastEventId=ev-7&x=2'
     ],
     [
       'a cursor and a fragment',
       '/realtime/sse?lastEventId=e-1#top',
-      '/realtime/sse?lastEventId=ev-7#top',
-    ],
+      '/realtime/sse?lastEventId=ev-7#top'
+    ]
   ])('replaces %s instead of adding a second parameter', (_label, url, expected) => {
     renderHook(() => useRealtimeSse({ url }))
     expect(opened()).toEqual([url])
@@ -164,38 +160,38 @@ describe('useRealtimeSse: resuming after a new EventSource', () => {
     [
       'a key with no value gains an equals sign',
       '/realtime/sse?flag',
-      '/realtime/sse?flag=&lastEventId=ev-7',
+      '/realtime/sse?flag=&lastEventId=ev-7'
     ],
     [
       'an encoded plus stays a plus',
       '/realtime/sse?q=a%2Bb',
-      '/realtime/sse?q=a%2Bb&lastEventId=ev-7',
+      '/realtime/sse?q=a%2Bb&lastEventId=ev-7'
     ],
     [
       'an encoded space is written as a plus',
       '/realtime/sse?q=a%20b',
-      '/realtime/sse?q=a+b&lastEventId=ev-7',
+      '/realtime/sse?q=a+b&lastEventId=ev-7'
     ],
     [
       'an empty parameter is dropped',
       '/realtime/sse?a=1&&b=2',
-      '/realtime/sse?a=1&b=2&lastEventId=ev-7',
+      '/realtime/sse?a=1&b=2&lastEventId=ev-7'
     ],
     [
       'a repeated parameter is kept',
       '/realtime/sse?a=1&a=2',
-      '/realtime/sse?a=1&a=2&lastEventId=ev-7',
+      '/realtime/sse?a=1&a=2&lastEventId=ev-7'
     ],
     [
       'a percent-encoded byte that is not valid UTF-8 is written as the replacement character',
       '/realtime/sse?q=%FF',
-      '/realtime/sse?q=%EF%BF%BD&lastEventId=ev-7',
+      '/realtime/sse?q=%EF%BF%BD&lastEventId=ev-7'
     ],
     [
       'a percent-encoded sequence that is valid UTF-8 is unchanged',
       '/realtime/sse?q=%E2%82%AC',
-      '/realtime/sse?q=%E2%82%AC&lastEventId=ev-7',
-    ],
+      '/realtime/sse?q=%E2%82%AC&lastEventId=ev-7'
+    ]
   ])('writes the other parameters again: %s', (_label, url, expected) => {
     renderHook(() => useRealtimeSse({ url }))
     receive('ev-7')
@@ -211,7 +207,7 @@ describe('useRealtimeSse: resuming after a new EventSource', () => {
   it.each([
     ['a url that is only a query', '?room=a', '?room=a&lastEventId=ev-7'],
     ['a url that is only a fragment', '#top', '?lastEventId=ev-7#top'],
-    ['a url that is a query and a fragment', '?room=a#top', '?room=a&lastEventId=ev-7#top'],
+    ['a url that is a query and a fragment', '?room=a#top', '?room=a&lastEventId=ev-7#top']
   ])('adds the parameter to %s', (_label, url, expected) => {
     renderHook(() => useRealtimeSse({ url }))
     receive('ev-7')
@@ -234,7 +230,7 @@ describe('useRealtimeSse: resuming after a new EventSource', () => {
   // another stream, and an id from the first means nothing to it.
   it('forgets the id when the url changes', () => {
     const { rerender } = renderHook(({ url }) => useRealtimeSse({ url }), {
-      initialProps: { url: '/realtime/sse' },
+      initialProps: { url: '/realtime/sse' }
     })
     receive('ev-7')
 
@@ -254,7 +250,7 @@ describe('useRealtimeSse: resuming after a new EventSource', () => {
   // and "forgets" has to hold for a url that was seen earlier too.
   it('does not bring an id back when the url returns to one it had before', () => {
     const { rerender } = renderHook(({ url }) => useRealtimeSse({ url }), {
-      initialProps: { url: '/realtime/sse' },
+      initialProps: { url: '/realtime/sse' }
     })
     receive('ev-7')
 

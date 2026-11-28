@@ -8,7 +8,7 @@ import {
   InternalServerErrorException,
   Logger,
   ServiceUnavailableException,
-  UnauthorizedException,
+  UnauthorizedException
 } from '@nestjs/common'
 import type { SseResponse } from '../../interfaces/sse-http.interface'
 import {
@@ -17,11 +17,11 @@ import {
   mkOptions,
   mkReq,
   build,
-  StubDelivery,
+  StubDelivery
 } from '../../../../test/fixtures/sse/subscription-harness'
 import {
   ConnectionAdmission,
-  ConnectionLimitError,
+  ConnectionLimitError
 } from '../../services/connection-admission.service'
 import { AuthenticationGate } from '../../services/authentication-gate.service'
 import { ConnectionRegistry } from '../../services/connection-registry.service'
@@ -35,31 +35,31 @@ function mkClosableRes() {
     write: jest.fn(),
     once: jest.fn((_event: string, listener: () => void) => {
       onClose = listener
-    }),
+    })
   }
   return { res, close: () => onClose?.() }
 }
 
 function setup(
   maxConnections: number,
-  authenticate = jest.fn().mockResolvedValue({ userId: 'u1' }),
+  authenticate = jest.fn().mockResolvedValue({ userId: 'u1' })
 ) {
   const admission = new ConnectionAdmission(
     { transport: 'sse', authenticator: { authenticate: async () => null }, maxConnections },
-    new ConnectionRegistry(),
+    new ConnectionRegistry()
   )
   const registerConnection = jest.fn().mockResolvedValue(undefined)
   const transport = mkTransport({
     authenticate,
     registerConnection,
-    admit: () => admission.admit(),
+    admit: () => admission.admit()
   })
   return {
     admission,
     authenticate,
     registerConnection,
     transport,
-    handler: build(transport, mkHeartbeat(), mkOptions()),
+    handler: build(transport, mkHeartbeat(), mkOptions())
   }
 }
 
@@ -82,7 +82,7 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
     admission.admit()
 
     await expect(
-      handler.authenticateBeforeCommit(mkReq(), mkClosableRes().res),
+      handler.authenticateBeforeCommit(mkReq(), mkClosableRes().res)
     ).rejects.toBeInstanceOf(ServiceUnavailableException)
     expect(authenticate).not.toHaveBeenCalled()
   })
@@ -91,7 +91,7 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
     const { admission, handler } = setup(1, jest.fn().mockResolvedValue(null))
 
     await expect(
-      handler.authenticateBeforeCommit(mkReq(), mkClosableRes().res),
+      handler.authenticateBeforeCommit(mkReq(), mkClosableRes().res)
     ).rejects.toBeInstanceOf(UnauthorizedException)
 
     expect(() => admission.admit()).not.toThrow()
@@ -101,7 +101,7 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
     const { admission, handler } = setup(1, jest.fn().mockRejectedValue(new Error('down')))
 
     await expect(
-      handler.authenticateBeforeCommit(mkReq(), mkClosableRes().res),
+      handler.authenticateBeforeCommit(mkReq(), mkClosableRes().res)
     ).rejects.toBeDefined()
 
     expect(() => admission.admit()).not.toThrow()
@@ -154,7 +154,7 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
       const stream = await handler.handle(req, res)
 
       const error = await new Promise<unknown>((resolve) =>
-        stream.subscribe({ error: resolve, complete: () => resolve(undefined) }),
+        stream.subscribe({ error: resolve, complete: () => resolve(undefined) })
       )
 
       expect(error).toBeInstanceOf(ServiceUnavailableException)
@@ -168,7 +168,7 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
       const offlineDelivery = new StubDelivery({
         retrieve,
         retrieveAppended: jest.fn().mockResolvedValue([]),
-        acknowledge: jest.fn(),
+        acknowledge: jest.fn()
       })
       const { admission, registerConnection, transport } = setup(1)
       const handler = new SseSubscriptionHandler(
@@ -176,7 +176,7 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
         mkHeartbeat(),
         mkOptions(),
         undefined,
-        offlineDelivery,
+        offlineDelivery
       )
       const { res } = mkClosableRes()
       const req = mkReq({ headers: { 'last-event-id': 'e-1' } })
@@ -188,7 +188,7 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
       const stream = await handler.handle(req, res)
 
       const error = await new Promise<unknown>((resolve) =>
-        stream.subscribe({ error: resolve, complete: () => resolve(undefined) }),
+        stream.subscribe({ error: resolve, complete: () => resolve(undefined) })
       )
 
       expect(retrieve).toHaveBeenCalledTimes(1)
@@ -222,8 +222,8 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
         release: jest.fn(),
         renew: () => {
           throw new Error('broken')
-        },
-      }),
+        }
+      })
     })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     const { res } = mkClosableRes()
@@ -232,15 +232,15 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
     const stream = await handler.handle(req, res)
 
     const failure = await new Promise<unknown>((resolve) =>
-      stream.subscribe({ error: resolve, complete: () => resolve(undefined) }),
+      stream.subscribe({ error: resolve, complete: () => resolve(undefined) })
     )
 
     expect(failure).toBeInstanceOf(InternalServerErrorException)
     expect(error).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'SSE registration refused — responding 500',
-        err: expect.objectContaining({ message: 'broken' }),
-      }),
+        err: expect.objectContaining({ message: 'broken' })
+      })
     )
     error.mockRestore()
   })
@@ -258,25 +258,25 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
           transport: 'sse',
           authenticator: { authenticate: async () => null },
           maxConnections: 1,
-          authenticateTimeoutMs: 1_000,
+          authenticateTimeoutMs: 1_000
         },
-        new ConnectionRegistry(),
+        new ConnectionRegistry()
       )
       const gate = new AuthenticationGate(
         {
           transport: 'sse',
           authenticateTimeoutMs: 1_000,
-          authenticator: { authenticate: async () => null },
+          authenticator: { authenticate: async () => null }
         },
-        { authenticate: () => new Promise(() => undefined) },
+        { authenticate: () => new Promise(() => undefined) }
       )
       const handler = build(
         mkTransport({
           admit: () => admission.admit(),
-          authenticate: (ctx: never) => gate.authenticate(ctx),
+          authenticate: (ctx: never) => gate.authenticate(ctx)
         }),
         mkHeartbeat(),
-        mkOptions(),
+        mkOptions()
       )
       const refused = handler
         .authenticateBeforeCommit(mkReq(), mkClosableRes().res)
@@ -297,7 +297,7 @@ describe('SseSubscriptionHandler: the place held for a connection', () => {
     const onSharedSocket = (socket: EventEmitter): SseResponse => ({
       setHeader: jest.fn(),
       write: jest.fn(),
-      socket,
+      socket
     })
 
     it('is removed when the handshake is refused, however many are made on the same socket', async () => {
@@ -338,12 +338,12 @@ describe('SseSubscriptionHandler: an authentication result that cannot be read',
       userId: 'u1',
       get roles(): never {
         throw new Error('host-read-error')
-      },
+      }
     })
     const { handler } = setup(5, authenticate)
 
     await expect(
-      handler.authenticateBeforeCommit(mkReq(), mkClosableRes().res),
+      handler.authenticateBeforeCommit(mkReq(), mkClosableRes().res)
     ).rejects.toBeInstanceOf(InternalServerErrorException)
   })
 })

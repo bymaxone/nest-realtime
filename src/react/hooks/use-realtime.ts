@@ -102,7 +102,7 @@ function detectTransport(url: string): 'sse' | 'websocket' {
  * }
  */
 export function useRealtime<TEvents extends Record<string, unknown> = Record<string, unknown>>(
-  opts: UseRealtimeOptions,
+  opts: UseRealtimeOptions
 ) {
   const detected =
     opts.transport !== undefined && opts.transport !== 'auto'
@@ -122,14 +122,14 @@ export function useRealtime<TEvents extends Record<string, unknown> = Record<str
       : {}),
     ...(opts.reconnectMaxMs !== undefined ? { reconnectMaxMs: opts.reconnectMaxMs } : {}),
     ...(opts.maxAttempts !== undefined ? { maxAttempts: opts.maxAttempts } : {}),
-    enabled: !isWs,
+    enabled: !isWs
   })
   const wsResult = useRealtimeWs<TEvents>({
     url: opts.url,
     ...(opts.auth !== undefined ? { auth: opts.auth } : {}),
     ...(opts.path !== undefined ? { path: opts.path } : {}),
     ...(opts.websocketOnly !== undefined ? { websocketOnly: opts.websocketOnly } : {}),
-    enabled: isWs,
+    enabled: isWs
   })
 
   if (isWs) {
@@ -141,6 +141,6 @@ export function useRealtime<TEvents extends Record<string, unknown> = Record<str
     transport: 'sse' as const,
     ...sseResult,
     // `emit` is WebSocket-exclusive; typed as `never` to prevent accidental use on SSE.
-    emit: undefined as never,
+    emit: undefined as never
   }
 }

@@ -31,7 +31,7 @@ function gate(): { entered: Promise<void>; release: () => void; hook: () => Prom
     hook: async () => {
       enter()
       await held
-    },
+    }
   }
 }
 
@@ -45,7 +45,7 @@ describe('WebSocket: a room an authenticator returns is joined at admission', ()
 
   async function boot(
     authenticate: () => Promise<AuthenticationResult | null>,
-    hooks: IConnectionLifecycleHooks,
+    hooks: IConnectionLifecycleHooks
   ): Promise<void> {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({
@@ -53,9 +53,9 @@ describe('WebSocket: a room an authenticator returns is joined at admission', ()
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator: { authenticate },
-          hooks,
-        }),
-      ],
+          hooks
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -86,11 +86,11 @@ describe('WebSocket: a room an authenticator returns is joined at admission', ()
       onConnect: async (meta) => {
         await hold.hook()
         await service.joinRoom(meta.connectionId, ROOM)
-      },
+      }
     })
     socket = connect()
     const established = new Promise<void>((resolve) =>
-      socket?.on('connection:established', () => resolve()),
+      socket?.on('connection:established', () => resolve())
     )
     await hold.entered
 

@@ -30,7 +30,7 @@ describe('WebSocket handshakes with an authenticator that never answers', () => 
       sockets.push(socket)
       socket.on('connect', () => reject(new Error('connected')))
       socket.on('connect_error', (error) =>
-        resolve({ message: error.message, ms: Date.now() - startedAt }),
+        resolve({ message: error.message, ms: Date.now() - startedAt })
       )
     })
   }
@@ -46,9 +46,9 @@ describe('WebSocket handshakes with an authenticator that never answers', () => 
           transport: 'websocket',
           authenticator: { authenticate },
           authenticateTimeoutMs: TIMEOUT_MS,
-          maxPendingHandshakes: 2,
-        }),
-      ],
+          maxPendingHandshakes: 2
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))

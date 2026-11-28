@@ -23,9 +23,9 @@ function buildModule(optionsOverrides: Partial<BymaxRealtimeModuleOptions> = {})
       { provide: WebSocketTransport, useValue: { setServer: jest.fn() } },
       {
         provide: REALTIME_OPTIONS_TOKEN,
-        useValue: { sse: {}, ...optionsOverrides } as BymaxRealtimeModuleOptions,
-      },
-    ],
+        useValue: { sse: {}, ...optionsOverrides } as BymaxRealtimeModuleOptions
+      }
+    ]
   }).compile()
 }
 
@@ -52,7 +52,7 @@ describe('RealtimeGateway', () => {
       // CORS (origin: false) stays in force, so the message has to say what to add.
       gateway = (
         await buildModule({
-          websocket: { cors: { origin: 'https://app.example' }, redisAdapter: { pubClient: {} } },
+          websocket: { cors: { origin: 'https://app.example' }, redisAdapter: { pubClient: {} } }
         })
       ).get(RealtimeGateway)
 
@@ -79,7 +79,7 @@ describe('RealtimeGateway', () => {
 
     it.each([
       ['allowedOrigins', { allowedOrigins: ['https://app.example'] }],
-      ['websocketOnly', { websocketOnly: true }],
+      ['websocketOnly', { websocketOnly: true }]
     ])(
       'refuses the boot when %s is set and the adapter is not RealtimeIoAdapter',
       async (_name, websocket) => {
@@ -90,16 +90,16 @@ describe('RealtimeGateway', () => {
 
         expect(() => gateway.afterInit({ use: jest.fn() } as never)).not.toThrow()
         expect(() => gateway.onApplicationBootstrap()).toThrow(
-          /REALTIME_TRANSPORT_UNAVAILABLE.*app\.useWebSocketAdapter\(new RealtimeIoAdapter\(app\)\)/,
+          /REALTIME_TRANSPORT_UNAVAILABLE.*app\.useWebSocketAdapter\(new RealtimeIoAdapter\(app\)\)/
         )
         expect(errorSpy).not.toHaveBeenCalled()
-      },
+      }
     )
 
     it('rejects app.init() of a real application that sets allowedOrigins without the adapter', async () => {
       // The unit row above reads the hook; this one reads what a host sees: init rejecting, nothing listening.
       const moduleRef = await buildModule({
-        websocket: { allowedOrigins: ['https://app.example'] },
+        websocket: { allowedOrigins: ['https://app.example'] }
       })
       const app = moduleRef.createNestApplication({ logger: false })
       try {
@@ -147,14 +147,14 @@ describe('RealtimeGateway', () => {
         missing(' (cors)') +
           " websocket.namespace is applied without it: the library is served there, and the library's authenticator " +
           "does not run for the clients of '/' or of any other gateway's namespace. Isolation from your gateways' " +
-          'namespaces is not guaranteed without RealtimeIoAdapter.',
+          'namespaces is not guaranteed without RealtimeIoAdapter.'
       )
     })
 
     it.each([
       ['no namespace and no option', undefined, ''],
       ['no namespace beside an option', { cors: { origin: 'https://app.example' } }, ' (cors)'],
-      ["the namespace '/'", { namespace: '/' }, ''],
+      ["the namespace '/'", { namespace: '/' }, '']
     ])('says nothing about the namespace with %s', async (_case, websocket, dropped) => {
       // The library is on '/' then, with every other gateway that declares none.
       expect(await reported(websocket)).toBe(missing(dropped))
@@ -167,7 +167,7 @@ describe('RealtimeGateway', () => {
         cors: { origin: 'https://app.example' },
         pingIntervalMs: 1000,
         pingTimeoutMs: 1000,
-        maxHttpBufferSize: 10,
+        maxHttpBufferSize: 10
       })
 
       expect(message).toBe(missing(' (cors, pingIntervalMs, pingTimeoutMs, maxHttpBufferSize)'))
@@ -175,7 +175,7 @@ describe('RealtimeGateway', () => {
 
     it.each([
       ['no policy', {}],
-      ['the policy', { websocketOnly: true }],
+      ['the policy', { websocketOnly: true }]
     ])(
       'refuses the boot from onApplicationBootstrap when the server has no `use`, with %s',
       async (_case, websocket) => {
@@ -185,7 +185,7 @@ describe('RealtimeGateway', () => {
 
         expect(() => gateway.afterInit({} as never)).not.toThrow()
         expect(() => gateway.onApplicationBootstrap()).toThrow(/REALTIME_TRANSPORT_UNAVAILABLE/)
-      },
+      }
     )
 
     // Scenario: a server with no `use`. Expected: the whole refusal, led by the gateway.
@@ -194,7 +194,7 @@ describe('RealtimeGateway', () => {
       gateway.afterInit({} as never)
 
       expect(() => gateway.onApplicationBootstrap()).toThrow(
-        /^\[RealtimeGateway\] REALTIME_TRANSPORT_UNAVAILABLE: the WebSocket server has no `use` method, so the handshake authenticator cannot be installed\. Add app\.useWebSocketAdapter\(new RealtimeIoAdapter\(app\)\)/,
+        /^\[RealtimeGateway\] REALTIME_TRANSPORT_UNAVAILABLE: the WebSocket server has no `use` method, so the handshake authenticator cannot be installed\. Add app\.useWebSocketAdapter\(new RealtimeIoAdapter\(app\)\)/
       )
     })
 
@@ -204,7 +204,7 @@ describe('RealtimeGateway', () => {
       gateway.afterInit({ use: jest.fn() } as never)
 
       expect(() => gateway.onApplicationBootstrap()).toThrow(
-        /^\[RealtimeGateway\] REALTIME_TRANSPORT_UNAVAILABLE: /,
+        /^\[RealtimeGateway\] REALTIME_TRANSPORT_UNAVAILABLE: /
       )
     })
 
@@ -220,7 +220,7 @@ describe('RealtimeGateway', () => {
         bindClientConnect: () => undefined,
         bindMessageHandlers: () => undefined,
         close: () => undefined,
-        dispose: async () => undefined,
+        dispose: async () => undefined
       } as never)
       try {
         await expect(app.listen(0, '127.0.0.1')).rejects.toThrow(/REALTIME_TRANSPORT_UNAVAILABLE/)
@@ -245,7 +245,7 @@ describe('RealtimeGateway', () => {
         adapter: jest.fn(),
         use: jest.fn(),
         on: jest.fn(),
-        of: () => stub,
+        of: () => stub
       }
       const superSpy = jest
         .spyOn(IoAdapter.prototype, 'createIOServer')

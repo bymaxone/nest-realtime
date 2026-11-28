@@ -21,7 +21,7 @@ function probe(initial = 0): OutboundProbe & { take(bytes: number): void; hold: 
     },
     get hold() {
       return state.hold
-    },
+    }
   }
 }
 
@@ -284,7 +284,7 @@ describe('probeOf', () => {
     const res: { socket: unknown } & Record<string, unknown> = {
       setHeader: jest.fn(),
       write: jest.fn(),
-      socket: { bytesWritten: 7 },
+      socket: { bytesWritten: 7 }
     }
     const probe = probeOf(res as never)
     res.socket = null

@@ -25,6 +25,6 @@ export function guardPublish<T extends object>(client: T, onFailure: (error: unk
         Promise.resolve(pending).catch(onFailure)
         return pending
       }
-    },
+    }
   })
 }

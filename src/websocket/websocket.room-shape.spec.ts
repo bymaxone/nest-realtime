@@ -35,10 +35,10 @@ describe('WebSocket: a room name that is not a string', () => {
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator: {
-            authenticate: async () => ({ userId: 'attacker', tenantId: 't-attacker' }),
-          },
-        }),
-      ],
+            authenticate: async () => ({ userId: 'attacker', tenantId: 't-attacker' })
+          }
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -61,7 +61,7 @@ describe('WebSocket: a room name that is not a string', () => {
       const received: string[] = []
       socket.onAny((event: string) => received.push(event))
       socket.on('connection:established', (hello: { connectionId: string }) =>
-        resolve({ id: hello.connectionId, received }),
+        resolve({ id: hello.connectionId, received })
       )
       socket.on('connect_error', reject)
     })
@@ -73,7 +73,7 @@ describe('WebSocket: a room name that is not a string', () => {
     ['connection room in an array', [`connection:${victim}`]],
     ['free and reserved names in an array', ['ok', 'user:victim']],
     ['reserved name in a nested array', [['user:victim']]],
-    ['reserved name in a Set', new Set(['user:victim'])],
+    ['reserved name in a Set', new Set(['user:victim'])]
   ]
 
   // Scenario: the attacker's connection id is forwarded to joinRoom with an array. Expected: the
@@ -89,7 +89,7 @@ describe('WebSocket: a room name that is not a string', () => {
       for (const [, value] of attempts(victim.id)) {
         const outcome = await target.joinRoom(attacker.id, value as never).then(
           () => 'joined',
-          () => 'refused',
+          () => 'refused'
         )
         expect(outcome).toBe('refused')
       }
@@ -101,7 +101,7 @@ describe('WebSocket: a room name that is not a string', () => {
       expect(attacker.received).not.toEqual(expect.arrayContaining(['user-secret']))
       expect(attacker.received).not.toContain('tenant-secret')
       expect(attacker.received).not.toContain('connection-secret')
-    },
+    }
   )
 
   // Scenario: leaveRoom with an array naming the attacker's own composed room. Expected: refused,
@@ -114,21 +114,21 @@ describe('WebSocket: a room name that is not a string', () => {
 
       const outcome = await target.leaveRoom(attacker.id, ['user:attacker'] as never).then(
         () => 'left',
-        () => 'refused',
+        () => 'refused'
       )
       await service.emitToUser('attacker', 'own', {})
       await sleep(200)
 
       expect(outcome).toBe('refused')
       expect(attacker.received).toContain('own')
-    },
+    }
   )
 
   // Scenario: emitToRoom with an array. Expected: refused instead of fanning out to every room named.
   it('refuses an array in emitToRoom', async () => {
     const attacker = await connect()
     await expect(
-      transport.emitToRoom(['user:attacker', 'tenant:t-attacker'] as never, 'e', {}),
+      transport.emitToRoom(['user:attacker', 'tenant:t-attacker'] as never, 'e', {})
     ).rejects.toMatchObject({ code: 'REALTIME_AUTH_FAILED' })
     await sleep(100)
     expect(attacker.received).not.toContain('e')
@@ -140,12 +140,12 @@ describe('WebSocket: a room name that is not a string', () => {
     async (op) => {
       const attacker = await connect()
       await expect(transport[op](attacker.id, ['user:victim'] as never)).rejects.toThrow(
-        `[RealtimeService] REALTIME_AUTH_FAILED: ${op}: \`roomId\` must be a non-empty string, got an array`,
+        `[RealtimeService] REALTIME_AUTH_FAILED: ${op}: \`roomId\` must be a non-empty string, got an array`
       )
       await expect(transport.emitToRoom(null as never, 'e', {})).rejects.toThrow(
-        '[RealtimeService] REALTIME_AUTH_FAILED: emitToRoom: `roomId` must be a non-empty string, got null',
+        '[RealtimeService] REALTIME_AUTH_FAILED: emitToRoom: `roomId` must be a non-empty string, got null'
       )
-    },
+    }
   )
 
   // Scenario: a free-form string still works end to end.

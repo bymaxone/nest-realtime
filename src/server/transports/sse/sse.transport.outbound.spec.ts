@@ -28,7 +28,7 @@ describe('SseTransport: a client that does not read', () => {
   async function register(
     transport: ReturnType<typeof build>['transport'],
     connectionId: string,
-    outbound?: OutboundProbe,
+    outbound?: OutboundProbe
   ): Promise<MessageEvent[]> {
     const received: MessageEvent[] = []
     const subject = new Subject<MessageEvent>()
@@ -40,7 +40,7 @@ describe('SseTransport: a client that does not read', () => {
       close$: new Subject<void>(),
       ip: '127.0.0.1',
       userAgent: undefined,
-      outbound,
+      outbound
     })
     return received
   }
@@ -50,7 +50,7 @@ describe('SseTransport: a client that does not read', () => {
     const reasons: Array<string | undefined> = []
     const { transport, connections } = build({
       sse: { maxQueuedEvents: 2 },
-      hooks: { onDisconnect: (meta) => void reasons.push(meta.reason) },
+      hooks: { onDisconnect: (meta) => void reasons.push(meta.reason) }
     })
     const received = await register(transport, 'slow', stuck())
 
@@ -67,7 +67,7 @@ describe('SseTransport: a client that does not read', () => {
       connectionId: 'slow',
       queuedEvents: 2,
       queuedBytes: 86,
-      heldBytes: 10,
+      heldBytes: 10
     })
   })
 
@@ -132,8 +132,8 @@ describe('SseTransport: a client that does not read', () => {
       expect.objectContaining({
         event: 'REALTIME_DELIVERY_FAILED',
         connectionId: 'a',
-        message: expect.stringContaining('SSE delivery failed'),
-      }),
+        message: expect.stringContaining('SSE delivery failed')
+      })
     )
   })
 
@@ -190,7 +190,7 @@ describe('SseTransport: a client that does not read', () => {
       const reasons: Array<string | undefined> = []
       const { transport, connections } = build({
         sse: { stallHeartbeats: 2 },
-        hooks: { onDisconnect: (meta) => void reasons.push(meta.reason) },
+        hooks: { onDisconnect: (meta) => void reasons.push(meta.reason) }
       })
       await register(transport, 'slow', stuck())
 
@@ -208,7 +208,7 @@ describe('SseTransport: a client that does not read', () => {
         connectionId: 'slow',
         queuedEvents: 0,
         queuedBytes: 0,
-        heldBytes: 10,
+        heldBytes: 10
       })
     })
 
@@ -244,8 +244,8 @@ describe('SseTransport: a client that does not read', () => {
         event: 'REALTIME_DISCONNECT_FAILED',
         connectionId: 'slow',
         message: 'Closing a slow SSE connection failed',
-        err: expect.objectContaining({ message: 'close failed' }),
-      }),
+        err: expect.objectContaining({ message: 'close failed' })
+      })
     )
   })
 })

@@ -15,7 +15,7 @@ async function register(transport: SseTransport, id: string, userId: string): Pr
     subject: new Subject<MessageEvent>(),
     close$: new Subject<void>(),
     ip: '127.0.0.1',
-    userAgent: undefined,
+    userAgent: undefined
   })
 }
 

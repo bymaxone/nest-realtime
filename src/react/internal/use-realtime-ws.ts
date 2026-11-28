@@ -108,7 +108,7 @@ function asError(e: unknown): Error {
 /** Route a socket's connection signals and every event it receives into the hook's state. */
 function bindSocket<TEvents extends Record<string, unknown>>(
   socket: SocketLike,
-  sinks: SocketSinks<TEvents>,
+  sinks: SocketSinks<TEvents>
 ): void {
   socket.on('connect', () => {
     sinks.setConnected(true)
@@ -121,7 +121,7 @@ function bindSocket<TEvents extends Record<string, unknown>>(
   socket.onAny((eventName: string, payload: unknown) => {
     const entry: WsEventEntry<TEvents> = {
       type: eventName as keyof TEvents,
-      data: payload as TEvents[keyof TEvents],
+      data: payload as TEvents[keyof TEvents]
     }
     sinks.setEvents((prev) => [...prev, entry].slice(-MAX_EVENTS))
     sinks.setLastEvent(entry)
@@ -134,19 +134,19 @@ async function openSocket(
   path: string | undefined,
   ticket: string | undefined,
   token: string | undefined,
-  websocketOnly: boolean,
+  websocketOnly: boolean
 ): Promise<SocketLike> {
   // DYNAMIC IMPORT — the bundler keeps socket.io-client out of the static graph.
   const { io } = await import('socket.io-client')
   const auth: WsAuth = {
     ...(ticket !== undefined ? { ticket } : {}),
-    ...(token !== undefined ? { token } : {}),
+    ...(token !== undefined ? { token } : {})
   }
   return io(url, {
     path: path ?? '/socket.io',
     ...(ticket !== undefined || token !== undefined ? { auth } : {}),
     ...(websocketOnly ? { transports: ['websocket'] } : {}),
-    withCredentials: true,
+    withCredentials: true
   })
 }
 
@@ -208,7 +208,7 @@ function useSocketHandle(): {
 function useConnectionLifecycle(
   connect: () => Promise<void>,
   enabled: boolean | undefined,
-  disposeSocket: () => void,
+  disposeSocket: () => void
 ): () => void {
   useEffect(() => {
     void connect()
@@ -234,7 +234,7 @@ function useConnectionLifecycle(
  * })
  */
 export function useRealtimeWs<TEvents extends Record<string, unknown>>(
-  opts: UseRealtimeWsOptions,
+  opts: UseRealtimeWsOptions
 ): UseRealtimeWsReturn<TEvents> {
   const [connected, setConnected] = useState(false)
   const [events, setEvents] = useState<Array<WsEventEntry<TEvents>>>([])
@@ -276,7 +276,7 @@ export function useRealtimeWs<TEvents extends Record<string, unknown>>(
     websocketOnly,
     disposeSocket,
     socketRef,
-    claimAttempt,
+    claimAttempt
   ])
 
   const reconnect = useConnectionLifecycle(connect, enabled, disposeSocket)

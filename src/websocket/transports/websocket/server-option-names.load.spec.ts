@@ -47,7 +47,7 @@ describe('a process whose Object.prototype was changed before the library was lo
     const saved = Object.getOwnPropertyDescriptor(Object.prototype, name) as PropertyDescriptor
     return [
       () => Object.defineProperty(Object.prototype, name, { ...saved, value }),
-      () => Object.defineProperty(Object.prototype, name, saved),
+      () => Object.defineProperty(Object.prototype, name, saved)
     ]
   }
 
@@ -60,18 +60,18 @@ describe('a process whose Object.prototype was changed before the library was lo
       'hasOwnProperty',
       function hasOwnProperty() {
         return false
-      },
+      }
     ],
     [
       'valueOf',
       function valueOf() {
         return 1
-      },
+      }
     ],
     ['hasOwnProperty', new Proxy(Object.prototype.hasOwnProperty, {})],
     ['hasOwnProperty', Object.prototype.hasOwnProperty.bind(null)],
     ['hasOwnProperty', Object.prototype.isPrototypeOf],
-    ['constructor', 'x'],
+    ['constructor', 'x']
   ])('counts %s, set to %p at load, on every use', (name, value) => {
     const [change, restore] = override(name, value)
     const loaded = loadedWith(change, restore)
@@ -85,16 +85,16 @@ describe('a process whose Object.prototype was changed before the library was lo
   it('counts a __proto__ whose accessor is not built in', () => {
     const saved = Object.getOwnPropertyDescriptor(
       Object.prototype,
-      '__proto__',
+      '__proto__'
     ) as PropertyDescriptor
     const loaded = loadedWith(
       () =>
         Object.defineProperty(Object.prototype, '__proto__', {
           get: new Proxy(descriptorOfProto().get as () => unknown, {}),
           set: descriptorOfProto().set as (value: unknown) => void,
-          configurable: true,
+          configurable: true
         }),
-      () => Object.defineProperty(Object.prototype, '__proto__', saved),
+      () => Object.defineProperty(Object.prototype, '__proto__', saved)
     )
 
     expect(loaded.plantedKeyCount()).toBe(2)
@@ -103,16 +103,16 @@ describe('a process whose Object.prototype was changed before the library was lo
   it('counts a __proto__ that is not an accessor at load', () => {
     const saved = Object.getOwnPropertyDescriptor(
       Object.prototype,
-      '__proto__',
+      '__proto__'
     ) as PropertyDescriptor
     const loaded = loadedWith(
       () =>
         Object.defineProperty(Object.prototype, '__proto__', {
           value: 1,
           configurable: true,
-          writable: true,
+          writable: true
         }),
-      () => Object.defineProperty(Object.prototype, '__proto__', saved),
+      () => Object.defineProperty(Object.prototype, '__proto__', saved)
     )
 
     expect(loaded.plantedKeyCount()).toBe(2)
@@ -121,11 +121,11 @@ describe('a process whose Object.prototype was changed before the library was lo
   it('counts a standard name that is missing at load', () => {
     const saved = Object.getOwnPropertyDescriptor(
       Object.prototype,
-      'isPrototypeOf',
+      'isPrototypeOf'
     ) as PropertyDescriptor
     const loaded = loadedWith(
       () => Reflect.deleteProperty(Object.prototype, 'isPrototypeOf'),
-      () => Object.defineProperty(Object.prototype, 'isPrototypeOf', saved),
+      () => Object.defineProperty(Object.prototype, 'isPrototypeOf', saved)
     )
 
     expect(loaded.plantedKeyCount()).toBe(2)
@@ -135,8 +135,8 @@ describe('a process whose Object.prototype was changed before the library was lo
     expect(
       loadedWith(
         () => undefined,
-        () => undefined,
-      ).plantedKeyCount(),
+        () => undefined
+      ).plantedKeyCount()
     ).toBe(0)
   })
 })
@@ -150,7 +150,7 @@ describe('a descriptor field planted on Object.prototype', () => {
         get: () => {
           throw new Error(`the field ${name} was read`)
         },
-        configurable: true,
+        configurable: true
       })
       Object.defineProperty(Object.prototype, name, descriptor)
     }
@@ -185,7 +185,7 @@ describe('the count, with the built-ins of the process replaced after the librar
     [Reflect, 'apply'],
     [Function.prototype, 'call'],
     [Function.prototype, 'apply'],
-    [Function.prototype, 'toString'],
+    [Function.prototype, 'toString']
   ]
 
   // Scenario: each built-in the check could have used is replaced by one that answers as if nothing changed, and a standard
@@ -206,13 +206,13 @@ describe('the count, with the built-ins of the process replaced after the librar
         Object.defineProperty(slot[0], slot[1], {
           value: () => false,
           configurable: true,
-          writable: true,
+          writable: true
         })
       }
       Object.defineProperty(Object.prototype, 'toString', {
         value: 0,
         configurable: true,
-        writable: true,
+        writable: true
       })
       Object.defineProperty(Object.prototype, 'zzNew', { value: 1, configurable: true })
       count = plantedKeyCount()
@@ -237,7 +237,7 @@ describe('the count, in the cases a loop bound or a branch could hide', () => {
   it('counts a name that was missing at load once while it stays missing', () => {
     const saved = Object.getOwnPropertyDescriptor(
       Object.prototype,
-      'isPrototypeOf',
+      'isPrototypeOf'
     ) as PropertyDescriptor
     let count = -1
     try {
@@ -256,7 +256,7 @@ describe('the count, in the cases a loop bound or a branch could hide', () => {
       value: 1,
       configurable: true,
       enumerable: true,
-      writable: true,
+      writable: true
     })
     try {
       expect(plantedKeyCount()).toBe(1)
@@ -270,14 +270,14 @@ describe('the count, in the cases a loop bound or a branch could hide', () => {
   it('counts a __proto__ whose setter is not built in', () => {
     const saved = Object.getOwnPropertyDescriptor(
       Object.prototype,
-      '__proto__',
+      '__proto__'
     ) as PropertyDescriptor
     let loaded: Names | undefined
     try {
       Object.defineProperty(Object.prototype, '__proto__', {
         get: saved.get as () => unknown,
         set: () => undefined,
-        configurable: true,
+        configurable: true
       })
       loaded = loadFresh()
     } finally {
@@ -300,7 +300,7 @@ describe('the count, in the cases a loop bound or a branch could hide', () => {
         value: undefined,
         writable: true,
         enumerable: true,
-        configurable: true,
+        configurable: true
       })
     }
   })
@@ -324,7 +324,7 @@ describe('a process whose vm options were planted before the library loaded', ()
           value: SECRET,
           configurable: true,
           enumerable: true,
-          writable: true,
+          writable: true
         })
       }
       try {
@@ -335,7 +335,7 @@ describe('a process whose vm options were planted before the library loaded', ()
 
       expect(loaded?.plantedKeyCount()).toBe(1)
       expect(loaded?.plantedKeyMessage(1)).not.toContain(SECRET)
-    },
+    }
   )
 
   // Scenario: `vm` itself throws while the realm is made, with a message that holds what was planted. Expected: the load
@@ -347,7 +347,7 @@ describe('a process whose vm options were planted before the library loaded', ()
       jest.doMock('node:vm', () => ({
         runInNewContext: () => {
           throw new Error(SECRET)
-        },
+        }
       }))
       loaded = require('./server-option-names') as Names
     })
@@ -358,7 +358,7 @@ describe('a process whose vm options were planted before the library loaded', ()
         value: 1,
         configurable: true,
         enumerable: true,
-        writable: true,
+        writable: true
       })
     }
     let withPlanted = -1

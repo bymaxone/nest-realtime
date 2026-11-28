@@ -15,7 +15,7 @@ import { verify } from 'jsonwebtoken'
 import type {
   AuthenticationResult,
   ConnectionAuthContext,
-  IConnectionAuthenticator,
+  IConnectionAuthenticator
 } from '../../../src/server/interfaces/connection-authenticator.interface'
 
 /** Shape of the JWT payload expected by the fixture. */
@@ -44,7 +44,7 @@ export class CookieJwtAuthenticator implements IConnectionAuthenticator {
    */
   constructor(
     private readonly secret: string,
-    readonly cookieName = 'access_token',
+    readonly cookieName = 'access_token'
   ) {}
 
   /**
@@ -61,7 +61,7 @@ export class CookieJwtAuthenticator implements IConnectionAuthenticator {
       return {
         userId: payload.sub,
         ...(payload.tid === undefined ? {} : { tenantId: payload.tid }),
-        ...(payload.roles === undefined ? {} : { roles: payload.roles }),
+        ...(payload.roles === undefined ? {} : { roles: payload.roles })
       }
     } catch {
       // Expired, malformed, or wrong-key tokens are all treated as unauthenticated.

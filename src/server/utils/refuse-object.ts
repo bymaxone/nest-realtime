@@ -19,11 +19,11 @@ export function refuseObject(
   who: string,
   path: string,
   value: unknown,
-  cause?: { readonly error: unknown },
+  cause?: { readonly error: unknown }
 ): never {
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `${path} must be an object, received ${cause === undefined ? describeReceived(value) : 'an object that could not be read'}`,
-    cause === undefined ? { who } : { who, cause: cause.error },
+    cause === undefined ? { who } : { who, cause: cause.error }
   )
 }

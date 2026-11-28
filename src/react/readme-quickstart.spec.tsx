@@ -28,7 +28,7 @@ function quickStartTsxBlocks(): string[] {
   if (start === -1 || end === -1) throw new Error('README has no Quick Start section')
   return Array.from(
     README.slice(start, end).matchAll(/```tsx\n([\s\S]*?)```/g),
-    (match) => match[1] ?? '',
+    (match) => match[1] ?? ''
   )
 }
 
@@ -37,7 +37,7 @@ function block(marker: string): string {
   const found = quickStartTsxBlocks().filter((candidate) => candidate.includes(marker))
   if (found.length !== 1) {
     throw new Error(
-      `Expected one Quick Start tsx block containing "${marker}", found ${found.length}`,
+      `Expected one Quick Start tsx block containing "${marker}", found ${found.length}`
     )
   }
   return found[0] as string
@@ -46,7 +46,7 @@ function block(marker: string): string {
 /** Compile one README block and run it, resolving its imports through `modules`. */
 function runBlock(
   source: string,
-  globals: Readonly<Record<string, unknown>> = {},
+  globals: Readonly<Record<string, unknown>> = {}
 ): Record<string, unknown> {
   const { outputText } = transpileModule(source, {
     fileName: 'block.tsx',
@@ -54,13 +54,13 @@ function runBlock(
       module: ModuleKind.CommonJS,
       target: ScriptTarget.ES2022,
       jsx: JsxEmit.ReactJSX,
-      esModuleInterop: true,
-    },
+      esModuleInterop: true
+    }
   })
   const modules: Record<string, unknown> = {
     '@bymax-one/nest-realtime/react': realtimeReact,
     'react/jsx-runtime': jsxRuntime,
-    react,
+    react
   }
   const exported: Record<string, unknown> = {}
   const load = (specifier: string): unknown => {
@@ -70,7 +70,7 @@ function runBlock(
   compileFunction(outputText, ['require', 'exports', ...Object.keys(globals)])(
     load,
     exported,
-    ...Object.values(globals),
+    ...Object.values(globals)
   )
   return exported
 }

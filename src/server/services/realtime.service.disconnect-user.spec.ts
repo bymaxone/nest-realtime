@@ -25,10 +25,10 @@ describe('RealtimeService.disconnectUser', () => {
     expect(connections.byUser('u2')).toHaveLength(1)
     expect(onDisconnect.mock.calls.map(([meta]) => [meta.connectionId, meta.reason])).toEqual([
       ['c1', 'logout'],
-      ['c2', 'logout'],
+      ['c2', 'logout']
     ])
     expect(publish.mock.calls).toEqual([
-      [{ op: 'disconnectUser', args: { userId: 'u1', reason: 'logout' }, origin: 'inst-1' }],
+      [{ op: 'disconnectUser', args: { userId: 'u1', reason: 'logout' }, origin: 'inst-1' }]
     ])
   })
 
@@ -55,7 +55,7 @@ describe('RealtimeService.disconnectUser', () => {
     expect(failure).toHaveProperty('code', 'REALTIME_PUBSUB_UNAVAILABLE')
     expect(failure).toHaveProperty(
       'message',
-      expect.stringContaining("the revocation of a user's connections could not be published"),
+      expect.stringContaining("the revocation of a user's connections could not be published")
     )
     expect(String((failure as Error).message)).not.toContain('secret-user')
     expect(connections.byUser('secret-user')).toEqual([])
@@ -90,8 +90,8 @@ describe('RealtimeService.disconnectUser', () => {
     await expect(service.disconnectUser(userId as string)).rejects.toHaveProperty(
       'message',
       expect.stringContaining(
-        '[RealtimeService] REALTIME_AUTH_FAILED: disconnectUser: `userId` must be a non-empty string',
-      ),
+        '[RealtimeService] REALTIME_AUTH_FAILED: disconnectUser: `userId` must be a non-empty string'
+      )
     )
     expect(publish).not.toHaveBeenCalled()
     expect(evicted).not.toHaveBeenCalled()
@@ -117,7 +117,7 @@ describe('RealtimeService.disconnectUser', () => {
     const subscriber = new RealtimePubSubSubscriber(
       { publish, subscribe } as never,
       'inst-1',
-      transport,
+      transport
     )
     await subscriber.onModuleInit()
     const handle = subscribe.mock.calls[0][0] as (message: unknown) => void
@@ -149,9 +149,9 @@ describe('RealtimeService.disconnectUser', () => {
           expect.objectContaining({
             event: 'REALTIME_DISCONNECT_FAILED',
             message: 'Remote disconnect of a user failed',
-            err: expect.objectContaining({ message: 'close boom' }),
-          }),
-        ],
+            err: expect.objectContaining({ message: 'close boom' })
+          })
+        ]
       ])
       expect(JSON.stringify(warn.mock.calls)).not.toContain('secret-user')
     } finally {

@@ -4,7 +4,7 @@
  */
 import type {
   BymaxRealtimeModuleOptions,
-  SseOptions,
+  SseOptions
 } from '../interfaces/realtime-module-options.interface'
 import { freeze } from '../utils/captured-builtins'
 import { dropUnset } from './drop-unset'
@@ -20,7 +20,7 @@ export const DEFAULT_SSE: Required<SseOptions> = {
   emitConnectionEvent: true,
   maxQueuedBytes: 2 * 1024 * 1024,
   maxQueuedEvents: 1000,
-  stallHeartbeats: 3,
+  stallHeartbeats: 3
 }
 
 /** Module options with every SSE field resolved to a concrete value. */
@@ -40,6 +40,6 @@ export function applyDefaults(raw: BymaxRealtimeModuleOptions): ResolvedRealtime
   return freeze({
     __proto__: null,
     ...options,
-    sse: { __proto__: null, ...DEFAULT_SSE, ...(options.sse ?? {}) },
+    sse: { __proto__: null, ...DEFAULT_SSE, ...(options.sse ?? {}) }
   })
 }

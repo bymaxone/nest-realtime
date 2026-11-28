@@ -42,7 +42,7 @@ export async function quitWithin(client: QuitableClient, ms: number = QUIT_WAIT_
     () => {
       answered = true
     },
-    () => undefined,
+    () => undefined
   )
   try {
     await Promise.race([quit, bound])

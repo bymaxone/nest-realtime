@@ -79,7 +79,7 @@ export class RealtimeMetricsTally {
       evicted: { ...this.#evicted },
       emitted: { ...this.#emitted },
       slowConsumerDrops: this.#slowConsumerDrops,
-      adapterPublishFailures: this.#adapterPublishFailures,
+      adapterPublishFailures: this.#adapterPublishFailures
     }
   }
 }

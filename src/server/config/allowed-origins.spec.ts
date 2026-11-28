@@ -21,10 +21,10 @@ describe('websocket.allowedOrigins', () => {
   // Scenario: a list of valid origins, with or without websocketOnly. Expected: accepted.
   it('accepts a list of origins in the browser spelling', () => {
     expect(() =>
-      validateOptions(withWebsocket({ allowedOrigins: [LISTED, 'capacitor://localhost'] })),
+      validateOptions(withWebsocket({ allowedOrigins: [LISTED, 'capacitor://localhost'] }))
     ).not.toThrow()
     expect(() =>
-      validateOptions(withWebsocket({ allowedOrigins: [LISTED], websocketOnly: true })),
+      validateOptions(withWebsocket({ allowedOrigins: [LISTED], websocketOnly: true }))
     ).not.toThrow()
   })
 
@@ -33,9 +33,9 @@ describe('websocket.allowedOrigins', () => {
     'refuses the entry %p',
     (entry) => {
       expect(() => validateOptions(withWebsocket({ allowedOrigins: [LISTED, entry] }))).toThrow(
-        /REALTIME_INVALID_OPTIONS: options\.websocket\.allowedOrigins\[1\] must be an origin as a browser sends it/,
+        /REALTIME_INVALID_OPTIONS: options\.websocket\.allowedOrigins\[1\] must be an origin as a browser sends it/
       )
-    },
+    }
   )
 
   // Scenario: not a list, an empty list, a list over the bound. Expected: refused naming the option.
@@ -43,10 +43,10 @@ describe('websocket.allowedOrigins', () => {
     ['a string', LISTED],
     ['an object', { 0: LISTED, length: 1 }],
     ['an empty list', []],
-    ['a list of 1001 entries', Array.from({ length: 1001 }, (_, n) => `https://a${n}.example`)],
+    ['a list of 1001 entries', Array.from({ length: 1001 }, (_, n) => `https://a${n}.example`)]
   ])('refuses %s', (_name, value) => {
     expect(() => validateOptions(withWebsocket({ allowedOrigins: value }))).toThrow(
-      /options\.websocket\.allowedOrigins must be a list of 1 to 1000 origins/,
+      /options\.websocket\.allowedOrigins must be a list of 1 to 1000 origins/
     )
   })
 
@@ -61,16 +61,16 @@ describe('websocket.allowedOrigins', () => {
     ['a string', { origin: '*' }],
     ['true', { origin: true }],
     ['a list', { origin: [LISTED] }],
-    ['a function', { origin: () => true }],
+    ['a function', { origin: () => true }]
   ])('refuses a cors origin that is %s', (_name, cors) => {
     expect(() => validateOptions(withWebsocket({ allowedOrigins: [LISTED], cors }))).toThrow(
-      /allowedOrigins cannot be set together with options\.websocket\.cors\.origin/,
+      /allowedOrigins cannot be set together with options\.websocket\.cors\.origin/
     )
   })
 
   it.each([
     ['origin false', { origin: false }],
-    ['no origin', { methods: ['GET'] }],
+    ['no origin', { methods: ['GET'] }]
   ])('accepts a cors block with %s', (_name, cors) => {
     expect(() => validateOptions(withWebsocket({ allowedOrigins: [LISTED], cors }))).not.toThrow()
   })
@@ -90,10 +90,10 @@ describe('websocket.allowedOrigins', () => {
   // Scenario: a list whose length is not an honest integer. Expected: refused instead of read.
   it('refuses a list whose length cannot be read as a count', () => {
     const list = new Proxy([LISTED], {
-      get: (target, key, receiver) => (key === 'length' ? 1.5 : Reflect.get(target, key, receiver)),
+      get: (target, key, receiver) => (key === 'length' ? 1.5 : Reflect.get(target, key, receiver))
     })
     expect(() => dropUnset({ websocket: { allowedOrigins: list } } as never)).toThrow(
-      /options\.websocket\.allowedOrigins must be a list of 1 to 1000 origins/,
+      /options\.websocket\.allowedOrigins must be a list of 1 to 1000 origins/
     )
   })
 })
@@ -105,7 +105,7 @@ describe('websocket.websocketOnly', () => {
 
   it.each(['yes', 1, {}])('refuses %p', (value) => {
     expect(() => validateOptions(withWebsocket({ websocketOnly: value }))).toThrow(
-      /options\.websocket\.websocketOnly must be a boolean/,
+      /options\.websocket\.websocketOnly must be a boolean/
     )
   })
 })
@@ -115,10 +115,10 @@ describe('a policy option the host set to nothing', () => {
   it.each([
     ['allowedOrigins', undefined],
     ['allowedOrigins', null],
-    ['websocketOnly', null],
+    ['websocketOnly', null]
   ])('refuses %s: %p', (key, value) => {
     expect(() => validateOptions(withWebsocket({ [key]: value }))).toThrow(
-      new RegExp(`REALTIME_INVALID_OPTIONS: options\\.websocket\\.${key} must be`),
+      new RegExp(`REALTIME_INVALID_OPTIONS: options\\.websocket\\.${key} must be`)
     )
   })
 
@@ -127,12 +127,12 @@ describe('a policy option the host set to nothing', () => {
   it.each([
     ['allowedOrigins', undefined],
     ['allowedOrigins', null],
-    ['websocketOnly', null],
+    ['websocketOnly', null]
   ])('refuses a class getter %s that returns %p', (name, value) => {
     class Websocket {}
     Object.defineProperty(Websocket.prototype, name, { get: () => value })
     expect(() => validateOptions(dropUnset(withWebsocket(new Websocket())))).toThrow(
-      new RegExp(`options\\.websocket\\.${name} `),
+      new RegExp(`options\\.websocket\\.${name} `)
     )
   })
 
@@ -156,8 +156,8 @@ describe('a policy option on a registration that serves SSE only', () => {
       validateOptions({
         transport: 'sse',
         authenticator,
-        websocket: { allowedOrigins: [LISTED] },
-      } as never),
+        websocket: { allowedOrigins: [LISTED] }
+      } as never)
     ).toThrow(/REALTIME_INVALID_OPTIONS: options\.websocket\.allowedOrigins has no effect/)
   })
 
@@ -167,8 +167,8 @@ describe('a policy option on a registration that serves SSE only', () => {
       validateOptions({
         transport: 'sse',
         authenticator,
-        websocket: { allowedOrigins: undefined },
-      } as never),
+        websocket: { allowedOrigins: undefined }
+      } as never)
     ).toThrow(/REALTIME_INVALID_OPTIONS: options\.websocket\.allowedOrigins has no effect/)
   })
 
@@ -177,8 +177,8 @@ describe('a policy option on a registration that serves SSE only', () => {
       validateOptions({
         transport,
         authenticator,
-        websocket: { allowedOrigins: [LISTED] },
-      } as never),
+        websocket: { allowedOrigins: [LISTED] }
+      } as never)
     ).not.toThrow()
   })
 
@@ -188,8 +188,8 @@ describe('a policy option on a registration that serves SSE only', () => {
       validateOptions({
         transport: 'sse',
         authenticator,
-        websocket: { websocketOnly: true },
-      } as never),
+        websocket: { websocketOnly: true }
+      } as never)
     ).toThrow(/REALTIME_INVALID_OPTIONS: options\.websocket\.websocketOnly has no effect/)
   })
 
@@ -198,14 +198,14 @@ describe('a policy option on a registration that serves SSE only', () => {
     'accepts %p',
     (websocket) => {
       expect(() =>
-        validateOptions({ transport: 'sse', authenticator, websocket } as never),
+        validateOptions({ transport: 'sse', authenticator, websocket } as never)
       ).not.toThrow()
-    },
+    }
   )
 
   it.each(['websocket', 'both'])('accepts websocketOnly with transport %s', (transport) => {
     expect(() =>
-      validateOptions({ transport, authenticator, websocket: { websocketOnly: true } } as never),
+      validateOptions({ transport, authenticator, websocket: { websocketOnly: true } } as never)
     ).not.toThrow()
   })
 })
@@ -217,11 +217,11 @@ describe('the class named by a refusal of a policy option', () => {
     ['an entry that is not an origin', { websocket: { allowedOrigins: ['nope'] } }],
     [
       'a list beside cors.origin',
-      { websocket: { allowedOrigins: [LISTED], cors: { origin: LISTED } } },
-    ],
+      { websocket: { allowedOrigins: [LISTED], cors: { origin: LISTED } } }
+    ]
   ])('is BymaxRealtimeModule for %s', (_case, options) => {
     expect(() =>
-      validateOptions({ transport: 'websocket', authenticator, ...options } as never),
+      validateOptions({ transport: 'websocket', authenticator, ...options } as never)
     ).toThrow(/^\[BymaxRealtimeModule\] REALTIME_INVALID_OPTIONS: /)
   })
 })

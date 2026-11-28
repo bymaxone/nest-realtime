@@ -11,7 +11,7 @@ import {
   mkOptions,
   mkReq,
   mkRes,
-  mkTransport,
+  mkTransport
 } from '../../../../test/fixtures/sse/subscription-harness'
 
 const FORGED = [{ id: 'injected', type: 'evt', data: {} }]
@@ -52,7 +52,7 @@ describe('SseSubscriptionHandler: what the handshake returns is checked last', (
     const handler = build(
       mkTransport({ emitConnectionEvent: false, getReplayEvents }),
       mkHeartbeat(),
-      mkOptions(),
+      mkOptions()
     )
     const req = mkReq({ headers: { 'last-event-id': 'e0' } })
     const res = mkRes()

@@ -24,14 +24,14 @@ function request(port: number): Promise<{ status: number | undefined; body: stri
         port,
         path: '/realtime/sse',
         headers: { accept: 'text/event-stream' },
-        agent: false,
+        agent: false
       },
       (res) => {
         let body = ''
         res.setEncoding('utf8')
         res.on('data', (chunk: string) => (body += chunk))
         res.on('end', () => resolve({ status: res.statusCode, body, ms: Date.now() - startedAt }))
-      },
+      }
     )
     req.on('error', reject)
   })
@@ -53,9 +53,9 @@ describe('SSE handshakes with an authenticator that never answers', () => {
           transport: 'sse',
           authenticator: { authenticate },
           authenticateTimeoutMs: TIMEOUT_MS,
-          maxPendingHandshakes: 2,
-        }),
-      ],
+          maxPendingHandshakes: 2
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)

@@ -27,7 +27,7 @@ describe('two registrations bound to one namespace', () => {
     return BymaxRealtimeWebSocketModule.forRoot({
       transport: 'websocket',
       websocket: namespace === undefined ? {} : { namespace },
-      authenticator: { authenticate: async () => ({ userId }) },
+      authenticator: { authenticate: async () => ({ userId }) }
     })
   }
 
@@ -51,11 +51,11 @@ describe('two registrations bound to one namespace', () => {
     ['unset then the root', undefined, '/', '/'],
     ['the root then unset', '/', undefined, '/'],
     ['with and without the slash', 'a', '/a', '/a'],
-    ['without and with the slash, swapped', '/a', 'a', '/a'],
+    ['without and with the slash, swapped', '/a', 'a', '/a']
   ])('refuses the boot for %s', async (_title, first, second, namespace) => {
     await expect(boot([register('one', first), register('two', second)])).rejects.toHaveProperty(
       'message',
-      refusal(namespace),
+      refusal(namespace)
     )
   })
 

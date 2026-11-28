@@ -27,7 +27,7 @@ describe('the Stryker Jest configuration', () => {
 
     expect(files.filter((file) => !pattern.test(join(SRC, file)))).toStrictEqual([])
     expect(
-      files.filter((file) => file.startsWith('react/') && file.endsWith('.tsx')).length,
+      files.filter((file) => file.startsWith('react/') && file.endsWith('.tsx')).length
     ).toBeGreaterThan(0)
   })
 })

@@ -23,7 +23,7 @@ interface OtelApi {
       startActiveSpan<T>(
         name: string,
         options: { attributes: RealtimeSpanAttributes },
-        fn: (span: Span) => T,
+        fn: (span: Span) => T
       ): T
     }
   }
@@ -98,7 +98,7 @@ export class RealtimeTracing implements OnModuleInit {
   span<T>(
     name: RealtimeSpanName,
     attributes: RealtimeSpanAttributes,
-    run: () => Promise<T>,
+    run: () => Promise<T>
   ): Promise<T> {
     const api = this.#api
     if (!api) return run()
@@ -115,7 +115,7 @@ export class RealtimeTracing implements OnModuleInit {
           attempt(() => span.end())
         }
         return latch.started
-      }),
+      })
     )
     if (latch.started) return latch.started
     latch.claimed = true

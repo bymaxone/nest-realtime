@@ -24,7 +24,7 @@ describe('the mark on the refusal', () => {
 
     expect(isBuiltinsRefusal(refusal)).toBe(true)
     expect(
-      isBuiltinsRefusal(Object.assign(new Error('x'), { code: 'REALTIME_TRANSPORT_UNAVAILABLE' })),
+      isBuiltinsRefusal(Object.assign(new Error('x'), { code: 'REALTIME_TRANSPORT_UNAVAILABLE' }))
     ).toBe(false)
     expect(isBuiltinsRefusal(null)).toBe(false)
     expect(isBuiltinsRefusal(undefined)).toBe(false)

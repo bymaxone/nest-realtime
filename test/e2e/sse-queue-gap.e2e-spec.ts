@@ -17,14 +17,14 @@ import type {
   CallHandler,
   ExecutionContext,
   INestApplication,
-  NestInterceptor,
+  NestInterceptor
 } from '@nestjs/common'
 import { APP_INTERCEPTOR } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
 import { BymaxRealtimeModule } from '../../src/server/realtime.module'
 import type {
   IOfflineQueueStorage,
-  OfflineQueuedEvent,
+  OfflineQueuedEvent
 } from '../../src/server/interfaces/offline-queue-storage.interface'
 import { RealtimeService } from '../../src/server/services/realtime.service'
 
@@ -66,7 +66,7 @@ class EmittingInterceptor implements NestInterceptor {
 
   async intercept(
     _context: ExecutionContext,
-    next: CallHandler,
+    next: CallHandler
   ): Promise<ReturnType<CallHandler['handle']>> {
     await this.realtime.emitToUser('u1', 'tick', { n: 2 })
     return next.handle()
@@ -75,7 +75,7 @@ class EmittingInterceptor implements NestInterceptor {
 
 describe.each([
   ['with an interceptor that emits to the user', true],
-  ['without an interceptor', false],
+  ['without an interceptor', false]
 ])('SSE reconnect, offline queue read twice, %s (e2e)', (_label, withInterceptor) => {
   let app: INestApplication | undefined
   let queue: ArrivalOrderedQueue
@@ -90,12 +90,12 @@ describe.each([
           authenticator: { authenticate: async () => ({ userId: 'u1' }) },
           authenticateTimeoutMs: 300,
           offlineQueue: queue,
-          ...(maxPendingHandshakes === undefined ? {} : { maxPendingHandshakes }),
-        }),
+          ...(maxPendingHandshakes === undefined ? {} : { maxPendingHandshakes })
+        })
       ],
       providers: withInterceptor
         ? [{ provide: APP_INTERCEPTOR, useClass: EmittingInterceptor }]
-        : [],
+        : []
     }).compile()
     app = moduleRef.createNestApplication()
     await app.listen(0)
@@ -105,7 +105,7 @@ describe.each([
   /** Reconnect after `e-0`, and collect what the server sends for `waitMs`. */
   function reconnect(
     port: number,
-    waitMs: number,
+    waitMs: number
   ): Promise<{ status: number; text: string; headers: Record<string, unknown> }> {
     return new Promise((resolve, reject) => {
       const req = get(
@@ -113,7 +113,7 @@ describe.each([
           host: '127.0.0.1',
           port,
           path: ENDPOINT,
-          headers: { accept: 'text/event-stream', 'last-event-id': 'e-0' },
+          headers: { accept: 'text/event-stream', 'last-event-id': 'e-0' }
         },
         (res) => {
           let text = ''
@@ -125,7 +125,7 @@ describe.each([
             resolve({ status: res.statusCode ?? 0, text, headers: res.headers })
             req.destroy()
           }, waitMs)
-        },
+        }
       )
       req.on('error', (error) => {
         if (!req.destroyed) reject(error)

@@ -14,7 +14,7 @@ import {
   ConnectedSocket,
   SubscribeMessage,
   WebSocketGateway,
-  WebSocketServer,
+  WebSocketServer
 } from '@nestjs/websockets'
 import type { OnGatewayConnection } from '@nestjs/websockets'
 import { Test } from '@nestjs/testing'
@@ -72,7 +72,7 @@ describe('a dynamic host namespace and websocket.namespace (e2e)', () => {
     authenticate: async (ctx: { headers: Record<string, unknown> }) => {
       const token = String(ctx.headers['authorization'] ?? '').replace('Bearer ', '')
       return token === '' ? null : { userId: token, tenantId: `t-${token}` }
-    },
+    }
   }
 
   /** The host is a root provider, which Nest connects before the gateway of an imported module. */
@@ -82,10 +82,10 @@ describe('a dynamic host namespace and websocket.namespace (e2e)', () => {
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           websocket: { namespace: '/rt' },
-          authenticator: authenticator as never,
-        }),
+          authenticator: authenticator as never
+        })
       ],
-      providers: [host],
+      providers: [host]
     }).compile()
     app = moduleRef.createNestApplication()
     if (withAdapter) app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -98,7 +98,7 @@ describe('a dynamic host namespace and websocket.namespace (e2e)', () => {
       transports: ['websocket'],
       reconnection: false,
       auth: token === '' ? {} : { token },
-      ...(path === undefined ? {} : { path }),
+      ...(path === undefined ? {} : { path })
     })
     clients.push(socket)
     return new Promise((resolve, reject) => {
@@ -113,7 +113,7 @@ describe('a dynamic host namespace and websocket.namespace (e2e)', () => {
       .emitWithAck('probe')
       .then(
         (answer) => String(answer),
-        () => 'no answer',
+        () => 'no answer'
       )
 
   const matching = [[/^\/\w+$/], [/^\/(rt|chat)$/]]
@@ -134,7 +134,7 @@ describe('a dynamic host namespace and websocket.namespace (e2e)', () => {
       await wait(200)
 
       expect(heard).toStrictEqual([])
-    },
+    }
   )
 
   // Scenario: a library client sends what the matching gateway handles. Expected: no handler of that gateway runs for it.
@@ -180,8 +180,8 @@ describe('a dynamic host namespace and websocket.namespace (e2e)', () => {
     [
       'a function',
       (name: string, _auth: unknown, next: (error: null, ok: boolean) => void) =>
-        next(null, /^\/(rt|room-\d+)$/.test(name)),
-    ],
+        next(null, /^\/(rt|room-\d+)$/.test(name))
+    ]
   ])('serves %s gateway beside the library', async (_kind, namespace) => {
     const host = hostGateway({ namespace })
     const port = await boot(host)
@@ -189,7 +189,7 @@ describe('a dynamic host namespace and websocket.namespace (e2e)', () => {
 
     expect([await probe(library), await probe(await open(port, '/room-1'))]).toStrictEqual([
       'no answer',
-      'host handler on /room-1',
+      'host handler on /room-1'
     ])
   })
 
@@ -200,7 +200,7 @@ describe('a dynamic host namespace and websocket.namespace (e2e)', () => {
     const port = await boot(
       kind === 'port'
         ? hostGateway(ownPort, { namespace })
-        : hostGateway({ namespace, path: '/own' }),
+        : hostGateway({ namespace, path: '/own' })
     )
 
     const client =
@@ -229,8 +229,8 @@ describe('a dynamic host namespace and websocket.namespace (e2e)', () => {
       .filter((line) => line.event === 'REALTIME_ADAPTER_MISSING')
     expect(missing.map((line) => lineOf(line))).toStrictEqual([
       expect.stringContaining(
-        "Isolation from your gateways' namespaces is not guaranteed without RealtimeIoAdapter.",
-      ),
+        "Isolation from your gateways' namespaces is not guaranteed without RealtimeIoAdapter."
+      )
     ])
   })
 })

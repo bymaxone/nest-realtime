@@ -16,7 +16,7 @@
 import type {
   AuthenticationResult,
   ConnectionAuthContext,
-  IConnectionAuthenticator,
+  IConnectionAuthenticator
 } from '../../../src/server/interfaces/connection-authenticator.interface'
 
 /**

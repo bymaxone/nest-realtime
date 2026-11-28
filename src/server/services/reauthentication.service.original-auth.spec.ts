@@ -9,7 +9,7 @@ import {
   mkRealtime,
   mkAuth,
   mkOptions,
-  build,
+  build
 } from '../../../test/fixtures/reauthentication/harness'
 import type { ConnectionRecord } from './connection-registry.service'
 
@@ -27,21 +27,21 @@ describe('ReauthenticationService: the result handed to revalidate', () => {
         userId: 'u1',
         tenantId: 't1',
         roles: undefined,
-        metadata: { traceId: 'trace-1' },
-      },
+        metadata: { traceId: 'trace-1' }
+      }
     }
     const connections = mkConnections([record])
     const svc = build(
       connections,
       mkRealtime(),
       mkAuth(revalidate),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
     await svc.runCycle()
     expect(revalidate).toHaveBeenCalledWith(
       'c1',
       expect.objectContaining({ metadata: { traceId: 'trace-1' } }),
-      WITH_SIGNAL,
+      WITH_SIGNAL
     )
   })
 
@@ -54,13 +54,13 @@ describe('ReauthenticationService: the result handed to revalidate', () => {
       connections,
       mkRealtime(),
       mkAuth(revalidate),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
     await svc.runCycle()
     expect(revalidate).toHaveBeenCalledWith(
       'c1',
       expect.not.objectContaining({ metadata: undefined }),
-      WITH_SIGNAL,
+      WITH_SIGNAL
     )
   })
 
@@ -82,8 +82,8 @@ describe('ReauthenticationService: the result handed to revalidate', () => {
         userId: 'u-spread',
         tenantId: undefined,
         roles: ['admin'],
-        metadata: undefined,
-      },
+        metadata: undefined
+      }
     }
     const connections = mkConnections([record])
     const realtime = mkRealtime()
@@ -93,7 +93,7 @@ describe('ReauthenticationService: the result handed to revalidate', () => {
     expect(revalidate).toHaveBeenCalledWith(
       'c-spread',
       expect.objectContaining({ userId: 'u-spread', roles: ['admin'] }),
-      WITH_SIGNAL,
+      WITH_SIGNAL
     )
     // tenantId should be absent (not present as undefined) on the passed object.
     const passedAuth = revalidate.mock.calls[0][1] as Record<string, unknown>
@@ -112,7 +112,7 @@ describe('ReauthenticationService: the result handed to revalidate', () => {
     expect(revalidate).toHaveBeenCalledWith(
       'c1',
       expect.objectContaining({ tenantId: 't1' }),
-      WITH_SIGNAL,
+      WITH_SIGNAL
     )
   })
 
@@ -126,21 +126,21 @@ describe('ReauthenticationService: the result handed to revalidate', () => {
         tenantId: 't1',
         roles: undefined,
         rooms: ['w:1'],
-        metadata: undefined,
-      },
+        metadata: undefined
+      }
     }
     const connections = mkConnections([withRooms, mkRecord('c-plain', 'u2')])
     const svc = build(
       connections,
       mkRealtime(),
       mkAuth(revalidate),
-      mkOptions({ intervalSeconds: 60 }),
+      mkOptions({ intervalSeconds: 60 })
     )
     await svc.runCycle()
     expect(revalidate).toHaveBeenCalledWith(
       'c-rooms',
       expect.objectContaining({ rooms: ['w:1'] }),
-      WITH_SIGNAL,
+      WITH_SIGNAL
     )
     expect(revalidate.mock.calls.find((c) => c[0] === 'c-plain')?.[1]).not.toHaveProperty('rooms')
   })

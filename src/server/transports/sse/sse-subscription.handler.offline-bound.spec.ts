@@ -10,7 +10,7 @@ import {
   mkHeartbeat,
   mkOptions,
   mkReq,
-  mkRes,
+  mkRes
 } from '../../../../test/fixtures/sse/subscription-harness'
 import { AuthenticationGate } from '../../services/authentication-gate.service'
 import { ConnectionAdmission } from '../../services/connection-admission.service'
@@ -24,14 +24,14 @@ function setup(authenticateTimeoutMs = 1_000) {
   const registerConnection = jest.fn().mockResolvedValue(undefined)
   const transport = mkTransport({
     registerConnection,
-    admit: () => ({ release, renew: jest.fn() }),
+    admit: () => ({ release, renew: jest.fn() })
   })
   const retrieveSince = jest.fn(() => new Promise<never[]>(() => undefined))
   const options = mkOptions({ authenticateTimeoutMs })
   const delivery = new OfflineQueueDeliveryService(
     { retrieveSince, acknowledge: jest.fn(), append: jest.fn() },
     undefined,
-    options,
+    options
   )
   const handler = new SseSubscriptionHandler(transport, mkHeartbeat(), options, undefined, delivery)
   return { handler, registerConnection, release, retrieveSince }
@@ -52,7 +52,7 @@ describe('SseSubscriptionHandler: a reconnect whose offline queue does not answe
     const { handler, registerConnection, release, retrieveSince } = setup(1_000)
     const outcome = handler.handle(mkReq({ headers: { 'last-event-id': 'e-1' } }), mkRes()).then(
       () => 'opened',
-      (error: unknown) => error,
+      (error: unknown) => error
     )
 
     await jest.advanceTimersByTimeAsync(999)
@@ -96,13 +96,13 @@ describe('SseSubscriptionHandler: a reconnect whose offline queue does not answe
       const admission = new ConnectionAdmission({ ...options, maxConnections: 1 }, registry)
       const gate = new AuthenticationGate(options, {
         authenticate: () =>
-          new Promise((resolve) => setTimeout(() => resolve({ userId: 'u1' }), 9_000)),
+          new Promise((resolve) => setTimeout(() => resolve({ userId: 'u1' }), 9_000))
       })
       const registerConnection = jest.fn().mockResolvedValue(undefined)
       const transport = mkTransport({
         registerConnection,
         admit: () => admission.admit(),
-        authenticate: (ctx: never) => gate.authenticate(ctx),
+        authenticate: (ctx: never) => gate.authenticate(ctx)
       })
       const delivery = new OfflineQueueDeliveryService(
         {
@@ -110,21 +110,21 @@ describe('SseSubscriptionHandler: a reconnect whose offline queue does not answe
           retrieveSince: jest
             .fn()
             .mockImplementationOnce(
-              () => new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 9_000)),
+              () => new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 9_000))
             )
             .mockResolvedValue([]),
           acknowledge: jest.fn(),
-          append: jest.fn(),
+          append: jest.fn()
         },
         undefined,
-        options,
+        options
       )
       const handler = new SseSubscriptionHandler(
         transport,
         mkHeartbeat(),
         options,
         undefined,
-        delivery,
+        delivery
       )
       return { admission, handler, registerConnection }
     }
@@ -145,7 +145,7 @@ describe('SseSubscriptionHandler: a reconnect whose offline queue does not answe
       const stream = await guardThrough(handler, () => void admission.admit())
 
       const error = await new Promise<unknown>((resolve) =>
-        stream.subscribe({ error: resolve, complete: () => resolve(undefined) }),
+        stream.subscribe({ error: resolve, complete: () => resolve(undefined) })
       )
 
       expect(error).toBeInstanceOf(ServiceUnavailableException)
@@ -172,7 +172,7 @@ describe('SseSubscriptionHandler: a reconnect whose offline queue does not answe
       const transport = mkTransport({
         registerConnection,
         emitConnectionEvent: false,
-        admit: () => ({ release, renew: jest.fn() }),
+        admit: () => ({ release, renew: jest.fn() })
       })
       const at = (id: string) => ({ id, event: 'evt', data: {}, emittedAt: new Date() })
       const retrieveSince = jest
@@ -182,14 +182,14 @@ describe('SseSubscriptionHandler: a reconnect whose offline queue does not answe
       const delivery = new OfflineQueueDeliveryService(
         { retrieveSince, acknowledge: jest.fn(), append: jest.fn() },
         undefined,
-        mkOptions({ authenticateTimeoutMs: 1_000 }),
+        mkOptions({ authenticateTimeoutMs: 1_000 })
       )
       const handler = new SseSubscriptionHandler(
         transport,
         mkHeartbeat(),
         mkOptions(),
         undefined,
-        delivery,
+        delivery
       )
       return { handler, release, registerConnection, retrieveSince }
     }
@@ -208,7 +208,7 @@ describe('SseSubscriptionHandler: a reconnect whose offline queue does not answe
 
     it('ends the attempt with a 503, delivering and registering nothing, when it does not answer', async () => {
       const { handler, release, registerConnection } = withTwoReads(
-        () => new Promise(() => undefined),
+        () => new Promise(() => undefined)
       )
       const outcome = handler.handle(reconnect(), mkRes()).catch((error: unknown) => error)
 

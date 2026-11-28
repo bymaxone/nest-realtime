@@ -30,7 +30,7 @@ export function unavailableError(
   code: RealtimeErrorCode,
   who: string,
   what: string,
-  cause: unknown,
+  cause: unknown
 ): UnavailableError {
   const { message } = realtimeError(code, what, { who })
   // `cause` is defined rather than passed to the constructor, which keeps it only when truthy: a
@@ -46,15 +46,15 @@ export function unavailableError(
       value: message,
       enumerable: false,
       writable: true,
-      configurable: true,
+      configurable: true
     } as PropertyDescriptor,
     cause: {
       __proto__: null,
       value: cause,
       enumerable: false,
       writable: true,
-      configurable: true,
-    } as PropertyDescriptor,
+      configurable: true
+    } as PropertyDescriptor
   })
   return error
 }

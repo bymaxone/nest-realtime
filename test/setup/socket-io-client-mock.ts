@@ -65,7 +65,7 @@ export function mockSocketIoClient(): SocketIoClientMockResult {
       anyHandler = h
     },
     emit: jest.fn<void, [string, unknown]>(),
-    disconnect: jest.fn<void, []>(),
+    disconnect: jest.fn<void, []>()
   }
 
   const io = jest.fn(() => socket)
@@ -76,6 +76,6 @@ export function mockSocketIoClient(): SocketIoClientMockResult {
     socket,
     io,
     trigger: (event: string, ...args: unknown[]) => handlers.get(event)?.forEach((h) => h(...args)),
-    triggerAny: (event: string, payload: unknown) => anyHandler?.(event, payload),
+    triggerAny: (event: string, payload: unknown) => anyHandler?.(event, payload)
   }
 }

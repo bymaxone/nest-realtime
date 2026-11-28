@@ -10,7 +10,7 @@ import {
   REALTIME_OPTIONS_TOKEN,
   REALTIME_PRESENCE_TOKEN,
   REALTIME_PUBSUB_TOKEN,
-  REALTIME_TRANSPORT_TOKEN,
+  REALTIME_TRANSPORT_TOKEN
 } from './injection-tokens.constants'
 
 describe('injection tokens', () => {
@@ -22,7 +22,7 @@ describe('injection tokens', () => {
     REALTIME_OFFLINE_QUEUE_TOKEN,
     REALTIME_PRESENCE_TOKEN,
     REALTIME_HOOKS_TOKEN,
-    REALTIME_INSTANCE_ID_TOKEN,
+    REALTIME_INSTANCE_ID_TOKEN
   ]
 
   // Every token is a Symbol (avoids string-token collisions).

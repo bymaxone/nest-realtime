@@ -7,7 +7,7 @@ import {
   createSseController,
   RealtimePubSubSubscriber,
   SseSubscriptionHandler,
-  SseTransport,
+  SseTransport
 } from '@bymax-one/nest-realtime/internal'
 import type { TransportWiring } from '@bymax-one/nest-realtime/internal'
 import { CompositeTransport } from './transports/composite/composite.transport'
@@ -30,10 +30,10 @@ export const webSocketWiring: TransportWiring = {
       return {
         providers: [
           WebSocketTransport,
-          { provide: REALTIME_TRANSPORT_TOKEN, useExisting: WebSocketTransport },
+          { provide: REALTIME_TRANSPORT_TOKEN, useExisting: WebSocketTransport }
         ],
         endpoints: [],
-        gateways: [{ provide: RealtimeGateway, useClass: gatewayBoundToNamespace() }],
+        gateways: [{ provide: RealtimeGateway, useClass: gatewayBoundToNamespace() }]
       }
     }
     return {
@@ -43,10 +43,10 @@ export const webSocketWiring: TransportWiring = {
         CompositeTransport,
         SseSubscriptionHandler,
         RealtimePubSubSubscriber,
-        { provide: REALTIME_TRANSPORT_TOKEN, useExisting: CompositeTransport },
+        { provide: REALTIME_TRANSPORT_TOKEN, useExisting: CompositeTransport }
       ],
       endpoints: [resolved.sse.endpoint],
-      gateways: [{ provide: RealtimeGateway, useClass: gatewayBoundToNamespace() }],
+      gateways: [{ provide: RealtimeGateway, useClass: gatewayBoundToNamespace() }]
     }
   },
 
@@ -56,9 +56,9 @@ export const webSocketWiring: TransportWiring = {
         providers: [
           WebSocketTransport,
           { provide: RealtimeGateway, useClass: gatewayBoundToNamespace() },
-          { provide: REALTIME_TRANSPORT_TOKEN, useExisting: WebSocketTransport },
+          { provide: REALTIME_TRANSPORT_TOKEN, useExisting: WebSocketTransport }
         ],
-        controllers: [],
+        controllers: []
       }
     }
     return {
@@ -69,9 +69,9 @@ export const webSocketWiring: TransportWiring = {
         CompositeTransport,
         { provide: RealtimeGateway, useClass: gatewayBoundToNamespace() },
         RealtimePubSubSubscriber,
-        { provide: REALTIME_TRANSPORT_TOKEN, useExisting: CompositeTransport },
+        { provide: REALTIME_TRANSPORT_TOKEN, useExisting: CompositeTransport }
       ],
-      controllers: [createSseController(sseEndpoint)],
+      controllers: [createSseController(sseEndpoint)]
     }
-  },
+  }
 }

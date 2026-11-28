@@ -12,14 +12,14 @@ import { RealtimeIoAdapter, isRealtimeIoServer } from './realtime-io-adapter'
 // Mock @socket.io/redis-adapter so the lazy require inside installRedisAdapter
 // is controllable in tests without needing the actual package wired to Redis.
 jest.mock('@socket.io/redis-adapter', () => ({ createAdapter: jest.fn().mockReturnValue({}) }), {
-  virtual: true,
+  virtual: true
 })
 
 /** Mock INestApplicationContext returning the provided options. */
 function makeApp(options: Partial<BymaxRealtimeModuleOptions> = {}) {
   const mockMap = new Map<symbol, unknown>([[REALTIME_OPTIONS_TOKEN, options]])
   return {
-    get: jest.fn((token: symbol) => mockMap.get(token)),
+    get: jest.fn((token: symbol) => mockMap.get(token))
   }
 }
 
@@ -54,12 +54,12 @@ describe('RealtimeIoAdapter', () => {
   it('passes cors to super.createIOServer when set', () => {
     // cors option is forwarded from websocket config.
     const adapter = new RealtimeIoAdapter(
-      makeApp({ websocket: { cors: { origin: 'https://example.com' } } }) as never,
+      makeApp({ websocket: { cors: { origin: 'https://example.com' } } }) as never
     )
     adapter.createIOServer(3000)
     expect(superSpy).toHaveBeenCalledWith(
       3000,
-      expect.objectContaining({ cors: { origin: 'https://example.com' } }),
+      expect.objectContaining({ cors: { origin: 'https://example.com' } })
     )
   })
 
@@ -83,7 +83,7 @@ describe('RealtimeIoAdapter', () => {
     adapter.createIOServer(3000, { cors: { origin: 'http://fallback.example' } } as never)
     expect(superSpy).toHaveBeenCalledWith(
       3000,
-      expect.objectContaining({ cors: { origin: 'http://fallback.example' } }),
+      expect.objectContaining({ cors: { origin: 'http://fallback.example' } })
     )
   })
 
@@ -93,7 +93,7 @@ describe('RealtimeIoAdapter', () => {
     adapter.createIOServer(3000)
     expect(superSpy).toHaveBeenCalledWith(
       3000,
-      expect.objectContaining({ maxHttpBufferSize: 1_000_000 }),
+      expect.objectContaining({ maxHttpBufferSize: 1_000_000 })
     )
   })
 
@@ -101,8 +101,8 @@ describe('RealtimeIoAdapter', () => {
     // Custom values override the defaults.
     const adapter = new RealtimeIoAdapter(
       makeApp({
-        websocket: { pingIntervalMs: 10_000, pingTimeoutMs: 8_000, maxHttpBufferSize: 2_000_000 },
-      }) as never,
+        websocket: { pingIntervalMs: 10_000, pingTimeoutMs: 8_000, maxHttpBufferSize: 2_000_000 }
+      }) as never
     )
     adapter.createIOServer(3000)
     expect(superSpy).toHaveBeenCalledWith(
@@ -110,8 +110,8 @@ describe('RealtimeIoAdapter', () => {
       expect.objectContaining({
         pingInterval: 10_000,
         pingTimeout: 8_000,
-        maxHttpBufferSize: 2_000_000,
-      }),
+        maxHttpBufferSize: 2_000_000
+      })
     )
   })
 
@@ -132,7 +132,7 @@ describe('RealtimeIoAdapter', () => {
     superSpy.mockReturnValue(server)
 
     const adapter = new RealtimeIoAdapter(
-      makeApp({ websocket: { redisAdapter: { pubClient } } }) as never,
+      makeApp({ websocket: { redisAdapter: { pubClient } } }) as never
     )
     adapter.createIOServer(3000)
 
@@ -141,7 +141,7 @@ describe('RealtimeIoAdapter', () => {
       autoResubscribe: true,
       disconnectTimeout: 1,
       enableOfflineQueue: true,
-      maxRetriesPerRequest: null,
+      maxRetriesPerRequest: null
     })
     expect(server.adapter).toHaveBeenCalled()
   })
@@ -152,7 +152,7 @@ describe('RealtimeIoAdapter', () => {
     superSpy.mockReturnValue(server)
 
     const adapter = new RealtimeIoAdapter(
-      makeApp({ websocket: { redisAdapter: { pubClient } } }) as never,
+      makeApp({ websocket: { redisAdapter: { pubClient } } }) as never
     )
     adapter.createIOServer(3000)
 
@@ -165,7 +165,7 @@ describe('RealtimeIoAdapter', () => {
     function boot(pubClient: unknown): unknown {
       superSpy.mockReturnValue(makeServer())
       return new RealtimeIoAdapter(
-        makeApp({ websocket: { redisAdapter: { pubClient } } }) as never,
+        makeApp({ websocket: { redisAdapter: { pubClient } } }) as never
       ).createIOServer(3000)
     }
 
@@ -189,7 +189,7 @@ describe('RealtimeIoAdapter', () => {
       expect(thrown?.message).toBe(
         '[RealtimeIoAdapter] REALTIME_REDIS_ADAPTER_FAILED: websocket.redisAdapter is set but the ' +
           'Socket.IO Redis adapter could not be installed. ' +
-          ADVICE,
+          ADVICE
       )
       expect(thrown?.cause).toBe(cause)
       expect((thrown as { code?: unknown }).code).toBe('REALTIME_REDIS_ADAPTER_FAILED')
@@ -205,7 +205,7 @@ describe('RealtimeIoAdapter', () => {
         thrown = err as Error
       }
       expect(thrown?.message).toMatch(
-        /^\[RealtimeIoAdapter\] REALTIME_REDIS_ADAPTER_FAILED: .*could not be installed\. Install @socket\.io\/redis-adapter/,
+        /^\[RealtimeIoAdapter\] REALTIME_REDIS_ADAPTER_FAILED: .*could not be installed\. Install @socket\.io\/redis-adapter/
       )
       expect(thrown?.cause).toBeInstanceOf(Error)
       expect((thrown?.cause as Error).message).toMatch(/duplicate/)
@@ -226,10 +226,10 @@ describe('RealtimeIoAdapter', () => {
         new RealtimeIoAdapter(
           makeApp({
             websocket: {
-              redisAdapter: { pubClient: { duplicate: jest.fn().mockReturnValue({}) } },
-            },
-          }) as never,
-        ).createIOServer(3000),
+              redisAdapter: { pubClient: { duplicate: jest.fn().mockReturnValue({}) } }
+            }
+          }) as never
+        ).createIOServer(3000)
       ).toThrow('REALTIME_REDIS_ADAPTER_FAILED')
 
       expect(server.close).toHaveBeenCalledTimes(1)
@@ -239,7 +239,7 @@ describe('RealtimeIoAdapter', () => {
       const server = {
         adapter: jest.fn(),
         close: jest.fn().mockRejectedValue(new Error('close failed')),
-        ...namespaces(),
+        ...namespaces()
       }
       superSpy.mockReturnValue(server)
       const unhandled = jest.fn()
@@ -247,8 +247,8 @@ describe('RealtimeIoAdapter', () => {
 
       expect(() =>
         new RealtimeIoAdapter(
-          makeApp({ websocket: { redisAdapter: { pubClient: {} } } }) as never,
-        ).createIOServer(3000),
+          makeApp({ websocket: { redisAdapter: { pubClient: {} } } }) as never
+        ).createIOServer(3000)
       ).toThrow('REALTIME_REDIS_ADAPTER_FAILED')
       await new Promise((resolve) => setImmediate(resolve))
 
@@ -262,8 +262,8 @@ describe('RealtimeIoAdapter', () => {
 
       new RealtimeIoAdapter(
         makeApp({
-          websocket: { redisAdapter: { pubClient: { duplicate: jest.fn().mockReturnValue({}) } } },
-        }) as never,
+          websocket: { redisAdapter: { pubClient: { duplicate: jest.fn().mockReturnValue({}) } } }
+        }) as never
       ).createIOServer(3000)
 
       expect(server.close).not.toHaveBeenCalled()
@@ -296,7 +296,7 @@ describe('RealtimeIoAdapter', () => {
         configurable: true,
         get: () => {
           throw new Error("Cannot find module '@socket.io/redis-adapter'")
-        },
+        }
       })
       try {
         let thrown: Error | undefined
@@ -306,10 +306,10 @@ describe('RealtimeIoAdapter', () => {
           thrown = err as Error
         }
         expect(thrown?.message).toMatch(
-          /REALTIME_REDIS_ADAPTER_FAILED: .*could not be installed\. Install @socket\.io\/redis-adapter/,
+          /REALTIME_REDIS_ADAPTER_FAILED: .*could not be installed\. Install @socket\.io\/redis-adapter/
         )
         expect((thrown?.cause as Error).message).toBe(
-          "Cannot find module '@socket.io/redis-adapter'",
+          "Cannot find module '@socket.io/redis-adapter'"
         )
       } finally {
         Object.defineProperty(peer, 'createAdapter', original as PropertyDescriptor)
@@ -347,7 +347,7 @@ describe('RealtimeIoAdapter', () => {
     // under the name Socket.IO gives it.
     it.each([
       ['/rt', '/rt'],
-      ['rt', '/rt'],
+      ['rt', '/rt']
     ])('opens %p as %p on the library server', (configured, opened) => {
       expect(boot(configured, 0).mock.calls).toStrictEqual([['/'], [opened]])
     })
@@ -358,7 +358,7 @@ describe('RealtimeIoAdapter', () => {
       ['empty', '', 0, undefined],
       ['the root', '/', 0, undefined],
       ['on another port', '/rt', 3001, undefined],
-      ['on another path', '/rt', 0, { path: '/own' }],
+      ['on another path', '/rt', 0, { path: '/own' }]
     ])('opens nothing more when it is %s', (_case, namespace, port, opts) => {
       expect(boot(namespace, port, opts).mock.calls).toStrictEqual([['/']])
     })
@@ -376,7 +376,7 @@ describe('RealtimeIoAdapter', () => {
     function bind(
       namespace: string | undefined,
       port: number,
-      targets: (server: object) => object[],
+      targets: (server: object) => object[]
     ): { warnings: unknown[]; handlers: jest.Mock[] } {
       const server = makeServer()
       superSpy.mockImplementation(() => server)
@@ -390,7 +390,7 @@ describe('RealtimeIoAdapter', () => {
       })
       return {
         warnings: warnSpy.mock.calls.map(([line]) => (line as { event: string }).event),
-        handlers,
+        handlers
       }
     }
 
@@ -398,7 +398,7 @@ describe('RealtimeIoAdapter', () => {
     // for any number of them, and each handler is bound as IoAdapter binds it.
     it.each([
       ['the server', (server: object) => [server, server]],
-      ["its '/' namespace", (server: object) => [{ name: '/', server }]],
+      ["its '/' namespace", (server: object) => [{ name: '/', server }]]
     ])('warns once about a gateway on %s', (_case, targets) => {
       const { warnings, handlers } = bind('/rt', 0, targets)
 
@@ -413,7 +413,7 @@ describe('RealtimeIoAdapter', () => {
       expect((warnSpy.mock.calls[0]?.[0] as { message: string }).message).toBe(
         "A gateway of this application is on '/' while websocket.namespace puts the library elsewhere: the library's " +
           "authenticator does not run for the clients of '/', and the library's rooms are not reachable from it. Give the " +
-          'gateway the namespace of websocket.namespace, or authenticate its clients in the gateway itself.',
+          'gateway the namespace of websocket.namespace, or authenticate its clients in the gateway itself.'
       )
     })
 
@@ -423,7 +423,7 @@ describe('RealtimeIoAdapter', () => {
       ['a server of another port', '/rt', 3001, (server: object) => [server]],
       ['another server', '/rt', 0, () => [{}, { name: '/', server: {} }]],
       ['the server, with no namespace configured', undefined, 0, (server: object) => [server]],
-      ["the server, with '/' configured", '/', 0, (server: object) => [server]],
+      ["the server, with '/' configured", '/', 0, (server: object) => [server]]
     ])('says nothing about %s', (_case, namespace, port, targets) => {
       expect(bind(namespace, port, targets).warnings).toStrictEqual([])
     })
@@ -434,7 +434,7 @@ describe('RealtimeIoAdapter', () => {
     // root and every gateway without a namespace binds to `/`; the library's gateway alone is bound to its namespace.
     it('declares no create of its own', () => {
       expect(Object.prototype.hasOwnProperty.call(RealtimeIoAdapter.prototype, 'create')).toBe(
-        false,
+        false
       )
     })
   })

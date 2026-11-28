@@ -9,7 +9,7 @@ import {
   ConnectionAdmission,
   ConnectionLimitError,
   DEFAULT_MAX_CONNECTIONS,
-  UNBOUNDED_TICKET,
+  UNBOUNDED_TICKET
 } from './connection-admission.service'
 import { ConnectionRegistry } from './connection-registry.service'
 import type { ConnectionRecord } from './connection-registry.service'
@@ -22,7 +22,7 @@ function record(id: string, transport: 'sse' | 'websocket'): ConnectionRecord {
     connectedAt: new Date(),
     subject: null,
     close$: null,
-    originalAuth: { userId: `u-${id}` },
+    originalAuth: { userId: `u-${id}` }
   } as ConnectionRecord
 }
 
@@ -32,7 +32,7 @@ function build(maxConnections?: number, authenticateTimeoutMs?: number) {
     transport: 'both',
     authenticator: { authenticate: async () => null },
     ...(maxConnections === undefined ? {} : { maxConnections }),
-    ...(authenticateTimeoutMs === undefined ? {} : { authenticateTimeoutMs }),
+    ...(authenticateTimeoutMs === undefined ? {} : { authenticateTimeoutMs })
   }
   return { registry, admission: new ConnectionAdmission(options, registry) }
 }
@@ -116,10 +116,10 @@ describe('ConnectionAdmission', () => {
 
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining('1 (maxConnections)') }),
+      expect.objectContaining({ message: expect.stringContaining('1 (maxConnections)') })
     )
     expect(warn).toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining('connections refused') }),
+      expect.objectContaining({ message: expect.stringContaining('connections refused') })
     )
   })
 
@@ -138,8 +138,8 @@ describe('ConnectionAdmission', () => {
           event: 'REALTIME_CONNECTIONS_REFUSED',
           count: 1,
           maxConnections: 1,
-          message: expect.stringContaining('refused since the last report: 1,'),
-        }),
+          message: expect.stringContaining('refused since the last report: 1,')
+        })
       )
 
       jest.advanceTimersByTime(9_999)
@@ -150,8 +150,8 @@ describe('ConnectionAdmission', () => {
       expect(warn).toHaveBeenCalledTimes(2)
       expect(warn).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          message: expect.stringContaining('refused since the last report: 5,'),
-        }),
+          message: expect.stringContaining('refused since the last report: 5,')
+        })
       )
     })
   })

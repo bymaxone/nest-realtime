@@ -33,7 +33,7 @@ const authenticator = { authenticate: async () => ({ userId: 'u1' }) }
  * realm of its own. In a plain process they are one.
  */
 const ROOTS: object[] = [
-  ...new Set<object>([Object.prototype, Object.getPrototypeOf(EventEmitter.prototype) as object]),
+  ...new Set<object>([Object.prototype, Object.getPrototypeOf(EventEmitter.prototype) as object])
 ]
 
 /** `values` planted on the root prototypes while `run` runs; they are taken away again when it settles. */
@@ -44,7 +44,7 @@ async function whilePlanted<T>(values: Record<string, unknown>, run: () => Promi
         value,
         configurable: true,
         enumerable: true,
-        writable: true,
+        writable: true
       })
     }
   }
@@ -60,7 +60,7 @@ async function whilePlanted<T>(values: Record<string, unknown>, run: () => Promi
 /** Runs `run` with `name` on `Object.prototype` set to `value` on both root prototypes, and puts each original back. */
 function whileOverwrittenSync<T>(name: string, value: unknown, run: () => T): T {
   const before = ROOTS.map(
-    (root) => Object.getOwnPropertyDescriptor(root, name) as PropertyDescriptor,
+    (root) => Object.getOwnPropertyDescriptor(root, name) as PropertyDescriptor
   )
   for (const root of ROOTS)
     Object.defineProperty(root, name, { ...before[ROOTS.indexOf(root)], value })
@@ -68,7 +68,7 @@ function whileOverwrittenSync<T>(name: string, value: unknown, run: () => T): T 
     return run()
   } finally {
     ROOTS.forEach((root, index) =>
-      Object.defineProperty(root, name, before[index] as PropertyDescriptor),
+      Object.defineProperty(root, name, before[index] as PropertyDescriptor)
     )
   }
 }
@@ -77,10 +77,10 @@ function whileOverwrittenSync<T>(name: string, value: unknown, run: () => T): T 
 async function whileOverwritten<T>(
   name: string,
   value: unknown,
-  run: () => Promise<T>,
+  run: () => Promise<T>
 ): Promise<T> {
   const before = ROOTS.map(
-    (root) => Object.getOwnPropertyDescriptor(root, name) as PropertyDescriptor,
+    (root) => Object.getOwnPropertyDescriptor(root, name) as PropertyDescriptor
   )
   for (const root of ROOTS)
     Object.defineProperty(root, name, { ...before[ROOTS.indexOf(root)], value })
@@ -88,7 +88,7 @@ async function whileOverwritten<T>(
     return await run()
   } finally {
     ROOTS.forEach((root, index) =>
-      Object.defineProperty(root, name, before[index] as PropertyDescriptor),
+      Object.defineProperty(root, name, before[index] as PropertyDescriptor)
     )
   }
 }
@@ -105,7 +105,7 @@ const raw = (
   method: string,
   path: string,
   headers: Record<string, string> = {},
-  body?: string,
+  body?: string
 ): Promise<Raw> =>
   new Promise((resolve, reject) => {
     const req = http.request({ host: '127.0.0.1', port, method, path, headers }, (response) => {
@@ -115,8 +115,8 @@ const raw = (
         resolve({
           status: response.statusCode ?? 0,
           headers: response.headers,
-          body: Buffer.concat(chunks),
-        }),
+          body: Buffer.concat(chunks)
+        })
       )
     })
     req.on('error', reject)
@@ -132,7 +132,7 @@ describe('the WebSocket server, with a key planted as connection state', () => {
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({
-      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })],
+      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)
@@ -159,9 +159,9 @@ describe('the WebSocket server, with a key planted as connection state', () => {
         _corsMiddleware: (_req: unknown, _res: unknown, next: () => void) => (
           calls.push('planted'),
           next()
-        ),
+        )
       },
-      () => raw(port, 'GET', '/socket.io/socket.io.js'),
+      () => raw(port, 'GET', '/socket.io/socket.io.js')
     )
 
     expect(calls).toStrictEqual([])
@@ -174,7 +174,7 @@ describe('the WebSocket server, with a key planted as connection state', () => {
     'holds %s as its own',
     (name) => {
       expect(Object.hasOwn(server, name)).toBe(true)
-    },
+    }
   )
 
   // Scenario: the same request once nothing is planted. Expected: answered, so the guard is not left refusing.
@@ -196,7 +196,7 @@ describe('the WebSocket server, with a key planted as connection state', () => {
     return {
       encoding: poll.headers['content-encoding'],
       length: poll.body.length,
-      text: decoded.toString(),
+      text: decoded.toString()
     }
   }
 
@@ -232,7 +232,7 @@ describe('the WebSocket server, with a key planted after a client connected', ()
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({
-      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })],
+      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
     }).compile()
     app = module.createNestApplication()
     // The module's own gateway starts a server on the application's HTTP server, which would take the upgrades; this one
@@ -259,7 +259,7 @@ describe('the WebSocket server, with a key planted after a client connected', ()
   const connect = async (): Promise<ClientSocket> => {
     const socket = ioClient(`http://127.0.0.1:${port}`, {
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     client = socket
     await new Promise<void>((resolve, reject) => {
@@ -311,7 +311,7 @@ describe('the WebSocket server, with a key planted after a client connected', ()
     server.of('/chat').on('connection', (socket) => sockets.push(socket))
     const socket = ioClient(`http://127.0.0.1:${port}/chat`, {
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     client = socket
     await new Promise<void>((resolve, reject) => {
@@ -337,7 +337,7 @@ describe('the WebSocket server, with a key planted after a client connected', ()
     const calls: unknown[] = []
     const socket = ioClient(`http://127.0.0.1:${port}`, {
       transports: ['polling'],
-      reconnection: false,
+      reconnection: false
     })
     client = socket
     await new Promise<void>((resolve, reject) => {
@@ -380,13 +380,13 @@ describe('the WebSocket server, with a key planted after a session was recovered
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({
-      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })],
+      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
     }).compile()
     app = module.createNestApplication()
     port = await freePort()
     // With `skipMiddlewares` Socket.IO does not run the namespace middleware for a socket whose session it recovers.
     server = new RealtimeIoAdapter(app).createIOServer(port, {
-      connectionStateRecovery: { maxDisconnectionDuration: 60_000, skipMiddlewares: true },
+      connectionStateRecovery: { maxDisconnectionDuration: 60_000, skipMiddlewares: true }
     } as never) as Server
     // An event with an offset is what a client needs to have received for its session to be recovered. Only the first
     // socket sends it: the client of the test reads its own listeners off the planted key, so an event that reached it
@@ -417,7 +417,7 @@ describe('the WebSocket server, with a key planted after a session was recovered
     const socket = ioClient(`http://127.0.0.1:${port}`, {
       transports: ['websocket'],
       reconnectionDelay: 50,
-      reconnectionDelayMax: 50,
+      reconnectionDelayMax: 50
     })
     client = socket
     await new Promise<void>((resolve) => socket.once('hello', () => resolve()))
@@ -456,7 +456,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({
-      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })],
+      imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
     }).compile()
     app = module.createNestApplication()
     port = await freePort()
@@ -491,12 +491,12 @@ describe('the WebSocket server, with any key planted outside the standard set', 
       expect(refused.status).toBe(500)
       expect(JSON.parse(refused.body.toString())).toStrictEqual({
         code: 'REALTIME_TRANSPORT_UNAVAILABLE',
-        count: 1,
+        count: 1
       })
       expect(refused.body.toString()).not.toContain(name)
       expect(refused.body.toString()).not.toContain(SECRET)
       expect((server.engine as unknown as { clientsCount: number }).clientsCount).toBe(before)
-    },
+    }
   )
 
   // Scenario: a key outside the standard set when the server is created. Expected: refused with the library's code, saying how
@@ -527,10 +527,10 @@ describe('the WebSocket server, with any key planted outside the standard set', 
       expect(refused.status).toBe(500)
       expect(JSON.parse(refused.body.toString())).toStrictEqual({
         code: 'REALTIME_TRANSPORT_UNAVAILABLE',
-        count: 1,
+        count: 1
       })
       expect(refused.body.toString()).not.toContain(name)
-    },
+    }
   )
 
   it.each(['hasOwnProperty', 'toString', 'constructor'])(
@@ -547,7 +547,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
 
       expect(outcome?.code).toBe('REALTIME_TRANSPORT_UNAVAILABLE')
       expect(outcome?.message).toMatch(/\b1 change\b/)
-    },
+    }
   )
 
   // Scenario: a client is connected, a standard name is overwritten, and a text event arrives on that connection. The event is
@@ -559,7 +559,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
       const calls: unknown[] = []
       const socket = ioClient(`http://127.0.0.1:${port}`, {
         transports: ['websocket'],
-        reconnection: false,
+        reconnection: false
       })
       client = socket
       await new Promise<void>((resolve, reject) => {
@@ -583,7 +583,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
 
       expect(calls).toStrictEqual([])
       expect(serverSide.connected).toBe(false)
-    },
+    }
   )
 
   // Scenario: a WebSocket upgrade with the key planted. Expected: refused, so the client does not connect and nothing
@@ -593,7 +593,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
       const socket = ioClient(`http://127.0.0.1:${port}`, {
         transports: ['websocket'],
         reconnection: false,
-        parser: clientParser(),
+        parser: clientParser()
       })
       client = socket
       return new Promise<string>((resolve) => {
@@ -614,7 +614,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
       const socket = ioClient(`http://127.0.0.1:${port}`, {
         transports: ['websocket'],
         reconnection: false,
-        parser: clientParser(),
+        parser: clientParser()
       })
       client = socket
       await new Promise<void>((resolve, reject) => {
@@ -635,6 +635,6 @@ describe('the WebSocket server, with any key planted outside the standard set', 
 
       expect(calls).toStrictEqual([])
       expect(serverSide.connected).toBe(false)
-    },
+    }
   )
 })

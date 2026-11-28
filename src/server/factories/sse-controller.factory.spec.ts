@@ -16,7 +16,7 @@ interface SseControllerInstance {
 }
 
 function mkHandler(
-  result: Observable<MessageEvent> = new Subject<MessageEvent>().asObservable(),
+  result: Observable<MessageEvent> = new Subject<MessageEvent>().asObservable()
 ): SseSubscriptionHandler {
   return { handle: jest.fn().mockResolvedValue(result) } as unknown as SseSubscriptionHandler
 }
@@ -72,10 +72,10 @@ describe('createSseController', () => {
   it('guard lets the handler rejection through', async () => {
     const failure = new Error('refused')
     const handler = {
-      authenticateBeforeCommit: jest.fn().mockRejectedValue(failure),
+      authenticateBeforeCommit: jest.fn().mockRejectedValue(failure)
     } as unknown as SseSubscriptionHandler
     const context = {
-      switchToHttp: () => ({ getRequest: () => mkReq(), getResponse: () => ({}) }),
+      switchToHttp: () => ({ getRequest: () => mkReq(), getResponse: () => ({}) })
     }
 
     await expect(new (guardOf('/events'))(handler).canActivate(context)).rejects.toBe(failure)

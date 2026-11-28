@@ -31,7 +31,7 @@ const RealtimeContext = createContext<RealtimeContextValue | null>(null)
  */
 export function RealtimeProvider({
   options,
-  children,
+  children
 }: PropsWithChildren<{ options: UseRealtimeOptions }>) {
   const value = useRealtime(options)
   return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>

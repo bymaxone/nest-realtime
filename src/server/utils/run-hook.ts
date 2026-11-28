@@ -26,7 +26,7 @@ export interface HookFailure {
  */
 export async function runHook(
   invoke: () => void | Promise<void>,
-  timeoutMs?: number,
+  timeoutMs?: number
 ): Promise<HookFailure | undefined> {
   const run = (async () => {
     await invoke()
@@ -38,7 +38,7 @@ export async function runHook(
       const timedOut = new Promise<never>((_resolve, reject) => {
         timer = setTimeout(
           () => reject(new Error(`did not settle within ${timeoutMs} ms`)),
-          timeoutMs,
+          timeoutMs
         )
         timer.unref()
       })

@@ -19,7 +19,7 @@ describe('RespCommandParser', () => {
   it('reads every command in one chunk, in order', () => {
     expect(new RespCommandParser().push(HELLO + SUBSCRIBE)).toEqual([
       ['HELLO', '3', 'AUTH', 'DEFAULT', 'X'],
-      ['SUBSCRIBE', 'BYMAX:REALTIME'],
+      ['SUBSCRIBE', 'BYMAX:REALTIME']
     ])
   })
 
@@ -33,9 +33,9 @@ describe('RespCommandParser', () => {
       const commands = [...parser.push(stream.slice(0, cut)), ...parser.push(stream.slice(cut))]
       expect(commands).toEqual([
         ['HELLO', '3', 'AUTH', 'DEFAULT', 'X'],
-        ['SUBSCRIBE', 'BYMAX:REALTIME'],
+        ['SUBSCRIBE', 'BYMAX:REALTIME']
       ])
-    },
+    }
   )
 
   // A byte at a time, the slowest segmentation there is.

@@ -16,7 +16,7 @@ import { RealtimeIoAdapter } from '../../src/websocket/transports/websocket/real
 
 /** Resolve `connected` or `refused` for one client, whichever happens first. */
 function outcome(
-  socket: ClientSocket,
+  socket: ClientSocket
 ): Promise<{ kind: 'connected' } | { kind: 'refused'; message: string }> {
   return new Promise((resolve) => {
     socket.once('connection:established', () => resolve({ kind: 'connected' }))
@@ -39,9 +39,9 @@ describe('WebSocket global connection cap (e2e)', () => {
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator: { authenticate },
-          ...(maxConnections === undefined ? {} : { maxConnections }),
-        }),
-      ],
+          ...(maxConnections === undefined ? {} : { maxConnections })
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -54,7 +54,7 @@ describe('WebSocket global connection cap (e2e)', () => {
   async function connect() {
     const socket = ioClient(`http://localhost:${port}`, {
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     clients.push(socket)
     return { socket, result: await outcome(socket) }

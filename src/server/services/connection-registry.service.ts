@@ -120,7 +120,7 @@ export class ConnectionRegistry {
 
   private resolve(
     ids: Set<string> | undefined,
-    transport: ConnectionTransport | undefined,
+    transport: ConnectionTransport | undefined
   ): ConnectionRecord[] {
     if (!ids) return []
     const out: ConnectionRecord[] = []

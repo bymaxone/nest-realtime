@@ -42,10 +42,10 @@ describe('two registrations on one Socket.IO server', () => {
       BymaxRealtimeWebSocketModule.forRoot({
         transport: 'websocket',
         websocket,
-        authenticator: { authenticate: async () => ({ userId: 'u' }) },
+        authenticator: { authenticate: async () => ({ userId: 'u' }) }
       })
     const moduleRef = await Test.createTestingModule({
-      imports: [register({ ...a, namespace: '/a' }), register({ ...b, namespace: '/b' })],
+      imports: [register({ ...a, namespace: '/a' }), register({ ...b, namespace: '/b' })]
     }).compile()
     const app = moduleRef.createNestApplication({ logger: false })
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -57,14 +57,14 @@ describe('two registrations on one Socket.IO server', () => {
   async function reaches(
     app: INestApplication,
     namespace: string,
-    origin: string,
+    origin: string
   ): Promise<boolean> {
     const { port } = app.getHttpServer().address() as AddressInfo
     const client = connect(`http://127.0.0.1:${port}${namespace}`, {
       transports: ['websocket'],
       reconnection: false,
       forceNew: true,
-      extraHeaders: { Origin: origin },
+      extraHeaders: { Origin: origin }
     })
     clients.push(client)
     return new Promise((resolve) => {
@@ -92,13 +92,13 @@ describe('two registrations on one Socket.IO server', () => {
     ['a list inside a longer one', list(LISTED), list(LISTED, OTHER), count(2, 1)],
     ['a longer list, then one inside it', list(LISTED, OTHER), list(LISTED), count(1, 2)],
     ['websocketOnly first, a list second', { websocketOnly: true }, list(LISTED), count(1, 0)],
-    ['a list first, websocketOnly second', list(LISTED), { websocketOnly: true }, count(0, 1)],
+    ['a list first, websocketOnly second', list(LISTED), { websocketOnly: true }, count(0, 1)]
   ])('refuses the boot with %s', async (_name, a, b, why) => {
     const app = await application(a, b)
 
     const refusal = await app.listen(0, '127.0.0.1').then(
       () => 'booted',
-      (error: Error) => error.message,
+      (error: Error) => error.message
     )
 
     expect(refusal).toContain('[RealtimeGateway] REALTIME_INVALID_OPTIONS')
@@ -111,7 +111,7 @@ describe('two registrations on one Socket.IO server', () => {
   // Expected: the application boots and the policy holds on both namespaces.
   it.each([
     ['the same list twice', list(LISTED), list(LISTED)],
-    ['nothing first, a list second', {}, list(LISTED)],
+    ['nothing first, a list second', {}, list(LISTED)]
   ])('serves both namespaces under the list with %s', async (_name, a, b) => {
     const app = await application(a, b)
     await app.listen(0, '127.0.0.1')
@@ -125,7 +125,7 @@ describe('two registrations on one Socket.IO server', () => {
   // Scenario: both ask for websocketOnly and no list, or neither asks for anything. Expected: the application boots.
   it.each([
     ['websocketOnly twice', { websocketOnly: true }],
-    ['no policy', {}],
+    ['no policy', {}]
   ])('boots with %s', async (_name, websocket) => {
     const app = await application(websocket, websocket)
     await app.listen(0, '127.0.0.1')

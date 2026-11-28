@@ -37,10 +37,10 @@ describe('isPlainObject', () => {
         {
           get: () => {
             throw new Error('host')
-          },
-        },
-      ),
-    ],
+          }
+        }
+      )
+    ]
   ])('refuses %s', (_kind, value) => {
     expect(isPlainObject(value)).toBe(false)
   })
@@ -49,7 +49,7 @@ describe('isPlainObject', () => {
   it.each([
     ['a literal', {}],
     ['a null-prototype object', Object.create(null)],
-    ['an instance of a host class', new HostOptions()],
+    ['an instance of a host class', new HostOptions()]
   ])('accepts %s', (_kind, value) => {
     expect(isPlainObject(value)).toBe(true)
   })

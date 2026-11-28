@@ -18,7 +18,7 @@ import {
   mkOptions,
   mkReq,
   mkRes,
-  build,
+  build
 } from '../../../../test/fixtures/sse/subscription-harness'
 
 describe('SseSubscriptionHandler — auth context and registration', () => {
@@ -36,7 +36,7 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     const transport = mkTransport({ authenticate: jest.fn().mockResolvedValue({ userId: '' }) })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     await expect(handler.handle(mkReq(), mkRes())).rejects.toBeInstanceOf(
-      InternalServerErrorException,
+      InternalServerErrorException
     )
     expect(transport.registerConnection).not.toHaveBeenCalled()
   })
@@ -65,8 +65,8 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         message: `SSE connection refused — responding 500`,
-        err: expect.objectContaining({ message: `${reason}` }),
-      }),
+        err: expect.objectContaining({ message: `${reason}` })
+      })
     )
     errorSpy.mockRestore()
   })
@@ -77,22 +77,22 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     try {
       const transport = mkTransport({
-        authenticate: jest.fn().mockResolvedValue({ userId: 'u1', rooms: ['user:u2'] }),
+        authenticate: jest.fn().mockResolvedValue({ userId: 'u1', rooms: ['user:u2'] })
       })
       const handler = build(transport, mkHeartbeat(), mkOptions())
       const thrown = await handler.handle(mkReq(), mkRes()).catch((err: unknown) => err)
       expect(thrown).toBeInstanceOf(InternalServerErrorException)
       expect((thrown as InternalServerErrorException).getResponse()).toEqual({
         statusCode: 500,
-        message: 'Internal Server Error',
+        message: 'Internal Server Error'
       })
       expect(transport.registerConnection).not.toHaveBeenCalled()
       expect(errorSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           err: expect.objectContaining({
-            message: expect.stringContaining('reserved prefix "user:"'),
-          }),
-        }),
+            message: expect.stringContaining('reserved prefix "user:"')
+          })
+        })
       )
     } finally {
       errorSpy.mockRestore()
@@ -107,18 +107,18 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     const stream = await handler.handle(mkReq(), mkRes())
     stream.subscribe().unsubscribe()
     expect(transport.registerConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ auth: expect.objectContaining({ rooms: ['workspace:w1'] }) }),
+      expect.objectContaining({ auth: expect.objectContaining({ rooms: ['workspace:w1'] }) })
     )
   })
 
   // Same for an empty tenant, which is a shared bucket rather than an absent one.
   it('refuses a connection whose authenticator returns a blank tenantId', async () => {
     const transport = mkTransport({
-      authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: '  ' }),
+      authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: '  ' })
     })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     await expect(handler.handle(mkReq(), mkRes())).rejects.toBeInstanceOf(
-      InternalServerErrorException,
+      InternalServerErrorException
     )
     expect(transport.registerConnection).not.toHaveBeenCalled()
   })
@@ -127,11 +127,11 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
   // what routes the connection, so it is the value that has to carry an identity.
   it('refuses a connection whose tenantResolver returns a blank tenantId', async () => {
     const transport = mkTransport({
-      authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: 't-real' }),
+      authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: 't-real' })
     })
     const handler = build(transport, mkHeartbeat(), mkOptions({ tenantResolver: () => '' }))
     await expect(handler.handle(mkReq(), mkRes())).rejects.toBeInstanceOf(
-      InternalServerErrorException,
+      InternalServerErrorException
     )
     expect(transport.registerConnection).not.toHaveBeenCalled()
   })
@@ -144,7 +144,7 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     const stream = await handler.handle(req, mkRes())
     stream.subscribe().unsubscribe()
     expect(transport.registerConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ ip: '1.2.3.4', userAgent: 'jest' }),
+      expect.objectContaining({ ip: '1.2.3.4', userAgent: 'jest' })
     )
   })
 
@@ -154,13 +154,13 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     const transport = mkTransport()
     const req = mkReq({
       ip: '203.0.113.9',
-      headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' },
+      headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' }
     })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     const stream = await handler.handle(req, mkRes())
     stream.subscribe().unsubscribe()
     expect(transport.registerConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ ip: '203.0.113.9' }),
+      expect.objectContaining({ ip: '203.0.113.9' })
     )
   })
 
@@ -171,7 +171,7 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     const stream = await handler.handle(mkReq({ ip: '9.9.9.9' }), mkRes())
     stream.subscribe().unsubscribe()
     expect(transport.registerConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ ip: '9.9.9.9' }),
+      expect.objectContaining({ ip: '9.9.9.9' })
     )
   })
 
@@ -235,7 +235,7 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
   it('applies tenantResolver to override the auth tenantId', async () => {
     const transport = mkTransport({
       authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: 'from-auth' }),
-      getConnection: jest.fn().mockReturnValue(mkRecord('c1', 'u1')),
+      getConnection: jest.fn().mockReturnValue(mkRecord('c1', 'u1'))
     })
     const tenantResolver = jest.fn().mockReturnValue('from-resolver')
     const handler = build(transport, mkHeartbeat(), mkOptions({ tenantResolver }))
@@ -243,20 +243,20 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     stream.subscribe().unsubscribe()
     expect(tenantResolver).toHaveBeenCalled()
     expect(transport.registerConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ auth: expect.objectContaining({ tenantId: 'from-resolver' }) }),
+      expect.objectContaining({ auth: expect.objectContaining({ tenantId: 'from-resolver' }) })
     )
   })
 
   // When tenantResolver returns undefined, the auth tenantId is preserved.
   it('preserves auth.tenantId when tenantResolver returns undefined', async () => {
     const transport = mkTransport({
-      authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: 'original' }),
+      authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: 'original' })
     })
     const handler = build(transport, mkHeartbeat(), mkOptions({ tenantResolver: () => undefined }))
     const stream = await handler.handle(mkReq(), mkRes())
     stream.subscribe().unsubscribe()
     expect(transport.registerConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ auth: expect.objectContaining({ tenantId: 'original' }) }),
+      expect.objectContaining({ auth: expect.objectContaining({ tenantId: 'original' }) })
     )
   })
 
@@ -264,7 +264,7 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
   it('omits tenantId when auth has none and tenantResolver is absent', async () => {
     const transport = mkTransport({
       authenticate: jest.fn().mockResolvedValue({ userId: 'u1' }),
-      getConnection: jest.fn().mockReturnValue(mkRecord('c1', 'u1')),
+      getConnection: jest.fn().mockReturnValue(mkRecord('c1', 'u1'))
     })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     const stream = await handler.handle(mkReq(), mkRes())
@@ -282,8 +282,8 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     const req = mkReq({
       headers: {
         cookie: ['a=1', 'b=2'],
-        'user-agent': ['ua1', 'ua2'],
-      },
+        'user-agent': ['ua1', 'ua2']
+      }
     })
     const handler = build(transport, mkHeartbeat(), mkOptions())
     await handler.handle(req, mkRes())
@@ -303,18 +303,18 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     const req = mkReq({
       headers: { 'x-forwarded-for': '6.6.6.6' },
       ip: '7.7.7.7',
-      socket: { remoteAddress: '10.0.0.5' },
+      socket: { remoteAddress: '10.0.0.5' }
     })
     await handler.handle(req, mkRes())
     expect(authenticate).toHaveBeenCalledWith(
-      expect.objectContaining({ remoteAddress: '10.0.0.5', ip: '7.7.7.7' }),
+      expect.objectContaining({ remoteAddress: '10.0.0.5', ip: '7.7.7.7' })
     )
   })
 
   // A request whose framework exposes no socket, or a socket with no address, has no peer to report.
   it.each([
     ['no socket', undefined],
-    ['a socket without an address', {}],
+    ['a socket without an address', {}]
   ])('leaves remoteAddress undefined for %s', async (_label, socket) => {
     const authenticate = jest.fn().mockResolvedValue({ userId: 'u1' })
     const handler = build(mkTransport({ authenticate }), mkHeartbeat(), mkOptions())

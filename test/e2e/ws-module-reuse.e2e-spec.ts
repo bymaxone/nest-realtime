@@ -40,26 +40,26 @@ describe('one module object and websocket.namespace (e2e)', () => {
     authenticate: async () => {
       authenticated += 1
       return { userId: 'u' }
-    },
+    }
   }
 
   const options = (namespace?: string) => ({
     transport: 'websocket' as const,
     websocket: namespace === undefined ? {} : { namespace },
-    authenticator,
+    authenticator
   })
 
   /** One `forRootAsync` object whose factory reads the namespace the test holds at the moment an application is made. */
   function asyncModule(namespace: () => string | undefined): DynamicModule {
     return BymaxRealtimeWebSocketModule.forRootAsync({
       transport: 'websocket',
-      useFactory: () => options(namespace()),
+      useFactory: () => options(namespace())
     })
   }
 
   async function compile(
     library: DynamicModule,
-    override?: (builder: ReturnType<typeof Test.createTestingModule>) => unknown,
+    override?: (builder: ReturnType<typeof Test.createTestingModule>) => unknown
   ): Promise<INestApplication> {
     const builder = Test.createTestingModule({ imports: [library] })
     override?.(builder)
@@ -78,7 +78,7 @@ describe('one module object and websocket.namespace (e2e)', () => {
   async function reachesLibrary(port: number, namespace: string): Promise<boolean> {
     const socket = ioClient(`http://127.0.0.1:${port}${namespace}`, {
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     clients.push(socket)
     const before = authenticated
@@ -115,7 +115,7 @@ describe('one module object and websocket.namespace (e2e)', () => {
       await reachesLibrary(first, '/a'),
       await reachesLibrary(second, '/b'),
       await reachesLibrary(first, '/b'),
-      await reachesLibrary(second, '/a'),
+      await reachesLibrary(second, '/a')
     ]).toStrictEqual([true, true, false, false])
   })
 
@@ -133,7 +133,7 @@ describe('one module object and websocket.namespace (e2e)', () => {
   it.each([
     ['/rt', 'rt', '/rt'],
     [undefined, '', '/'],
-    ['', '/', '/'],
+    ['', '/', '/']
   ])('reads %p and %p as one namespace', async (first, second, served) => {
     let namespace: string | undefined = first
     const library = asyncModule(() => namespace)
@@ -143,7 +143,7 @@ describe('one module object and websocket.namespace (e2e)', () => {
 
     expect([
       await reachesLibrary(await listen(one), served),
-      await reachesLibrary(await listen(two), served),
+      await reachesLibrary(await listen(two), served)
     ]).toStrictEqual([true, true])
   })
 
@@ -158,7 +158,7 @@ describe('one module object and websocket.namespace (e2e)', () => {
 
     expect([await reachesLibrary(port, '/'), await reachesLibrary(port, '/a')]).toStrictEqual([
       true,
-      false,
+      false
     ])
   })
 
@@ -183,8 +183,8 @@ describe('one module object and websocket.namespace (e2e)', () => {
 
     const port = await listen(
       await compile(library, (builder) =>
-        builder.overrideProvider(REALTIME_OPTIONS_TOKEN).useValue(options('/test')),
-      ),
+        builder.overrideProvider(REALTIME_OPTIONS_TOKEN).useValue(options('/test'))
+      )
     )
 
     expect(await reachesLibrary(port, '/test')).toBe(true)
@@ -224,9 +224,9 @@ describe('one module object and websocket.namespace (e2e)', () => {
           useFactory: async () => {
             await new Promise((resolve) => setTimeout(resolve, 50))
             if (namespace === '/typo') throw new Error('host boot failed')
-          },
-        },
-      ],
+          }
+        }
+      ]
     })(Root)
     const boot = (): Promise<unknown> =>
       NestFactory.create(Root, { logger: false, abortOnError: false })
@@ -242,13 +242,13 @@ describe('one module object and websocket.namespace (e2e)', () => {
     class Replacement extends RealtimeGateway {}
     const port = await listen(
       await compile(BymaxRealtimeWebSocketModule.forRoot(options('/rt')), (builder) =>
-        builder.overrideProvider(RealtimeGateway).useClass(Replacement),
-      ),
+        builder.overrideProvider(RealtimeGateway).useClass(Replacement)
+      )
     )
 
     expect([await reachesLibrary(port, '/'), await reachesLibrary(port, '/rt')]).toStrictEqual([
       true,
-      false,
+      false
     ])
   })
 
@@ -259,8 +259,8 @@ describe('one module object and websocket.namespace (e2e)', () => {
       await Test.createTestingModule({
         imports: [
           BymaxRealtimeWebSocketModule.forRoot(options('/a')),
-          BymaxRealtimeWebSocketModule.forRoot(options('/b')),
-        ],
+          BymaxRealtimeWebSocketModule.forRoot(options('/b'))
+        ]
       }).compile()
     ).createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -269,7 +269,7 @@ describe('one module object and websocket.namespace (e2e)', () => {
 
     expect([await reachesLibrary(port, '/a'), await reachesLibrary(port, '/b')]).toStrictEqual([
       true,
-      true,
+      true
     ])
   })
 })

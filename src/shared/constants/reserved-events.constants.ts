@@ -19,7 +19,7 @@ export const RESERVED_EVENT_NAMES = {
   CONNECTION_CREDENTIAL_EXPIRING: 'connection:credential-expiring',
   ROOM_JOINED: 'room:joined',
   ROOM_LEFT: 'room:left',
-  ERROR: 'error',
+  ERROR: 'error'
 } as const
 
 /** Union of reserved event name values. */
@@ -36,7 +36,7 @@ export type ReservedEventName = (typeof RESERVED_EVENT_NAMES)[keyof typeof RESER
  */
 export const PRESENCE_EVENT_NAMES = {
   ONLINE: 'presence:online',
-  OFFLINE: 'presence:offline',
+  OFFLINE: 'presence:offline'
 } as const
 
 /** Union of presence event name values. */

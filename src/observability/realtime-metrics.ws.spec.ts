@@ -46,11 +46,11 @@ describe('metrics after real WebSocket handshakes', () => {
           transport: 'websocket',
           authenticator: {
             authenticate: async (ctx) =>
-              authenticated ? { userId: String(ctx.query['u'] ?? 'a'), tenantId: 't1' } : null,
+              authenticated ? { userId: String(ctx.query['u'] ?? 'a'), tenantId: 't1' } : null
           },
-          ...options,
-        }),
-      ],
+          ...options
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -69,10 +69,10 @@ describe('metrics after real WebSocket handshakes', () => {
       const socket = io(url, { transports: ['websocket'], reconnection: false, query: { u: user } })
       sockets.push(socket)
       socket.on('connection:established', (hello: { connectionId: string }) =>
-        resolve(hello.connectionId),
+        resolve(hello.connectionId)
       )
       socket.on('connect_error', (err: Error & { data?: { code?: string } }) =>
-        reject(new Error(err.data?.code ?? err.message)),
+        reject(new Error(err.data?.code ?? err.message))
       )
     })
   }
@@ -104,7 +104,7 @@ describe('metrics after real WebSocket handshakes', () => {
     await boot({}, false)
     await expect(connect()).rejects.toThrow('REALTIME_AUTH_FAILED')
     expect(await sample(registry, 'bymax_realtime_connections_refused_total', 'unauthorized')).toBe(
-      1,
+      1
     )
   })
 
@@ -114,7 +114,7 @@ describe('metrics after real WebSocket handshakes', () => {
     transport.onModuleDestroy()
     await expect(connect()).rejects.toThrow('REALTIME_TRANSPORT_UNAVAILABLE')
     expect(await sample(registry, 'bymax_realtime_connections_refused_total', 'unavailable')).toBe(
-      1,
+      1
     )
   })
 
@@ -127,13 +127,13 @@ describe('metrics after real WebSocket handshakes', () => {
         authenticate: async () => {
           begin()
           return { userId: 'a', tenantId: 't1' }
-        },
-      },
+        }
+      }
     })
     begin = () => transport.onModuleDestroy()
     await expect(connect()).rejects.toThrow('REALTIME_TRANSPORT_UNAVAILABLE')
     expect(await sample(registry, 'bymax_realtime_connections_refused_total', 'unavailable')).toBe(
-      1,
+      1
     )
   })
 
@@ -141,11 +141,11 @@ describe('metrics after real WebSocket handshakes', () => {
   it('counts a handshake the authenticator did not answer in time', async () => {
     await boot({
       authenticateTimeoutMs: 50,
-      authenticator: { authenticate: () => new Promise(() => undefined) },
+      authenticator: { authenticate: () => new Promise(() => undefined) }
     })
     await expect(connect()).rejects.toThrow('REALTIME_TRANSPORT_UNAVAILABLE')
     expect(await sample(registry, 'bymax_realtime_connections_refused_total', 'unavailable')).toBe(
-      1,
+      1
     )
   })
 

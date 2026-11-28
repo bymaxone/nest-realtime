@@ -113,8 +113,8 @@ describe('RedisRealtimePubSub', () => {
           event: 'REALTIME_PUBSUB_DROPPED',
           count: 1,
           last: 'malformed',
-          message: 'dropped 1 malformed payload(s) since the last report',
-        }),
+          message: 'dropped 1 malformed payload(s) since the last report'
+        })
       )
       now.mockReturnValue(1_000_000 + 60_000)
       await client.publish('test:malformed', 'again')
@@ -125,8 +125,8 @@ describe('RedisRealtimePubSub', () => {
           event: 'REALTIME_PUBSUB_DROPPED',
           count: 2,
           last: 'malformed',
-          message: 'dropped 2 malformed payload(s) since the last report',
-        }),
+          message: 'dropped 2 malformed payload(s) since the last report'
+        })
       )
     } finally {
       now.mockRestore()
@@ -164,19 +164,19 @@ describe('RedisRealtimePubSub', () => {
   it.each([
     [
       'a code and a message',
-      { code: 'ECONNREFUSED', message: 'connect ECONNREFUSED 10.0.0.1:6379' },
+      { code: 'ECONNREFUSED', message: 'connect ECONNREFUSED 10.0.0.1:6379' }
     ],
     ['a code and no message', { code: 'ETIMEDOUT', message: '' }],
     ['a message and no code', { message: 'socket hang up' }],
     ['a code that is not text', { code: 111, message: 'socket hang up' }],
-    ['neither', { message: '' }],
+    ['neither', { message: '' }]
   ])('states the connection failure with %s', async (_label, fields) => {
     const handlers: Record<string, (value: unknown) => void> = {}
     const sub = {
       subscribe: jest.fn().mockReturnValue(new Promise(() => undefined)),
       on: jest.fn((event: string, handler: (value: unknown) => void) => {
         handlers[event] = handler
-      }),
+      })
     }
     const pub = { duplicate: jest.fn().mockReturnValue(sub), status: 'ready' }
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -194,8 +194,8 @@ describe('RedisRealtimePubSub', () => {
           message:
             'code' in fields && typeof fields.code === 'string'
               ? `the Redis client failed (${fields.code})`
-              : 'the Redis client failed',
-        }),
+              : 'the Redis client failed'
+        })
       })
     } finally {
       warn.mockRestore()
@@ -211,7 +211,7 @@ describe('RedisRealtimePubSub', () => {
       subscribe: jest.fn().mockResolvedValue(undefined),
       on: jest.fn((event: string, handler: () => void) => {
         handlers[event] = handler
-      }),
+      })
     }
     const pub = { duplicate: jest.fn().mockReturnValue(sub), status: 'ready' }
     const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
@@ -245,7 +245,7 @@ describe('RedisRealtimePubSub', () => {
       enableOfflineQueue: true,
       sentinelCommandTimeout: 5_000,
       retryStrategy: expect.any(Function),
-      sentinelRetryStrategy: expect.any(Function),
+      sentinelRetryStrategy: expect.any(Function)
     })
   })
 
@@ -257,10 +257,10 @@ describe('RedisRealtimePubSub', () => {
       subscribe: jest
         .fn()
         .mockRejectedValue(
-          new Error("Stream isn't writeable and enableOfflineQueue options is false"),
+          new Error("Stream isn't writeable and enableOfflineQueue options is false")
         ),
       on: jest.fn(),
-      status: 'reconnecting',
+      status: 'reconnecting'
     }
     const pub = { duplicate: jest.fn().mockReturnValue(sub), status: 'ready' }
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -272,8 +272,8 @@ describe('RedisRealtimePubSub', () => {
         expect.objectContaining({
           message:
             'not subscribed. Remote events and revocations will not reach this instance until it subscribes again',
-          err: expect.objectContaining({ message: 'the Redis client failed' }),
-        }),
+          err: expect.objectContaining({ message: 'the Redis client failed' })
+        })
       )
       // The rejection is the connection failing, which was just reported: it is not also a refusal.
       await new Promise((resolve) => setImmediate(resolve))
@@ -298,7 +298,7 @@ describe('RedisRealtimePubSub', () => {
         .mockRejectedValueOnce(new Error('Connection is closed.')),
       on: jest.fn((event: string, handler: () => void) => {
         handlers[event] = handler
-      }),
+      })
     }
     const pub = { duplicate: jest.fn().mockReturnValue(sub), status: 'ready' }
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -327,24 +327,24 @@ describe('RedisRealtimePubSub', () => {
       const publish = jest.fn()
       const connect = jest.fn().mockResolvedValue(undefined)
       const pubsub = new RedisRealtimePubSub({
-        client: { status, publish, connect } as unknown as Redis,
+        client: { status, publish, connect } as unknown as Redis
       })
       const failure = await pubsub.publish(msg).catch((error: unknown) => error)
       expectGenericServiceUnavailable(failure)
       expect((failure as Error).message).toBe(
-        `[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: cannot publish to "bymax:realtime" (the Redis client is ${status})`,
+        `[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: cannot publish to "bymax:realtime" (the Redis client is ${status})`
       )
       expect(publish).not.toHaveBeenCalled()
       // Only a client that was told to wait for its first command is connected on its behalf.
       expect(connect).toHaveBeenCalledTimes(status === 'wait' ? 1 : 0)
-    },
+    }
   )
 
   // A test double such as ioredis-mock reports no status at all; it is taken to be able to publish.
   it.each(['ready', ''])('hands a publish to the client whose status is %p', async (status) => {
     const publish = jest.fn().mockResolvedValue(1)
     const pubsub = new RedisRealtimePubSub({
-      client: { status, publish } as unknown as Redis,
+      client: { status, publish } as unknown as Redis
     })
     await expect(pubsub.publish(msg)).resolves.toBeUndefined()
     expect(publish).toHaveBeenCalledWith('bymax:realtime', JSON.stringify(msg))
@@ -356,13 +356,13 @@ describe('RedisRealtimePubSub', () => {
     ['ready', true],
     ['', true],
     ['wait', false],
-    ['reconnecting', false],
+    ['reconnecting', false]
   ])('reports %s publisher as subscribed=%s', async (status, expected) => {
     const sub = { subscribe: jest.fn().mockResolvedValue(undefined), on: jest.fn() }
     const pub = {
       duplicate: jest.fn().mockReturnValue(sub),
       status,
-      connect: jest.fn().mockResolvedValue(undefined),
+      connect: jest.fn().mockResolvedValue(undefined)
     }
     const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
     await pubsub.subscribe(jest.fn())
@@ -378,7 +378,7 @@ describe('RedisRealtimePubSub', () => {
       return Object.assign(new EventEmitter(), {
         status,
         duplicate: jest.fn().mockReturnValue(sub),
-        connect: jest.fn().mockResolvedValue(undefined),
+        connect: jest.fn().mockResolvedValue(undefined)
       })
     }
     const pending = async (promise: Promise<unknown>): Promise<boolean> => {
@@ -391,7 +391,7 @@ describe('RedisRealtimePubSub', () => {
     it('does not wait for a client that is already ready', async () => {
       const pub = publisher('ready')
       const subscribing = new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(
-        jest.fn(),
+        jest.fn()
       )
       expect(await pending(subscribing)).toBe(false)
       expect(pub.listenerCount('ready')).toBe(0)
@@ -402,14 +402,14 @@ describe('RedisRealtimePubSub', () => {
     // up), or its connector fails and it ends with no close at all.
     it.each(
       ['connecting', 'connect'].flatMap((status) =>
-        ['ready', 'close', 'reconnecting', 'end'].map((event) => [status, event]),
-      ),
+        ['ready', 'close', 'reconnecting', 'end'].map((event) => [status, event])
+      )
     )(
       'waits for a client that is %s until it is %s, then stops listening',
       async (status, event) => {
         const pub = publisher(status)
         const subscribing = new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(
-          jest.fn(),
+          jest.fn()
         )
         expect(await pending(subscribing)).toBe(true)
         pub.emit(event)
@@ -417,7 +417,7 @@ describe('RedisRealtimePubSub', () => {
         for (const name of ['ready', 'close', 'reconnecting', 'end']) {
           expect(pub.listenerCount(name)).toBe(0)
         }
-      },
+      }
     )
 
     // The wait listens for exactly the four events that end a first connection attempt, no more:
@@ -425,7 +425,7 @@ describe('RedisRealtimePubSub', () => {
     it('listens for exactly the events that end a first connection attempt while it waits', async () => {
       const pub = publisher('connecting')
       const subscribing = new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(
-        jest.fn(),
+        jest.fn()
       )
       expect(await pending(subscribing)).toBe(true)
       expect([...pub.eventNames()].sort()).toStrictEqual(['close', 'end', 'ready', 'reconnecting'])
@@ -442,11 +442,11 @@ describe('RedisRealtimePubSub', () => {
         subscribe: jest.fn().mockResolvedValue(undefined),
         on: jest.fn((event: string, handler: () => void) => {
           handlers[event] = handler
-        }),
+        })
       }
       pub.duplicate.mockReturnValue(sub)
       const subscribing = new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(
-        jest.fn(),
+        jest.fn()
       )
       await new Promise((resolve) => setImmediate(resolve))
       expect(sub.subscribe).toHaveBeenCalledTimes(1)
@@ -466,10 +466,10 @@ describe('RedisRealtimePubSub', () => {
           .fn()
           .mockRejectedValue(Object.assign(new Error('NOPERM'), { name: 'ReplyError' })),
         on: jest.fn(),
-        disconnect: jest.fn(),
+        disconnect: jest.fn()
       })
       await expect(
-        new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(jest.fn()),
+        new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(jest.fn())
       ).rejects.toThrow('could not subscribe')
       for (const name of ['ready', 'close', 'reconnecting', 'end']) {
         expect(pub.listenerCount(name)).toBe(0)
@@ -511,7 +511,7 @@ describe('RedisRealtimePubSub', () => {
         }) as typeof setTimeout
         try {
           const subscribing = new RedisRealtimePubSub({
-            client: pub as unknown as Redis,
+            client: pub as unknown as Redis
           }).subscribe(jest.fn())
           await jest.advanceTimersByTimeAsync(10)
           pub.emit('ready')
@@ -529,11 +529,11 @@ describe('RedisRealtimePubSub', () => {
       async (status) => {
         const pub = publisher(status)
         const subscribing = new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(
-          jest.fn(),
+          jest.fn()
         )
         expect(await pending(subscribing)).toBe(false)
         expect(pub.listenerCount('ready')).toBe(0)
-      },
+      }
     )
 
     // A lazy client leaves 'wait' for 'connecting' as soon as it is told to connect.
@@ -544,7 +544,7 @@ describe('RedisRealtimePubSub', () => {
         return Promise.resolve()
       })
       const subscribing = new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(
-        jest.fn(),
+        jest.fn()
       )
       expect(await pending(subscribing)).toBe(true)
       expect(pub.connect).toHaveBeenCalledTimes(1)
@@ -563,19 +563,19 @@ describe('RedisRealtimePubSub', () => {
         .fn()
         .mockRejectedValue(Object.assign(new Error('redis down'), { name: 'ReplyError' })),
       on: jest.fn(),
-      disconnect: jest.fn(),
+      disconnect: jest.fn()
     }
     const recoverySub = {
       subscribe: jest.fn().mockResolvedValue(undefined),
       on: jest.fn(),
-      quit: jest.fn().mockResolvedValue(undefined),
+      quit: jest.fn().mockResolvedValue(undefined)
     }
     const fakePub = {
       status: 'ready',
       publish: jest.fn().mockResolvedValue(undefined),
       duplicate: jest
         .fn()
-        .mockImplementation(() => (duplicateCall++ === 0 ? failingSub : recoverySub)),
+        .mockImplementation(() => (duplicateCall++ === 0 ? failingSub : recoverySub))
     }
     const pubsub = new RedisRealtimePubSub({ client: fakePub as unknown as Redis })
     const handler = jest.fn()
@@ -584,7 +584,7 @@ describe('RedisRealtimePubSub', () => {
     const refusal = await pubsub.subscribe(handler).catch((error: unknown) => error)
     expect((refusal as Error).message).not.toContain('redis down')
     expect(((refusal as Error).cause as Error).message).toBe(
-      'the Redis server replied with an error',
+      'the Redis server replied with an error'
     )
     // The failed subscriber is closed, not left retrying in the background.
     expect(failingSub.disconnect).toHaveBeenCalledTimes(1)
@@ -611,7 +611,7 @@ describe('RedisRealtimePubSub', () => {
     const makeSub = (quitImpl: () => Promise<void>) => ({
       subscribe: jest.fn().mockResolvedValue(undefined),
       on: jest.fn(),
-      quit: jest.fn().mockImplementation(quitImpl),
+      quit: jest.fn().mockImplementation(quitImpl)
     })
 
     let callCount = 0
@@ -623,8 +623,8 @@ describe('RedisRealtimePubSub', () => {
         .mockImplementation(() =>
           callCount++ === 0
             ? makeSub(() => Promise.reject(new Error('quit failure')))
-            : makeSub(() => Promise.resolve()),
-        ),
+            : makeSub(() => Promise.resolve())
+        )
     }
 
     const pubsub = new RedisRealtimePubSub({ client: fakePub as unknown as Redis })
@@ -667,12 +667,12 @@ describe('RedisRealtimePubSub', () => {
     const fakeSub = {
       subscribe: jest.fn().mockResolvedValue('OK'),
       on: jest.fn(),
-      quit: quitMock,
+      quit: quitMock
     }
     const fakePub = {
       status: 'ready',
       publish: jest.fn().mockResolvedValue(undefined),
-      duplicate: jest.fn().mockReturnValue(fakeSub),
+      duplicate: jest.fn().mockReturnValue(fakeSub)
     }
     const pubsub = new RedisRealtimePubSub({ client: fakePub as unknown as Redis })
     const unsub = await pubsub.subscribe(jest.fn())
@@ -687,12 +687,12 @@ describe('RedisRealtimePubSub', () => {
     const fakeSub = {
       subscribe: jest.fn().mockResolvedValue('OK'),
       on: jest.fn(),
-      quit: quitMock,
+      quit: quitMock
     }
     const fakePub = {
       status: 'ready',
       publish: jest.fn().mockResolvedValue(undefined),
-      duplicate: jest.fn().mockReturnValue(fakeSub),
+      duplicate: jest.fn().mockReturnValue(fakeSub)
     }
     const pubsub = new RedisRealtimePubSub({ client: fakePub as unknown as Redis })
     const unsub1 = await pubsub.subscribe(jest.fn())

@@ -31,7 +31,7 @@ const FLAG_ACCESSORS: readonly FlagAccessor[] = [
   { letter: 'm', get: accessor<boolean>('multiline') },
   { letter: 's', get: accessor<boolean>('dotAll') },
   { letter: 'u', get: accessor<boolean>('unicode') },
-  { letter: 'v', get: accessor<boolean>('unicodeSets') },
+  { letter: 'v', get: accessor<boolean>('unicodeSets') }
 ]
 const FLAG_COUNT = 6
 /** The accessor of the `y` flag; absent, it refuses every RegExp, because a sticky one could not be told from a plain one. */

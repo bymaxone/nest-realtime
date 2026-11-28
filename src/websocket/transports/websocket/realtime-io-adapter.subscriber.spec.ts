@@ -15,7 +15,7 @@ import { RealtimeIoAdapter } from './realtime-io-adapter'
 
 // The Redis adapter's constructor is replaced, so the subscriber stand-ins below are all it is given.
 jest.mock('@socket.io/redis-adapter', () => ({ createAdapter: jest.fn().mockReturnValue({}) }), {
-  virtual: true,
+  virtual: true
 })
 
 /** How long closing waits for a subscriber's QUIT before it disconnects the connection. */
@@ -40,7 +40,7 @@ function subscriber(quit: () => Promise<unknown> = () => new Promise(() => undef
     subscribe: jest.fn(ok),
     psubscribe: jest.fn(ok),
     unsubscribe: jest.fn(ok),
-    punsubscribe: jest.fn(ok),
+    punsubscribe: jest.fn(ok)
   }
 }
 
@@ -53,7 +53,7 @@ function callerClient(...subscribers: unknown[]) {
     quit: jest.fn(),
     disconnect: jest.fn(),
     subscribe: jest.fn(),
-    unsubscribe: jest.fn(),
+    unsubscribe: jest.fn()
   }
 }
 
@@ -82,7 +82,7 @@ describe('RealtimeIoAdapter subscriber connection', () => {
       adapter: jest.fn(),
       close: jest.fn().mockResolvedValue(undefined),
       of: jest.fn().mockReturnValue({ on: jest.fn() }),
-      on: jest.fn(),
+      on: jest.fn()
     }))
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -100,7 +100,7 @@ describe('RealtimeIoAdapter subscriber connection', () => {
     it('listens to the subscriber for as long as it exists, and logs its class once', async () => {
       const sub = Object.assign(
         new EventEmitter(),
-        subscriber(async () => 'OK'),
+        subscriber(async () => 'OK')
       )
       const adapter = adapterOver(callerClient(sub))
       adapter.createIOServer(0)
@@ -115,7 +115,7 @@ describe('RealtimeIoAdapter subscriber connection', () => {
       expect(warn).toHaveBeenCalledTimes(1)
       expect(warn.mock.calls[0]?.[0]).toEqual({
         event: 'REALTIME_ADAPTER_COMMAND_FAILED',
-        message: 'Redis adapter subscriber connection failed (TypeError)',
+        message: 'Redis adapter subscriber connection failed (TypeError)'
       })
       expect(JSON.stringify(warn.mock.calls)).not.toContain(text)
     })
@@ -133,7 +133,7 @@ describe('RealtimeIoAdapter subscriber connection', () => {
 
       expect(warn.mock.calls.map((call) => lineOf(call[0]))).toEqual([
         'Redis adapter subscriber connection failed (TypeError)',
-        'Redis adapter subscriber command failed (RangeError)',
+        'Redis adapter subscriber command failed (RangeError)'
       ])
     })
   })
@@ -308,7 +308,7 @@ describe('RealtimeIoAdapter subscriber connection', () => {
 
         expect(unhandled).not.toHaveBeenCalled()
         expect(warn).toHaveBeenCalledTimes(1)
-      },
+      }
     )
 
     // Scenario: several failures on one connection, with a message that carries a host and a

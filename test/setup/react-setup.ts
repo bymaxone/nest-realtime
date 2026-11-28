@@ -84,7 +84,7 @@ export function emitNamedEvent(
   source: EventSourceMock,
   type: string,
   data: unknown,
-  lastEventId = '',
+  lastEventId = ''
 ): void {
   const ev = new MessageEvent(type, { data: JSON.stringify(data), lastEventId })
   source.listeners.get(type)?.forEach((handler) => handler(ev))

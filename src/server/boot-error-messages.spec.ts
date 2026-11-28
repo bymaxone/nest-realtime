@@ -30,19 +30,19 @@ describe('configuration errors carry their exact message and their code', () => 
       'an unknown transport',
       () => validateOptions({ transport: 'carrier-pigeon', authenticator } as never),
       'REALTIME_INVALID_OPTIONS',
-      `[${module}] REALTIME_INVALID_OPTIONS: options.transport must be one of 'sse' | 'websocket' | 'both', received a string`,
+      `[${module}] REALTIME_INVALID_OPTIONS: options.transport must be one of 'sse' | 'websocket' | 'both', received a string`
     ],
     [
       'a missing authenticator',
       () => validateOptions({ transport: 'sse' } as never),
       'REALTIME_NO_AUTHENTICATOR',
-      `[${module}] REALTIME_NO_AUTHENTICATOR: options.authenticator is required — the library never ships a default authenticator`,
+      `[${module}] REALTIME_NO_AUTHENTICATOR: options.authenticator is required — the library never ships a default authenticator`
     ],
     [
       'an authenticator with no authenticate()',
       () => validateOptions({ transport: 'sse', authenticator: {} } as never),
       'REALTIME_NO_AUTHENTICATOR',
-      `[${module}] REALTIME_NO_AUTHENTICATOR: options.authenticator must implement IConnectionAuthenticator.authenticate(context)`,
+      `[${module}] REALTIME_NO_AUTHENTICATOR: options.authenticator must implement IConnectionAuthenticator.authenticate(context)`
     ],
     [
       'a negative replay buffer',
@@ -50,10 +50,10 @@ describe('configuration errors carry their exact message and their code', () => 
         validateOptions({
           transport: 'sse',
           authenticator,
-          sse: { replayBufferSize: -1 },
+          sse: { replayBufferSize: -1 }
         } as never),
       'REALTIME_INVALID_OPTIONS',
-      `[${module}] REALTIME_INVALID_OPTIONS: options.sse.replayBufferSize must be an integer >= 0 and <= 100000, received -1`,
+      `[${module}] REALTIME_INVALID_OPTIONS: options.sse.replayBufferSize must be an integer >= 0 and <= 100000, received -1`
     ],
     [
       'a negative per-user connection cap',
@@ -61,29 +61,29 @@ describe('configuration errors carry their exact message and their code', () => 
         validateOptions({
           transport: 'sse',
           authenticator,
-          sse: { maxConnectionsPerUser: -1 },
+          sse: { maxConnectionsPerUser: -1 }
         } as never),
       'REALTIME_INVALID_OPTIONS',
-      `[${module}] REALTIME_INVALID_OPTIONS: options.sse.maxConnectionsPerUser must be an integer >= 0 and <= 100000, received -1`,
+      `[${module}] REALTIME_INVALID_OPTIONS: options.sse.maxConnectionsPerUser must be an integer >= 0 and <= 100000, received -1`
     ],
     [
       'a transport the module does not serve',
       () => BymaxRealtimeModule.forRoot({ transport: 'both', authenticator } as never),
       'REALTIME_INVALID_OPTIONS',
-      `[${module}] REALTIME_INVALID_OPTIONS: transport 'both' is not served by this module (it serves 'sse'). Use 'BymaxRealtimeWebSocketModule' from '@bymax-one/nest-realtime/websocket'.`,
+      `[${module}] REALTIME_INVALID_OPTIONS: transport 'both' is not served by this module (it serves 'sse'). Use 'BymaxRealtimeWebSocketModule' from '@bymax-one/nest-realtime/websocket'.`
     ],
     [
       'no async-options pattern',
       () => BymaxRealtimeModule.forRootAsync({ transport: 'sse' } as never),
       'REALTIME_INVALID_OPTIONS',
-      `[${module}] REALTIME_INVALID_OPTIONS: forRootAsync requires exactly one of useFactory, useClass, or useExisting (received 0)`,
+      `[${module}] REALTIME_INVALID_OPTIONS: forRootAsync requires exactly one of useFactory, useClass, or useExisting (received 0)`
     ],
     [
       'a heartbeat interval outside the range',
       () => new HeartbeatService().start('c1', { write: () => true } as never, 1_000),
       'REALTIME_INVALID_OPTIONS',
-      'REALTIME_INVALID_OPTIONS: heartbeatMs must be between 5000 and 90000 ms, received 1000',
-    ],
+      'REALTIME_INVALID_OPTIONS: heartbeatMs must be between 5000 and 90000 ms, received 1000'
+    ]
   ])('%s', (_label, call, code, message) => {
     const error = raised(call)
 
@@ -97,18 +97,18 @@ describe('configuration errors carry their exact message and their code', () => 
       imports: [
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: async () => ({ transport: 'websocket', authenticator }) as never,
-        }),
-      ],
+          useFactory: async () => ({ transport: 'websocket', authenticator }) as never
+        })
+      ]
     })
 
     const error = await testModule.compile().then(
       () => undefined,
-      (failure: Error & { code?: unknown }) => failure,
+      (failure: Error & { code?: unknown }) => failure
     )
 
     expect(error?.message).toBe(
-      `[${module}] REALTIME_INVALID_OPTIONS: forRootAsync was registered for transport 'sse' but the factory resolved 'websocket'`,
+      `[${module}] REALTIME_INVALID_OPTIONS: forRootAsync was registered for transport 'sse' but the factory resolved 'websocket'`
     )
     expect(error?.code).toBe('REALTIME_INVALID_OPTIONS')
   })

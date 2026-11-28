@@ -33,7 +33,7 @@ describe('the end of a first connection attempt', () => {
     'lets the boot go on when the client emits %s, well before the deadline',
     async (event) => {
       jest.useFakeTimers({
-        doNotFake: ['setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'],
+        doNotFake: ['setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask']
       })
       const pub = connecting('connecting')
       const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
@@ -48,12 +48,12 @@ describe('the end of a first connection attempt', () => {
       // Nothing is left listening, and the deadline was cleared, not run.
       expect(OVER.map((name) => pub.listenerCount(name))).toEqual([0, 0, 0, 0])
       expect(jest.getTimerCount()).toBe(0)
-    },
+    }
   )
 
   it('keeps waiting while the client is connecting and has said nothing', async () => {
     jest.useFakeTimers({
-      doNotFake: ['setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'],
+      doNotFake: ['setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask']
     })
     const pub = connecting('connecting')
     const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
@@ -71,7 +71,7 @@ describe('the end of a first connection attempt', () => {
 
     expect(await settlesInThisTurn(() => settled(pubsub))).toEqual({
       status: 'fulfilled',
-      value: undefined,
+      value: undefined
     })
     expect(OVER.map((name) => pub.listenerCount(name))).toEqual([0, 0, 0, 0])
   })

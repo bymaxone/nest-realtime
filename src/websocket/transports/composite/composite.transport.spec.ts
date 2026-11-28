@@ -21,7 +21,7 @@ function makeTransportMock() {
     broadcast: jest.fn().mockResolvedValue(undefined),
     joinRoom: jest.fn().mockResolvedValue(undefined),
     leaveRoom: jest.fn().mockResolvedValue(undefined),
-    disconnect: jest.fn().mockResolvedValue(undefined),
+    disconnect: jest.fn().mockResolvedValue(undefined)
   }
 }
 
@@ -40,8 +40,8 @@ describe('CompositeTransport', () => {
       providers: [
         CompositeTransport,
         { provide: SseTransport, useValue: sseMock },
-        { provide: WebSocketTransport, useValue: wsMock },
-      ],
+        { provide: WebSocketTransport, useValue: wsMock }
+      ]
     }).compile()
 
     composite = module.get(CompositeTransport)
@@ -91,8 +91,8 @@ describe('CompositeTransport', () => {
     expect(wsMock.emitToUser).toHaveBeenCalled()
     expect(warnSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        err: expect.objectContaining({ message: expect.stringContaining('SSE down') }),
-      }),
+        err: expect.objectContaining({ message: expect.stringContaining('SSE down') })
+      })
     )
   })
 
@@ -103,8 +103,8 @@ describe('CompositeTransport', () => {
     expect(sseMock.emitToUser).toHaveBeenCalled()
     expect(warnSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        err: expect.objectContaining({ message: expect.stringContaining('WS down') }),
-      }),
+        err: expect.objectContaining({ message: expect.stringContaining('WS down') })
+      })
     )
   })
 
@@ -162,7 +162,7 @@ describe('CompositeTransport', () => {
       ).catch((error: unknown) => error)
       expectGenericServiceUnavailable(failure)
       expect((failure as Error).message).toBe(
-        `[CompositeTransport] REALTIME_TRANSPORT_UNAVAILABLE: ${op} of conn-1 failed on both transports`,
+        `[CompositeTransport] REALTIME_TRANSPORT_UNAVAILABLE: ${op} of conn-1 failed on both transports`
       )
       expect((failure as { code?: unknown }).code).toBe('REALTIME_TRANSPORT_UNAVAILABLE')
       // The cause reads as both reasons, in the order the transports ran, which is what an operator
@@ -170,9 +170,9 @@ describe('CompositeTransport', () => {
       expect(((failure as Error).cause as AggregateError).message).toBe('sse fail; ws fail')
       expect(((failure as Error).cause as AggregateError).errors.map(String)).toEqual([
         'Error: sse fail',
-        'Error: ws fail',
+        'Error: ws fail'
       ])
-    },
+    }
   )
 
   // An emit goes to the connections each transport holds, so one transport failing is logged and
@@ -181,7 +181,7 @@ describe('CompositeTransport', () => {
     ['emitToUser', (c: CompositeTransport) => c.emitToUser('u-1', 'evt', {})],
     ['emitToTenant', (c: CompositeTransport) => c.emitToTenant('t-1', 'evt', {})],
     ['emitToRoom', (c: CompositeTransport) => c.emitToRoom('room:x', 'evt', {})],
-    ['broadcast', (c: CompositeTransport) => c.broadcast('evt', {})],
+    ['broadcast', (c: CompositeTransport) => c.broadcast('evt', {})]
   ] as const)('%s', (op, call) => {
     it('resolves, logging nothing, when both transports succeed', async () => {
       await expect(call(composite)).resolves.toBeUndefined()
@@ -193,7 +193,7 @@ describe('CompositeTransport', () => {
 
     it.each([
       ['sse', 'sse fail'],
-      ['ws', 'ws fail'],
+      ['ws', 'ws fail']
     ] as const)('resolves and logs once when only %s fails', async (which, reason) => {
       ;(which === 'sse' ? sseMock : wsMock)[op].mockRejectedValue(new Error(reason))
 
@@ -205,8 +205,8 @@ describe('CompositeTransport', () => {
           event: 'REALTIME_COMPOSITE_PARTIAL_FAILURE',
           op,
           message: `Composite ${op} partially failed`,
-          err: expect.objectContaining({ message: reason }),
-        }),
+          err: expect.objectContaining({ message: reason })
+        })
       )
       expect(sseMock[op]).toHaveBeenCalledTimes(1)
       expect(wsMock[op]).toHaveBeenCalledTimes(1)
@@ -220,7 +220,7 @@ describe('CompositeTransport', () => {
 
       expectGenericServiceUnavailable(failure)
       expect((failure as Error).message).toBe(
-        `[CompositeTransport] REALTIME_TRANSPORT_UNAVAILABLE: ${op} failed on both transports`,
+        `[CompositeTransport] REALTIME_TRANSPORT_UNAVAILABLE: ${op} failed on both transports`
       )
       expect((failure as { code?: unknown }).code).toBe('REALTIME_TRANSPORT_UNAVAILABLE')
       // The cause reads as both reasons, in the order the transports ran, which is what an operator
@@ -228,7 +228,7 @@ describe('CompositeTransport', () => {
       expect(((failure as Error).cause as AggregateError).message).toBe('sse fail; ws fail')
       expect(((failure as Error).cause as AggregateError).errors.map(String)).toEqual([
         'Error: sse fail',
-        'Error: ws fail',
+        'Error: ws fail'
       ])
       // The error carries both reasons, so they are not also logged as a partial failure.
       expect(warnSpy).not.toHaveBeenCalled()
@@ -242,7 +242,7 @@ describe('CompositeTransport', () => {
     sseMock.emitToUser.mockRejectedValue('raw-string-reason')
     await composite.emitToUser('u-1', 'evt', {})
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining('partially failed') }),
+      expect.objectContaining({ message: expect.stringContaining('partially failed') })
     )
   })
 
@@ -250,7 +250,7 @@ describe('CompositeTransport', () => {
     sseMock.emitToTenant.mockRejectedValue(new Error('sse-tenant-down'))
     await composite.emitToTenant('t-1', 'evt', {})
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining('emitToTenant') }),
+      expect.objectContaining({ message: expect.stringContaining('emitToTenant') })
     )
   })
 
@@ -258,7 +258,7 @@ describe('CompositeTransport', () => {
     sseMock.emitToRoom.mockRejectedValue(new Error('sse-room-down'))
     await composite.emitToRoom('room:x', 'evt', {})
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining('emitToRoom') }),
+      expect.objectContaining({ message: expect.stringContaining('emitToRoom') })
     )
   })
 
@@ -266,7 +266,7 @@ describe('CompositeTransport', () => {
     sseMock.broadcast.mockRejectedValue(new Error('sse-broadcast-down'))
     await composite.broadcast('evt', {})
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining('broadcast') }),
+      expect.objectContaining({ message: expect.stringContaining('broadcast') })
     )
   })
 
@@ -274,7 +274,7 @@ describe('CompositeTransport', () => {
     sseMock.emitToUser.mockRejectedValue(new Error('sse-user-down'))
     await composite.emitToUser('u-1', 'evt', {})
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining('emitToUser') }),
+      expect.objectContaining({ message: expect.stringContaining('emitToUser') })
     )
   })
 
@@ -286,8 +286,8 @@ describe('CompositeTransport', () => {
     expect(warnSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         op: 'broadcast',
-        message: 'Composite broadcast partially failed',
-      }),
+        message: 'Composite broadcast partially failed'
+      })
     )
   })
 
@@ -297,8 +297,8 @@ describe('CompositeTransport', () => {
     await composite.emitToUser('u-1', 'evt', {})
     expect(warnSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        err: 'sentinel-reason-value',
-      }),
+        err: 'sentinel-reason-value'
+      })
     )
   })
 })

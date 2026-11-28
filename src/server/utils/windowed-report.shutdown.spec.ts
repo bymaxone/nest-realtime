@@ -35,8 +35,8 @@ describe('a burst cut short by shutdown', () => {
     const admission = new ConnectionAdmission(
       { maxConnections: 1 } as never,
       {
-        count: () => 1,
-      } as never,
+        count: () => 1
+      } as never
     )
     for (let i = 0; i < 3; i++) expect(() => admission.admit()).toThrow()
 
@@ -58,7 +58,7 @@ describe('a burst cut short by shutdown', () => {
   // Scenario: the same for reconnects given up on because the offline queue is saturated.
   it('writes the reconnects given up on', async () => {
     const delivery = new OfflineQueueDeliveryService({} as never, undefined, {
-      maxPendingHandshakes: 0,
+      maxPendingHandshakes: 0
     } as never)
     for (let i = 0; i < 3; i++) await expect(delivery.retrieveGap('u', '1')).rejects.toThrow()
 
@@ -75,10 +75,10 @@ describe('a burst cut short by shutdown', () => {
         subscribe: async (handler: (msg: unknown) => void) => {
           receive = handler
           return async () => undefined
-        },
+        }
       } as never,
       'here',
-      {} as never,
+      {} as never
     )
     await subscriber.onModuleInit()
     for (let i = 0; i < 3; i++) receive({ origin: 'there', op: 'nonsense', args: {} })

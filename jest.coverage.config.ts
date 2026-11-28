@@ -30,12 +30,12 @@ const config: Config = {
     '!**/*.spec.tsx',
     '!**/interfaces/**',
     '!**/*.interface.ts',
-    '!**/*.type.ts',
+    '!**/*.type.ts'
   ],
   coverageDirectory: '<rootDir>/coverage',
   coverageReporters: ['text', 'text-summary', 'lcov'],
   coverageThreshold: {
-    global: { statements: 100, branches: 100, functions: 100, lines: 100 },
+    global: { statements: 100, branches: 100, functions: 100, lines: 100 }
   },
   projects: [
     {
@@ -47,7 +47,7 @@ const config: Config = {
         '<rootDir>/src/websocket/**/*.spec.ts',
         '<rootDir>/src/observability/**/*.spec.ts',
         '<rootDir>/test/fixtures/**/*.spec.ts',
-        '<rootDir>/test/integration/**/*.spec.ts',
+        '<rootDir>/test/integration/**/*.spec.ts'
       ],
       testEnvironment: 'node',
       moduleFileExtensions: ['ts', 'js', 'json'],
@@ -55,15 +55,15 @@ const config: Config = {
       transform: {
         '^.+\\.ts$': [
           'ts-jest',
-          { tsconfig: '<rootDir>/tsconfig.jest.json', isolatedModules: true },
-        ],
+          { tsconfig: '<rootDir>/tsconfig.jest.json', isolatedModules: true }
+        ]
       },
       moduleNameMapper: {
         '^@bymax-one/nest-realtime$': '<rootDir>/src/server/index.ts',
         '^@bymax-one/nest-realtime/internal$': '<rootDir>/src/internal/index.ts',
         '^@bymax-one/nest-realtime/shared$': '<rootDir>/src/shared/index.ts',
-        '^@bymax-one/nest-realtime/react$': '<rootDir>/src/react/index.ts',
-      },
+        '^@bymax-one/nest-realtime/react$': '<rootDir>/src/react/index.ts'
+      }
     },
     {
       displayName: 'react',
@@ -74,17 +74,17 @@ const config: Config = {
       transform: {
         '^.+\\.(ts|tsx)$': [
           'ts-jest',
-          { tsconfig: '<rootDir>/tsconfig.jest.json', isolatedModules: true },
-        ],
+          { tsconfig: '<rootDir>/tsconfig.jest.json', isolatedModules: true }
+        ]
       },
       moduleNameMapper: {
         '^@bymax-one/nest-realtime$': '<rootDir>/src/server/index.ts',
         '^@bymax-one/nest-realtime/internal$': '<rootDir>/src/internal/index.ts',
         '^@bymax-one/nest-realtime/shared$': '<rootDir>/src/shared/index.ts',
-        '^@bymax-one/nest-realtime/react$': '<rootDir>/src/react/index.ts',
-      },
-    },
-  ],
+        '^@bymax-one/nest-realtime/react$': '<rootDir>/src/react/index.ts'
+      }
+    }
+  ]
 }
 
 export default config

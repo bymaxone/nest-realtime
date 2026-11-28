@@ -8,7 +8,7 @@ import { composeForRoot, composeForRootAsync } from './composition/realtime-modu
 import { sseWiring } from './composition/sse-wiring'
 import type {
   SseRealtimeModuleAsyncOptions,
-  SseRealtimeModuleOptions,
+  SseRealtimeModuleOptions
 } from './interfaces/realtime-module-options.interface'
 
 /**
@@ -78,7 +78,7 @@ export class BymaxRealtimeModule {
       BymaxRealtimeModule,
       sseWiring,
       BymaxRealtimeModule.logger,
-      asyncOptions,
+      asyncOptions
     )
   }
 }

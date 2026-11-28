@@ -23,10 +23,10 @@ export const sseWiring: TransportWiring = {
         SseTransport,
         SseSubscriptionHandler,
         RealtimePubSubSubscriber,
-        { provide: REALTIME_TRANSPORT_TOKEN, useExisting: SseTransport },
+        { provide: REALTIME_TRANSPORT_TOKEN, useExisting: SseTransport }
       ],
       endpoints: [resolved.sse.endpoint],
-      gateways: [],
+      gateways: []
     }
   },
 
@@ -36,9 +36,9 @@ export const sseWiring: TransportWiring = {
         SseTransport,
         SseSubscriptionHandler,
         RealtimePubSubSubscriber,
-        { provide: REALTIME_TRANSPORT_TOKEN, useExisting: SseTransport },
+        { provide: REALTIME_TRANSPORT_TOKEN, useExisting: SseTransport }
       ],
-      controllers: [createSseController(sseEndpoint)],
+      controllers: [createSseController(sseEndpoint)]
     }
-  },
+  }
 }

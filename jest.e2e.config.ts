@@ -25,19 +25,19 @@ const config: Config = {
     '^@bymax-one/nest-realtime$': '<rootDir>/src/server/index.ts',
     '^@bymax-one/nest-realtime/internal$': '<rootDir>/src/internal/index.ts',
     '^@bymax-one/nest-realtime/shared$': '<rootDir>/src/shared/index.ts',
-    '^@bymax-one/nest-realtime/react$': '<rootDir>/src/react/index.ts',
+    '^@bymax-one/nest-realtime/react$': '<rootDir>/src/react/index.ts'
   },
   // The loopback default for every port-only `listen`, and supertest waiting for it: see
   // `test/support/loopback-listen.ts`.
   setupFiles: ['reflect-metadata', '<rootDir>/test/setup/jest.loopback-listen.ts'],
   transform: {
-    '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.e2e.json', isolatedModules: true }],
+    '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.e2e.json', isolatedModules: true }]
   },
   testTimeout: 15_000,
   maxWorkers: '50%',
   passWithNoTests: false,
   clearMocks: true,
-  restoreMocks: true,
+  restoreMocks: true
 }
 
 export default config

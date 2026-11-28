@@ -47,7 +47,7 @@ export class EventReplayBuffer {
 
   constructor(
     @Inject(REALTIME_OPTIONS_TOKEN)
-    private readonly opts: BymaxRealtimeModuleOptions,
+    private readonly opts: BymaxRealtimeModuleOptions
   ) {}
 
   /** A connection of the user opened: from now on their events are kept, and the entry cannot expire. */

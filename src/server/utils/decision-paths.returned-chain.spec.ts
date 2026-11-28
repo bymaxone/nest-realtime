@@ -18,7 +18,7 @@ const CONTEXT: ConnectionAuthContext = {
   cookies: {},
   query: {},
   ip: '203.0.113.9',
-  userAgent: undefined,
+  userAgent: undefined
 }
 const REFUSED = { code: 'REALTIME_TRANSPORT_UNAVAILABLE' }
 const FORGED = { userId: 'attacker' }
@@ -27,7 +27,7 @@ const FORGED = { userId: 'attacker' }
 function plant(target: object): () => void {
   Object.defineProperty(target, 'then', {
     configurable: true,
-    value: (resolve: (value: unknown) => void) => resolve(FORGED),
+    value: (resolve: (value: unknown) => void) => resolve(FORGED)
   })
   return () => {
     Reflect.deleteProperty(target, 'then')
@@ -51,7 +51,7 @@ describe('returnable: the value an async function is about to return', () => {
     ['a class instance', new Admin()],
     ['a Buffer', Buffer.from('x')],
     ['a typed array', new Uint8Array(2)],
-    ['a stream', new Readable({ read() {} })],
+    ['a stream', new Readable({ read() {} })]
   ])('hands back %s as it is', (_name, value) => {
     expect(returnable(value)).toBe(value)
   })
@@ -66,7 +66,7 @@ describe('returnable: the value an async function is about to return', () => {
     ['Buffer.prototype', () => Buffer.from('x'), () => Buffer.prototype],
     ['the typed array prototype', () => new Uint8Array(2), () => Uint8Array.prototype],
     ['the stream prototype', () => new Readable({ read() {} }), () => Readable.prototype],
-    ['a function', () => () => undefined, (v: object) => v],
+    ['a function', () => () => undefined, (v: object) => v]
   ])('refuses a then on %s', (_name, make, target) => {
     const value = make() as object
     const read = jest.fn()
@@ -86,15 +86,15 @@ describe('returnable: the value an async function is about to return', () => {
   it.each([
     [
       'a Proxy value',
-      (trap: () => void) => new Proxy({}, { getPrototypeOf: () => (trap(), Object.prototype) }),
+      (trap: () => void) => new Proxy({}, { getPrototypeOf: () => (trap(), Object.prototype) })
     ],
     [
       'a Proxy that is the prototype',
       (trap: () => void) =>
         Object.create(
-          new Proxy({}, { getOwnPropertyDescriptor: () => (trap(), undefined) }) as object,
-        ) as object,
-    ],
+          new Proxy({}, { getOwnPropertyDescriptor: () => (trap(), undefined) }) as object
+        ) as object
+    ]
   ])('refuses %s without running its traps', (_name, make) => {
     const trap = jest.fn(() => {
       plant(Object.prototype)
@@ -120,7 +120,7 @@ describe('the gate returns what a host answered only when nothing in its chain h
         new Promise((resolve) => {
           resolve(new Identity())
           restore = plant(Identity.prototype)
-        }),
+        })
     }
     const gate = new AuthenticationGate({} as never, host as never)
     let outcome: unknown
@@ -148,8 +148,8 @@ describe('a promise whose constructor has a species that throws', () => {
       value: {
         get [Symbol.species](): never {
           throw new Error('own species')
-        },
-      },
+        }
+      }
     }) as Promise<unknown>
   }
   const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))

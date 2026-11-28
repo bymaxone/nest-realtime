@@ -16,7 +16,7 @@ import type {
   CallHandler,
   ExecutionContext,
   INestApplication,
-  NestInterceptor,
+  NestInterceptor
 } from '@nestjs/common'
 import { APP_INTERCEPTOR } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
@@ -37,7 +37,7 @@ class PassThroughInterceptor implements NestInterceptor {
 
 describe.each([
   ['with a global interceptor', true],
-  ['without an interceptor', false],
+  ['without an interceptor', false]
 ])('SSE reconnect with a hung offline queue, %s (e2e)', (_label, withInterceptor) => {
   let app: INestApplication | undefined
   let registry: ConnectionRegistry
@@ -52,13 +52,13 @@ describe.each([
           offlineQueue: {
             retrieveSince: () => new Promise(() => undefined),
             acknowledge: async () => undefined,
-            append: async () => undefined,
-          },
-        }),
+            append: async () => undefined
+          }
+        })
       ],
       providers: withInterceptor
         ? [{ provide: APP_INTERCEPTOR, useClass: PassThroughInterceptor }]
-        : [],
+        : []
     }).compile()
     app = moduleRef.createNestApplication()
     await app.init()
@@ -103,7 +103,7 @@ describe.each([
             resolve({ status: res.statusCode ?? 0, first: seen })
             req.destroy()
           })
-        },
+        }
       )
       req.on('error', (error) => {
         if (req.destroyed) return

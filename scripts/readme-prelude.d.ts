@@ -11,7 +11,7 @@ import type {
   AuthenticationResult,
   ConnectionEventMeta,
   IConnectionAuthenticator,
-  RealtimeService,
+  RealtimeService
 } from '@bymax-one/nest-realtime'
 import type { ReactElement } from 'react'
 

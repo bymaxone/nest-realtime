@@ -21,8 +21,8 @@ export const EXCLUSIONS: readonly Exclusion[] = [
       'src/shared/index.ts',
       'src/websocket/index.ts',
       'src/observability/index.ts',
-      'src/react/index.ts',
-    ],
+      'src/react/index.ts'
+    ]
   },
   {
     kind: 'types',
@@ -31,8 +31,8 @@ export const EXCLUSIONS: readonly Exclusion[] = [
     files: [
       'src/server/composition/transport-wiring.interface.ts',
       'src/server/interfaces/*.interface.ts',
-      'src/shared/types/*.ts',
-    ],
+      'src/shared/types/*.ts'
+    ]
   },
   {
     kind: 'const-table',
@@ -40,8 +40,8 @@ export const EXCLUSIONS: readonly Exclusion[] = [
       'Frozen `as const` value tables and their derived types: Stryker does not mutate an `as const` literal, so ' +
       'there is nothing to judge, and `src/shared/constants/constants.spec.ts` pins every value by exact equality. ' +
       'A function or a non-`as const` declaration added to one fails this spec.',
-    files: ['src/shared/constants/*.constants.ts'],
-  },
+    files: ['src/shared/constants/*.constants.ts']
+  }
 ]
 
 /** What the closure of the package entries must contain, so that an empty closure cannot pass every check. */
@@ -53,9 +53,9 @@ export const EXPECTED = {
     'src/websocket/index.ts',
     'src/observability/index.ts',
     'src/shared/index.ts',
-    'src/react/index.ts',
+    'src/react/index.ts'
   ],
-  shipped: 104,
+  shipped: 104
 } as const
 
 /** Shipped files that are data, not TypeScript, copied by `tsup.config.ts`. This library ships none. */

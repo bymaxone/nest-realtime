@@ -80,7 +80,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
       host: '127.0.0.1',
       port: server.port,
       password: PASSWORD,
-      retryStrategy: () => 50,
+      retryStrategy: () => 50
     })
     client.on('error', () => undefined)
     pubsub = new RedisRealtimePubSub({ client })
@@ -93,7 +93,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
   it.each([
     ['a wrong password', wrongPass, 'the Redis server replied WRONGPASS'],
     ['an error text that repeats the arguments', repeatsArguments, 'the Redis server replied ERR'],
-    ['an error text with no code', freeText, 'the Redis server replied with an error'],
+    ['an error text with no code', freeText, 'the Redis server replied with an error']
   ])('rejects the boot on %s with the reply code only', async (_label, handler, message) => {
     server.respond(handler)
     const refusal = await connect()
@@ -102,13 +102,13 @@ describe('RedisRealtimePubSub error hygiene', () => {
         (unsubscribe) => {
           close = unsubscribe
         },
-        (error: unknown) => error,
+        (error: unknown) => error
       )
     expectNoValues(refusal)
     expectNoValues(warn.mock.calls)
     expect(refusal).toMatchObject({
       code: 'REALTIME_PUBSUB_UNAVAILABLE',
-      cause: { name: 'ReplyError', message },
+      cause: { name: 'ReplyError', message }
     })
     expect((refusal as { cause: object }).cause).not.toHaveProperty('command')
   })
@@ -116,7 +116,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
   // A boot that went on unready logs the refusal that arrives later, with the code only.
   it.each([
     ['a wrong password', wrongPass, 'WRONGPASS'],
-    ['an error text that repeats the arguments', repeatsArguments, 'ERR'],
+    ['an error text that repeats the arguments', repeatsArguments, 'ERR']
   ])('logs %s met after the boot with the reply code only', async (_label, handler, code) => {
     await server.stop()
     close = await connect().subscribe(jest.fn())
@@ -132,19 +132,19 @@ describe('RedisRealtimePubSub error hygiene', () => {
     server.respond((command, socket) =>
       command[0] === 'PUBLISH'
         ? "-OOM command not allowed when used memory > 'maxmemory'.\r\n"
-        : healthyRedis(command, socket),
+        : healthyRedis(command, socket)
     )
     close = await connect().subscribe(jest.fn())
     const rejection = await pubsub
       .publish({ op: 'emit', target: { userId: USER }, event: 'e', data: PAYLOAD } as never)
       .then(
         () => undefined,
-        (error: unknown) => error,
+        (error: unknown) => error
       )
     expectNoValues(rejection)
     expect(rejection).toMatchObject({
       name: 'ReplyError',
-      message: 'the Redis server replied OOM',
+      message: 'the Redis server replied OOM'
     })
     expect(rejection).not.toHaveProperty('command')
   })
@@ -153,10 +153,10 @@ describe('RedisRealtimePubSub error hygiene', () => {
   it.each([
     ['no code', {}, 'the Redis client failed'],
     ['a system code', { code: 'ECONNRESET' }, 'the Redis client failed (ECONNRESET)'],
-    ['a code that is free text', { code: PASSWORD.toLowerCase() }, 'the Redis client failed'],
+    ['a code that is free text', { code: PASSWORD.toLowerCase() }, 'the Redis client failed']
   ])('reduces a client error with %s', async (_label, fields, message) => {
     const raised = Object.assign(new Error(`aborted ${PASSWORD}`), fields, {
-      command: { name: 'publish', args: ['channel', PAYLOAD] },
+      command: { name: 'publish', args: ['channel', PAYLOAD] }
     })
     client = new Redis({ lazyConnect: true })
     const fake = { status: 'ready', publish: jest.fn().mockRejectedValue(raised) }
@@ -164,7 +164,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
       .publish({ op: 'emit' } as never)
       .then(
         () => undefined,
-        (error: unknown) => error,
+        (error: unknown) => error
       )
     expect(rejection).toMatchObject({ name: 'Error', message })
     expect(rejection).not.toHaveProperty('command')
@@ -181,9 +181,9 @@ describe('RedisRealtimePubSub error hygiene', () => {
       Object.defineProperty({}, 'name', {
         get: () => {
           throw new Error(PASSWORD)
-        },
-      }),
-    ],
+        }
+      })
+    ]
   ])('reduces a rejection that is %s', async (_label, raised) => {
     client = new Redis({ lazyConnect: true })
     const fake = { status: 'ready', publish: jest.fn().mockRejectedValue(raised) }
@@ -191,7 +191,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
       .publish({ op: 'emit' } as never)
       .then(
         () => undefined,
-        (error: unknown) => error,
+        (error: unknown) => error
       )
     expect(rejection).toMatchObject({ name: 'Error', message: 'the Redis client failed' })
     expectNoValues(rejection)
@@ -202,13 +202,13 @@ describe('RedisRealtimePubSub error hygiene', () => {
     [
       'a Proxy',
       () => new Proxy({}, {}),
-      { code: 'REALTIME_TRANSPORT_UNAVAILABLE', message: expect.stringContaining('a Proxy') },
+      { code: 'REALTIME_TRANSPORT_UNAVAILABLE', message: expect.stringContaining('a Proxy') }
     ],
     [
       'a promise that cannot carry the engine constructor',
       () => Object.preventExtensions(Promise.resolve(1)),
-      { name: 'TypeError', message: expect.stringContaining('cannot carry the engine') },
-    ],
+      { name: 'TypeError', message: expect.stringContaining('cannot carry the engine') }
+    ]
   ])('keeps its own refusal when the client returns %s', async (_label, result, refusal) => {
     client = new Redis({ lazyConnect: true })
     const fake = { status: 'ready', publish: jest.fn(result) }
@@ -216,7 +216,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
       .publish({ op: 'emit' } as never)
       .then(
         () => undefined,
-        (error: unknown) => error,
+        (error: unknown) => error
       )
     expect(rejection).toMatchObject(refusal)
   })
@@ -232,7 +232,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
       .publish({ op: 'emit' } as never)
       .then(
         () => undefined,
-        (error: unknown) => error,
+        (error: unknown) => error
       )
     expect(rejection).toMatchObject({ name: 'Error', message: 'the Redis client failed' })
     expectNoValues(rejection)
@@ -246,8 +246,8 @@ function hostile(): object {
     {
       get: () => {
         throw new Error(PASSWORD)
-      },
-    },
+      }
+    }
   )
 }
 
@@ -266,7 +266,7 @@ function fakeClient(calls: Record<string, unknown> = {}) {
     quit: jest.fn(() => Promise.resolve('OK')),
     connect: jest.fn(() => Promise.resolve()),
     disconnect: jest.fn(),
-    ...calls,
+    ...calls
   })
 }
 
@@ -286,14 +286,14 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
   const busOver = (pub: object, sub: object = fakeClient()): RedisRealtimePubSub =>
     new RedisRealtimePubSub({
       client: Object.assign(pub, {
-        duplicate: (pub as { duplicate?: unknown }).duplicate ?? (() => sub),
-      }) as unknown as Redis,
+        duplicate: (pub as { duplicate?: unknown }).duplicate ?? (() => sub)
+      }) as unknown as Redis
     })
 
   const settled = (work: Promise<unknown>): Promise<unknown> =>
     work.then(
       () => 'resolved',
-      (error: unknown) => error,
+      (error: unknown) => error
     )
 
   const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
@@ -301,12 +301,12 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
   // The reads of the rejection are guarded, and nothing it answers is forwarded beyond a matched code.
   it.each([
     ['throws on every read', hostile],
-    ['answers yes to every read', () => new Proxy({}, { get: () => true })],
+    ['answers yes to every read', () => new Proxy({}, { get: () => true })]
   ])('reduces a publish rejection that %s', async (_label, raised) => {
     const value = raised()
     const publish = jest.fn(() => Promise.reject(value))
     const rejection = await settled(
-      busOver(fakeClient({ publish })).publish({ op: 'emit' } as never),
+      busOver(fakeClient({ publish })).publish({ op: 'emit' } as never)
     )
     expect((rejection as Error).message).toBe('the Redis client failed')
     expectNoValues(rejection)
@@ -315,10 +315,10 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
   // A client may answer with a thenable of its own; its rejection is the client's too.
   it('reduces the rejection of a thenable', async () => {
     const publish = jest.fn(() => ({
-      then: (_resolve: unknown, reject: (error: Error) => void) => reject(new Error(PASSWORD)),
+      then: (_resolve: unknown, reject: (error: Error) => void) => reject(new Error(PASSWORD))
     }))
     const rejection = await settled(
-      busOver(fakeClient({ publish })).publish({ op: 'emit' } as never),
+      busOver(fakeClient({ publish })).publish({ op: 'emit' } as never)
     )
     expect((rejection as Error).message).toBe('the Redis client failed')
     expectNoValues(rejection)
@@ -328,10 +328,10 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
   it.each([
     ['duplicate', { duplicate: raise }, {}],
     ['the first SUBSCRIBE', {}, { subscribe: raise }],
-    ['connect', { status: 'wait', connect: raise }, {}],
+    ['connect', { status: 'wait', connect: raise }, {}]
   ])('reduces what %s throws on subscribe', async (_label, pubCalls, subCalls) => {
     const rejection = await settled(
-      busOver(fakeClient(pubCalls), fakeClient(subCalls)).subscribe(jest.fn()),
+      busOver(fakeClient(pubCalls), fakeClient(subCalls)).subscribe(jest.fn())
     )
     expect((rejection as Error).message).toBe('the Redis client failed')
     expectNoValues(rejection)
@@ -364,7 +364,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
       () =>
         new Promise((_resolve, reject) => {
           fail = reject
-        }),
+        })
     )
     const sub = fakeClient({ subscribe })
     const boot = busOver(fakeClient(), sub).subscribe(jest.fn())
@@ -402,7 +402,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     ['a plain object', (): unknown => ({})],
     ['a thenable', (): unknown => thenable],
     ['a promise that resolves', (): unknown => Promise.resolve(1)],
-    ['a promise that rejects', (): unknown => Promise.reject(new Error('from the client'))],
+    ['a promise that rejects', (): unknown => Promise.reject(new Error('from the client'))]
   ])('refuses a publish whose result is %s once a then is planted', async (_shape, result) => {
     thenable.then.mockClear()
     const unhandled = jest.fn()
@@ -414,7 +414,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
         get() {
           Reflect.deleteProperty(Object.prototype, 'then')
           return (resolve: (value: unknown) => void) => resolve(undefined)
-        },
+        }
       })
       return answer
     })
@@ -426,7 +426,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     }
 
     await expect(settled(work)).resolves.toMatchObject({
-      code: 'REALTIME_TRANSPORT_UNAVAILABLE',
+      code: 'REALTIME_TRANSPORT_UNAVAILABLE'
     })
     await turn()
     process.off('unhandledRejection', unhandled)
@@ -442,19 +442,19 @@ describe('redisFailure, what counts as a code', () => {
     [
       'an upper-case word further on in a reply',
       { name: 'ReplyError', message: 'user SECRET is refused' },
-      'the Redis server replied with an error',
+      'the Redis server replied with an error'
     ],
     [
       'a reply that is only the code',
       { name: 'ReplyError', message: 'LOADING' },
-      'the Redis server replied LOADING',
+      'the Redis server replied LOADING'
     ],
     ['a code that only ends like a system code', { code: 'x_ESECRET' }, 'the Redis client failed'],
     [
       'a code that only starts like a system code',
       { code: 'ECONNRESET: detail' },
-      'the Redis client failed',
-    ],
+      'the Redis client failed'
+    ]
   ])('reads %s', (_case, raised, message) => {
     expect(redisFailure(raised).message).toBe(message)
   })

@@ -18,10 +18,10 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
 
   /** Resolve the options object the module publishes on REALTIME_OPTIONS_TOKEN. */
   async function resolvedOptions(
-    asyncOptions: SseRealtimeModuleAsyncOptions,
+    asyncOptions: SseRealtimeModuleAsyncOptions
   ): Promise<BymaxRealtimeModuleOptions> {
     const mod = await Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)],
+      imports: [BymaxRealtimeModule.forRootAsync(asyncOptions)]
     }).compile()
     return mod.get<BymaxRealtimeModuleOptions>(REALTIME_OPTIONS_TOKEN)
   }
@@ -35,8 +35,8 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
       useFactory: async () => ({
         transport: 'sse' as const,
         authenticator,
-        sse: { endpoint } as never,
-      }),
+        sse: { endpoint } as never
+      })
     })
 
     expect(options.sse?.endpoint).toBe('/realtime/sse')
@@ -47,7 +47,7 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
   it('binds the controller to /events when no sseEndpoint is declared', () => {
     const dynamic = BymaxRealtimeModule.forRootAsync({
       transport: 'sse',
-      useFactory: async () => ({ transport: 'sse' as const, authenticator }),
+      useFactory: async () => ({ transport: 'sse' as const, authenticator })
     })
     expect(routePath(dynamic)).toBe('events')
   })
@@ -57,7 +57,7 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
     const dynamic = BymaxRealtimeModule.forRootAsync({
       transport: 'sse',
       sseEndpoint: '/realtime/sse',
-      useFactory: async () => ({ transport: 'sse' as const, authenticator }),
+      useFactory: async () => ({ transport: 'sse' as const, authenticator })
     })
     expect(routePath(dynamic)).toBe('realtime/sse')
   })
@@ -68,7 +68,7 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
     const options = await resolvedOptions({
       transport: 'sse',
       sseEndpoint: '/realtime/sse',
-      useFactory: async () => ({ transport: 'sse' as const, authenticator }),
+      useFactory: async () => ({ transport: 'sse' as const, authenticator })
     })
     expect(options.sse?.endpoint).toBe('/realtime/sse')
   })
@@ -78,7 +78,7 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
   it('reports /events rather than the forRoot default when nothing is declared', async () => {
     const options = await resolvedOptions({
       transport: 'sse',
-      useFactory: async () => ({ transport: 'sse' as const, authenticator }),
+      useFactory: async () => ({ transport: 'sse' as const, authenticator })
     })
     expect(options.sse?.endpoint).toBe('/events')
   })
@@ -93,10 +93,10 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
           useFactory: async () => ({
             transport: 'sse' as const,
             authenticator,
-            sse: { endpoint: '/realtime/sse' },
-          }),
-        }),
-      ],
+            sse: { endpoint: '/realtime/sse' }
+          })
+        })
+      ]
     })
     // The whole message is pinned, not a fragment: it is the only place a consumer
     // learns that the fix is 'sseEndpoint' on the registration, and a message that
@@ -105,7 +105,7 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
       '[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: the factory resolved an sse.endpoint ' +
         'that differs from the SSE route forRootAsync bound — controllers are ' +
         "registered before the factory runs, so declare the path as 'sseEndpoint' on the " +
-        'forRootAsync registration itself',
+        'forRootAsync registration itself'
     )
   })
 
@@ -117,8 +117,8 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
       useFactory: async () => ({
         transport: 'sse' as const,
         authenticator,
-        sse: { endpoint: 'events' },
-      }),
+        sse: { endpoint: 'events' }
+      })
     })
     expect(options.sse?.endpoint).toBe('/events')
   })
@@ -131,8 +131,8 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
       useFactory: async () => ({
         transport: 'sse' as const,
         authenticator,
-        sse: { endpoint: '/stream' },
-      }),
+        sse: { endpoint: '/stream' }
+      })
     })
     expect(options.sse?.endpoint).toBe('/stream')
   })
@@ -146,11 +146,11 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
         useFactory: async () => ({
           transport: 'sse' as const,
           authenticator,
-          sse: { heartbeatMs: 100_000 },
-        }),
-      }),
+          sse: { heartbeatMs: 100_000 }
+        })
+      })
     ).rejects.toThrow(
-      '[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.heartbeatMs must be between 5000 and 90000 ms, received 100000',
+      '[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.sse.heartbeatMs must be between 5000 and 90000 ms, received 100000'
     )
   })
 
@@ -162,8 +162,8 @@ describe('BymaxRealtimeModule.forRootAsync SSE endpoint', () => {
       useFactory: async () => ({
         transport: 'sse' as const,
         authenticator,
-        sse: { heartbeatMs: 6_000 },
-      }),
+        sse: { heartbeatMs: 6_000 }
+      })
     })
     expect(options.sse?.heartbeatMs).toBe(6_000)
     expect(options.sse?.endpoint).toBe('/stream')

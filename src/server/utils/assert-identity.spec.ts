@@ -69,7 +69,7 @@ describe('assertIdentityIsNotBlank', () => {
   // absent, so a non-string arriving here is a broken contract rather than no tenant.
   it('rejects a non-string tenantId', () => {
     expect(() => assertIdentityIsNotBlank(untyped({ userId: 'u1', tenantId: 7 }))).toThrow(
-      BLANK_TENANT,
+      BLANK_TENANT
     )
   })
 
@@ -85,7 +85,7 @@ describe('resolveAuthTenant', () => {
   it('falls back to the auth tenantId when no resolver is configured', () => {
     expect(resolveAuthTenant({}, { userId: 'u1', tenantId: 't1' })).toEqual({
       userId: 'u1',
-      tenantId: 't1',
+      tenantId: 't1'
     })
   })
 
@@ -93,7 +93,7 @@ describe('resolveAuthTenant', () => {
   it('prefers the resolver result over the auth tenantId', () => {
     const out = resolveAuthTenant(
       { tenantResolver: () => 't-resolved' },
-      { userId: 'u1', tenantId: 't1' },
+      { userId: 'u1', tenantId: 't1' }
     )
     expect(out.tenantId).toBe('t-resolved')
   })
@@ -102,7 +102,7 @@ describe('resolveAuthTenant', () => {
   it('falls back when the resolver returns undefined', () => {
     const out = resolveAuthTenant(
       { tenantResolver: () => undefined },
-      { userId: 'u1', tenantId: 't1' },
+      { userId: 'u1', tenantId: 't1' }
     )
     expect(out.tenantId).toBe('t1')
   })
@@ -130,7 +130,7 @@ describe('resolveAuthTenant', () => {
   it.each([
     ['no resolver', {}, 't1', 't1'],
     ['a resolver that returns undefined', { tenantResolver: () => undefined }, 't1', 't1'],
-    ['a null tenantId', {}, null, undefined],
+    ['a null tenantId', {}, null, undefined]
   ])('reads the tenantId of the auth result once with %s', (_name, options, value, expected) => {
     let reads = 0
     const auth = {
@@ -138,7 +138,7 @@ describe('resolveAuthTenant', () => {
       get tenantId(): string {
         reads += 1
         return value as string
-      },
+      }
     }
 
     const out = resolveAuthTenant(options, auth)
@@ -152,7 +152,7 @@ describe('resolveAuthTenant', () => {
   // symbol keys, prototype data, accessors and private fields all work as they do for the authenticator's own code.
   it.each([
     ['an absent tenantId', {}],
-    ['a present tenantId', { tenantId: 't1' }],
+    ['a present tenantId', { tenantId: 't1' }]
   ])('gives the resolver the result itself, with %s', (_name, extra) => {
     const auth: AuthenticationResult = Object.assign({ userId: 'u1' }, extra)
     let given: unknown
@@ -162,9 +162,9 @@ describe('resolveAuthTenant', () => {
         tenantResolver: (a) => {
           given = a
           return undefined
-        },
+        }
       },
-      auth,
+      auth
     )
 
     expect(given).toBe(auth)
@@ -182,7 +182,7 @@ describe('resolveAuthTenant', () => {
     Object.defineProperty(Result.prototype, 'scope', { value: 't-scope' })
     const hidden = Object.defineProperty({ userId: 'u1' }, 'trustedTenant', {
       value: 't-hidden',
-      enumerable: false,
+      enumerable: false
     })
     const withSymbol = { userId: 'u1', [SECRET]: 't-symbol' }
     const answers: unknown[] = []
@@ -191,7 +191,7 @@ describe('resolveAuthTenant', () => {
         Reflect.get(a, 'trustedTenant') ??
           Reflect.get(a, SECRET) ??
           Reflect.get(a, 'scope') ??
-          Reflect.get(a, 'trusted'),
+          Reflect.get(a, 'trusted')
       )
       return undefined
     }
@@ -210,14 +210,14 @@ describe('resolveAuthTenant', () => {
   it.each([
     ['absent', undefined],
     ['null', null],
-    ['present', 't1'],
+    ['present', 't1']
   ])(
     'keeps the record apart from what a resolver writes at the top level, with a tenantId that is %s',
     (_n, tenant) => {
       const auth: { -readonly [K in keyof AuthenticationResult]: AuthenticationResult[K] } = {
         userId: 'u1',
         roles: ['member'],
-        metadata: { k: 1 },
+        metadata: { k: 1 }
       }
       if (tenant !== undefined) Object.assign(auth, { tenantId: tenant })
 
@@ -228,13 +228,13 @@ describe('resolveAuthTenant', () => {
               userId: 'mutated',
               roles: ['root'],
               tenantId: 't-mutated',
-              extra: 1,
+              extra: 1
             })
             ;(a.metadata as Record<string, unknown>)['k'] = 2
             return undefined
-          },
+          }
         },
-        auth,
+        auth
       )
 
       expect(out.userId).toBe('u1')
@@ -242,7 +242,7 @@ describe('resolveAuthTenant', () => {
       expect('extra' in out).toBe(false)
       expect(out.tenantId).toBe(tenant ?? undefined)
       expect(out.metadata).toEqual({ k: 2 })
-    },
+    }
   )
 
   // Scenario: only some of the fields are on the object itself; the rest come from the prototype, from a class
@@ -260,12 +260,12 @@ describe('resolveAuthTenant', () => {
           }
         }
         return new Result() as AuthenticationResult
-      },
+      }
     ],
     [
       'Object.create',
-      () => Object.create({ userId: 'u-proto', roles: ['admin'] }) as AuthenticationResult,
-    ],
+      () => Object.create({ userId: 'u-proto', roles: ['admin'] }) as AuthenticationResult
+    ]
   ])(
     'keeps the fields %s supplies, so a userId only on the prototype is admitted',
     (_name, build) => {
@@ -274,7 +274,7 @@ describe('resolveAuthTenant', () => {
       expect(out.userId).toBe('u-proto')
       expect(out.roles).toEqual(['admin'])
       expect(() => assertIdentityIsNotBlank(out)).not.toThrow()
-    },
+    }
   )
 
   it('still refuses a blank userId that the prototype supplies', () => {
@@ -300,9 +300,9 @@ describe('resolveAuthTenant', () => {
         tenantResolver: (a) => {
           seen = a.roles
           return undefined
-        },
+        }
       },
-      new Result(),
+      new Result()
     )
 
     expect(seen).toEqual(['admin'])
@@ -332,7 +332,7 @@ describe('resolveAuthTenant', () => {
       },
       get metadata(): Record<string, unknown> {
         return counted('metadata', {})
-      },
+      }
     }
 
     resolveAuthTenant({}, auth)
@@ -348,7 +348,7 @@ describe('resolveAuthTenant', () => {
     const sparse = resolveAuthTenant({}, { userId: 'u1' })
     const full = resolveAuthTenant(
       {},
-      { userId: 'u1', roles: ['r'], rooms: ['x'], metadata: { k: 1 } },
+      { userId: 'u1', roles: ['r'], rooms: ['x'], metadata: { k: 1 } }
     )
 
     expect(Reflect.ownKeys(sparse)).toEqual(['userId'])
@@ -357,7 +357,7 @@ describe('resolveAuthTenant', () => {
       expect(Reflect.getOwnPropertyDescriptor(full, key)).toMatchObject({
         enumerable: true,
         writable: true,
-        configurable: true,
+        configurable: true
       })
     }
   })
@@ -370,7 +370,7 @@ describe('resolveAuthTenant', () => {
       userId: 'u1',
       get tenantId(): string {
         throw new Error('the getter threw')
-      },
+      }
     }
 
     expect(() => resolveAuthTenant({}, auth)).toThrow(new Error('the getter threw'))
@@ -387,13 +387,13 @@ describe('resolveAuthTenant', () => {
   it('preserves roles and metadata', () => {
     const out = resolveAuthTenant(
       {},
-      { userId: 'u1', tenantId: 't1', roles: ['admin'], metadata: { traceId: 'x' } },
+      { userId: 'u1', tenantId: 't1', roles: ['admin'], metadata: { traceId: 'x' } }
     )
     expect(out).toEqual({
       userId: 'u1',
       tenantId: 't1',
       roles: ['admin'],
-      metadata: { traceId: 'x' },
+      metadata: { traceId: 'x' }
     })
   })
 
@@ -405,7 +405,7 @@ describe('resolveAuthTenant', () => {
     try {
       const out = resolveAuthTenant(
         { tenantResolver: () => Promise.reject(new Error('late')) as never },
-        { userId: 'u1' },
+        { userId: 'u1' }
       )
       await new Promise((resolve) => setImmediate(resolve))
       await new Promise((resolve) => setImmediate(resolve))
@@ -448,7 +448,7 @@ describe('resolveAuthTenant', () => {
     it.each([
       [
         'from another realm',
-        () => vm.runInNewContext("Promise.reject(new Error('late'))") as unknown,
+        () => vm.runInNewContext("Promise.reject(new Error('late'))") as unknown
       ],
       ['a subclass that overrides catch', () => OverridesCatch.reject(new Error('late'))],
       [
@@ -457,9 +457,9 @@ describe('resolveAuthTenant', () => {
           Object.defineProperty(rejecting(), 'then', {
             value: () => {
               throw new Error('own then')
-            },
-          }),
-      ],
+            }
+          })
+      ]
     ])('is absorbed: %s', async (_name, build) => {
       const unhandled = jest.fn()
       process.on('unhandledRejection', unhandled)
@@ -486,16 +486,15 @@ describe('resolveAuthTenant', () => {
           value: {
             get [Symbol.species](): never {
               throw new Error('own species')
-            },
-          },
+            }
+          }
         })
         const out = resolveAuthTenant({ tenantResolver: () => promise as never }, { userId: 'u1' })
         await settle()
 
         expect(unhandled).not.toHaveBeenCalled()
         expect(Object.getOwnPropertyDescriptor(promise, 'constructor')?.value).toBe(
-          (Object.getPrototypeOf((async () => undefined)()) as { constructor: unknown })
-            .constructor,
+          (Object.getPrototypeOf((async () => undefined)()) as { constructor: unknown }).constructor
         )
         expect(() => assertIdentityIsNotBlank(out)).toThrow('REALTIME_AUTH_FAILED')
       } finally {
@@ -514,7 +513,7 @@ describe('resolveAuthTenant', () => {
           get: (t, key) => {
             const value = Reflect.get(t, key) as unknown
             return typeof value === 'function' ? (value as () => unknown).bind(t) : value
-          },
+          }
         })
         const out = resolveAuthTenant({ tenantResolver: () => proxy as never }, { userId: 'u1' })
         await settle()
@@ -537,7 +536,7 @@ describe('resolveAuthTenant', () => {
             throw new Error('own catch')
           }
           return Reflect.get(t, key) as unknown
-        },
+        }
       })
 
       const out = resolveAuthTenant({ tenantResolver: () => proxy as never }, { userId: 'u1' })
@@ -553,7 +552,7 @@ describe('resolveAuthTenant', () => {
       const promise = Object.defineProperty(rejected, 'constructor', {
         get: () => {
           throw new Error('own constructor')
-        },
+        }
       })
 
       const out = resolveAuthTenant({ tenantResolver: () => promise as never }, { userId: 'u1' })
@@ -572,7 +571,7 @@ describe('resolveAuthTenant, with get, set or value planted on Object.prototype'
       value: 1,
       configurable: true,
       enumerable: true,
-      writable: true,
+      writable: true
     })
     let resolved: AuthenticationResult | undefined
     let error: unknown
@@ -588,7 +587,7 @@ describe('resolveAuthTenant, with get, set or value planted on Object.prototype'
     expect([resolved?.userId, resolved?.tenantId, resolved?.roles]).toStrictEqual([
       'u1',
       't1',
-      ['admin'],
+      ['admin']
     ])
   })
 })

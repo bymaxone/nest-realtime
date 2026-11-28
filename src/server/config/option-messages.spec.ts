@@ -22,7 +22,7 @@ const HANDED_OVER: ReadonlyArray<readonly [string, unknown, string]> = [
   ['an object with no prototype', Object.create(null), 'an object'],
   ['a boolean', true, 'a boolean'],
   ['NaN', Number.NaN, 'a number that is not finite'],
-  ['Infinity', Infinity, 'a number that is not finite'],
+  ['Infinity', Infinity, 'a number that is not finite']
 ]
 
 /** Every option the validator refuses by value. */
@@ -49,7 +49,7 @@ const OPTIONS: readonly string[] = [
   'sse.maxQueuedBytes',
   'sse.maxQueuedEvents',
   'sse.stallHeartbeats',
-  'sse.maxConnectionsPerUser',
+  'sse.maxConnectionsPerUser'
 ]
 
 /** Build the options with `value` at the dotted `path`, which may name the top level or a group. */
@@ -83,8 +83,8 @@ describe('a finite number', () => {
   it('is printed in the refusal', () => {
     expect(() => validateOptions(optionsWith('maxConnections', -7))).toThrow(
       new Error(
-        '[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxConnections must be an integer >= 1, received -7',
-      ),
+        '[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxConnections must be an integer >= 1, received -7'
+      )
     )
   })
 })

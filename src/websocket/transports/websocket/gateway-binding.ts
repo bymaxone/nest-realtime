@@ -34,7 +34,7 @@ function claimNamespace(target: object, namespace: string): () => void {
     throw realtimeError(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `this module object is starting with websocket.namespace '${held.namespace}' and cannot also take '${namespace}' before Nest has connected that gateway: call forRoot or forRootAsync once for each application`,
-      { who: 'RealtimeGateway' },
+      { who: 'RealtimeGateway' }
     )
   }
   const claim = waiting ? held : { namespace, count: 0 }
@@ -70,7 +70,7 @@ export function gatewayBoundToNamespace(): typeof RealtimeGateway {
       Reflect.defineMetadata(
         GATEWAY_OPTIONS,
         namespace === '/' ? own : { ...own, namespace },
-        new.target,
+        new.target
       )
     }
 

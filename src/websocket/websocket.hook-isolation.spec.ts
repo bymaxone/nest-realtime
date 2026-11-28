@@ -41,9 +41,9 @@ describe('WebSocket: a lifecycle hook that fails', () => {
           transport: 'websocket',
           authenticator: { authenticate: async () => ({ userId: 'u1' }) },
           hooks,
-          ...(hookTimeoutMs !== undefined ? { hookTimeoutMs } : {}),
-        }),
-      ],
+          ...(hookTimeoutMs !== undefined ? { hookTimeoutMs } : {})
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -82,8 +82,8 @@ describe('WebSocket: a lifecycle hook that fails', () => {
       'throws before it returns',
       () => {
         throw new Error('presence store down')
-      },
-    ],
+      }
+    ]
   ])('does not leave an unhandled rejection when onDisconnect %s', async (_how, onDisconnect) => {
     await boot({ onDisconnect })
     const socket = await connect()
@@ -99,8 +99,8 @@ describe('WebSocket: a lifecycle hook that fails', () => {
       expect.objectContaining({
         event: 'REALTIME_HOOK_FAILED',
         hook: 'onDisconnect',
-        message: expect.stringContaining('onDisconnect hook failed'),
-      }),
+        message: expect.stringContaining('onDisconnect hook failed')
+      })
     )
   })
 
@@ -111,8 +111,8 @@ describe('WebSocket: a lifecycle hook that fails', () => {
       'throws before it returns',
       () => {
         throw new Error('audit log down')
-      },
-    ],
+      }
+    ]
   ])('keeps the connection, and announces it, when onConnect %s', async (_how, onConnect) => {
     await boot({ onConnect })
 
@@ -124,8 +124,8 @@ describe('WebSocket: a lifecycle hook that fails', () => {
       expect.objectContaining({
         event: 'REALTIME_HOOK_FAILED',
         hook: 'onConnect',
-        message: expect.stringContaining('onConnect hook failed'),
-      }),
+        message: expect.stringContaining('onConnect hook failed')
+      })
     )
   })
 
@@ -135,7 +135,7 @@ describe('WebSocket: a lifecycle hook that fails', () => {
       onConnect: async () => {
         calls += 1
         if (calls === 1) throw new Error('first only')
-      },
+      }
     })
 
     const first = await connect()
@@ -168,8 +168,8 @@ describe('WebSocket: a lifecycle hook that fails', () => {
         event: 'REALTIME_HOOK_FAILED',
         hook: 'onConnect',
         message: 'onConnect hook failed',
-        err: expect.objectContaining({ message: 'did not settle within 300 ms' }),
-      }),
+        err: expect.objectContaining({ message: 'did not settle within 300 ms' })
+      })
     )
   })
 
@@ -188,8 +188,8 @@ describe('WebSocket: a lifecycle hook that fails', () => {
         event: 'REALTIME_HOOK_FAILED',
         hook: 'onDisconnect',
         message: 'onDisconnect hook failed',
-        err: expect.objectContaining({ message: 'did not settle within 300 ms' }),
-      }),
+        err: expect.objectContaining({ message: 'did not settle within 300 ms' })
+      })
     )
   })
 })

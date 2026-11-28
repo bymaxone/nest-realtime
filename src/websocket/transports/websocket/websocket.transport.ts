@@ -23,7 +23,7 @@ import {
   UNBOUNDED_TICKET,
   refuseReservedRoom,
   requireRoomName,
-  shielded,
+  shielded
 } from '@bymax-one/nest-realtime/internal'
 import type {
   ITransport,
@@ -31,7 +31,7 @@ import type {
   AuthenticationResult,
   IConnectionLifecycleHooks,
   BymaxRealtimeModuleOptions,
-  AdmissionTicket,
+  AdmissionTicket
 } from '@bymax-one/nest-realtime/internal'
 import { ConnectHookFailure } from './connect-hook-failure'
 
@@ -84,7 +84,7 @@ export class WebSocketTransport implements ITransport {
     // Optional so a transport built by hand keeps working; the module always provides it.
     @Optional()
     @Inject(RealtimeMetricsTally)
-    private readonly tally?: RealtimeMetricsTally,
+    private readonly tally?: RealtimeMetricsTally
   ) {}
 
   /**
@@ -142,7 +142,7 @@ export class WebSocketTransport implements ITransport {
         'warn',
         'REALTIME_SERVER_NOT_ATTACHED',
         'no WebSocket server is attached yet, so emits are dropped until the gateway initialises',
-        { op },
+        { op }
       )
     }
     return this.server
@@ -208,8 +208,8 @@ export class WebSocketTransport implements ITransport {
         tenantId: auth.tenantId,
         roles: auth.roles,
         rooms: auth.rooms,
-        metadata: auth.metadata,
-      },
+        metadata: auth.metadata
+      }
     })
 
     await shielded(this.joinRooms(socket, auth))
@@ -229,7 +229,7 @@ export class WebSocketTransport implements ITransport {
       'REALTIME_HOOK_FAILED',
       'onConnect hook failed',
       { hook: 'onConnect' },
-      failed.error,
+      failed.error
     )
   }
 
@@ -270,7 +270,7 @@ export class WebSocketTransport implements ITransport {
   private runOnConnect(
     socket: Socket,
     auth: AuthenticationResult,
-    connectedAt: Date,
+    connectedAt: Date
   ): ReturnType<typeof runHook> {
     return runHook(
       () =>
@@ -284,10 +284,10 @@ export class WebSocketTransport implements ITransport {
             transport: 'websocket',
             ip: socket.handshake.address,
             userAgent: socket.handshake.headers['user-agent'],
-            connectedAt,
-          },
+            connectedAt
+          }
         ]),
-      this.options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS,
+      this.options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS
     )
   }
 
@@ -318,11 +318,11 @@ export class WebSocketTransport implements ITransport {
       userAgent: record.userAgent,
       connectedAt: record.connectedAt,
       durationMs: Date.now() - record.connectedAt.getTime(),
-      ...(reason !== undefined ? { reason } : {}),
+      ...(reason !== undefined ? { reason } : {})
     }
     const failed = await runHook(
       () => callHostMethod(this.hooks, 'onDisconnect', [disconnectMeta]),
-      this.options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS,
+      this.options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS
     )
     if (failed) {
       logEvent(
@@ -331,9 +331,9 @@ export class WebSocketTransport implements ITransport {
         'REALTIME_HOOK_FAILED',
         `onDisconnect hook failed`,
         {
-          hook: 'onDisconnect',
+          hook: 'onDisconnect'
         },
-        failed.error,
+        failed.error
       )
     }
   }
@@ -441,7 +441,7 @@ export class WebSocketTransport implements ITransport {
         REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
         WebSocketTransport.name,
         `the WebSocket server is not attached, so ${connectionId} cannot be revoked (server not attached)`,
-        new Error('server not attached'),
+        new Error('server not attached')
       )
     }
     try {
@@ -452,7 +452,7 @@ export class WebSocketTransport implements ITransport {
         REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
         WebSocketTransport.name,
         `the revocation of ${connectionId} could not be sent`,
-        error,
+        error
       )
     }
   }
@@ -476,7 +476,7 @@ export class WebSocketTransport implements ITransport {
         REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
         WebSocketTransport.name,
         `the revocation of a user's connections could not be sent`,
-        error,
+        error
       )
     if (!server) throw refusal(new Error('server not attached'))
     try {
@@ -521,10 +521,10 @@ export class WebSocketTransport implements ITransport {
       const oldest = userConnections.reduce((a, b) => (a.connectedAt <= b.connectedAt ? a : b))
       this.tally?.evicted('per_user_cap')
       await shielded(
-        this.disconnect(oldest.connectionId, REALTIME_ERROR_CODES.TOO_MANY_CONNECTIONS),
+        this.disconnect(oldest.connectionId, REALTIME_ERROR_CODES.TOO_MANY_CONNECTIONS)
       )
       await shielded(
-        this.unregisterSocket(oldest.connectionId, REALTIME_ERROR_CODES.TOO_MANY_CONNECTIONS),
+        this.unregisterSocket(oldest.connectionId, REALTIME_ERROR_CODES.TOO_MANY_CONNECTIONS)
       )
       userConnections = this.connections.byUser(userId, 'websocket')
     }

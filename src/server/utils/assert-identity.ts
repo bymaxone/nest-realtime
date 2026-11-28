@@ -43,7 +43,7 @@ function isBlank(value: unknown): boolean {
  */
 export function resolveAuthTenant(
   options: Pick<BymaxRealtimeModuleOptions, 'tenantResolver'>,
-  auth: AuthenticationResult,
+  auth: AuthenticationResult
 ): AuthenticationResult {
   assertBuiltinsIntact()
   // The record the library keeps is built here, by name, before the resolver runs: each field is read once, the way JS
@@ -108,7 +108,7 @@ function keepByName(auth: AuthenticationResult): AuthenticationResult {
       value,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     } as PropertyDescriptor)
   }
   return kept
@@ -142,7 +142,7 @@ export function assertIdentityIsNotBlank(auth: AuthenticationResult): void {
       `the authenticator returned a userId that is not a ` +
         `non-empty string. A blank identity indexes every such connection under one key and ` +
         `joins them to the same room; return a real userId, or reject the connection by ` +
-        `returning null.`,
+        `returning null.`
     )
   }
   if (auth.tenantId !== undefined && isBlank(auth.tenantId)) {
@@ -151,7 +151,7 @@ export function assertIdentityIsNotBlank(auth: AuthenticationResult): void {
       `the authenticator returned a tenantId that is ` +
         `present but not a non-empty string. Omit it, or return undefined or null, for a ` +
         `connection that belongs to no tenant — that is indexed under none and joins no tenant ` +
-        `room, which an empty string is not.`,
+        `room, which an empty string is not.`
     )
   }
 }

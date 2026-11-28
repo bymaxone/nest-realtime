@@ -6,11 +6,11 @@ import type { OnApplicationShutdown, OnModuleInit } from '@nestjs/common'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
   REALTIME_INSTANCE_ID_TOKEN,
-  REALTIME_PUBSUB_TOKEN,
+  REALTIME_PUBSUB_TOKEN
 } from '../constants/injection-tokens.constants'
 import type {
   IRealtimePubSub,
-  RealtimePubSubMessage,
+  RealtimePubSubMessage
 } from '../interfaces/realtime-pubsub.interface'
 import { SseTransport } from '../transports/sse/sse.transport'
 import { logEvent } from '../utils/log-event'
@@ -68,7 +68,7 @@ export class RealtimePubSubSubscriber implements OnModuleInit, OnApplicationShut
     @Inject(REALTIME_INSTANCE_ID_TOKEN) private readonly instanceId: string,
     // Explicit @Inject: esbuild/tsup emits no `design:paramtypes` metadata, so
     // this param must be resolved by its provider token rather than reflected type.
-    @Inject(SseTransport) private readonly sse: SseTransport,
+    @Inject(SseTransport) private readonly sse: SseTransport
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -86,7 +86,7 @@ export class RealtimePubSubSubscriber implements OnModuleInit, OnApplicationShut
           'REALTIME_PUBSUB_UNSUBSCRIBE_FAILED',
           `Pub/sub unsubscribe failed`,
           {},
-          err,
+          err
         )
       }
       this.unsubscribe = null
@@ -109,9 +109,9 @@ export class RealtimePubSubSubscriber implements OnModuleInit, OnApplicationShut
         'warn',
         'REALTIME_PUBSUB_DROPPED',
         `Pub/sub dropped ${count} message(s) it could not act on since the last report (last: ${last})`,
-        { count, last: String(last) },
+        { count, last: String(last) }
       )
-    },
+    }
   )
 
   private handle(msg: RealtimePubSubMessage): void {
@@ -158,7 +158,7 @@ export class RealtimePubSubSubscriber implements OnModuleInit, OnApplicationShut
   /** Close a connection another instance asked this one to close. */
   private closeLocal(a: DisconnectArgs): void {
     this.closing(this.sse.disconnectLocal(a.connectionId, a.reason), 'Remote disconnect failed', {
-      connectionId: a.connectionId,
+      connectionId: a.connectionId
     })
   }
 
@@ -167,7 +167,7 @@ export class RealtimePubSubSubscriber implements OnModuleInit, OnApplicationShut
     this.closing(
       this.sse.disconnectUserLocal(a.userId, a.reason),
       'Remote disconnect of a user failed',
-      {},
+      {}
     )
   }
 

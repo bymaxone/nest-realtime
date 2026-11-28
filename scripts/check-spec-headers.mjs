@@ -86,14 +86,14 @@ export function problemsOf(offenders, baseline, base) {
   for (const file of baseline) {
     if (!offenders.has(file))
       problems.push(
-        `${file} is on the baseline but now has a valid header or is no longer tracked. Remove its entry.`,
+        `${file} is on the baseline but now has a valid header or is no longer tracked. Remove its entry.`
       )
   }
   if (base !== null) {
     for (const file of baseline) {
       if (!base.has(file))
         problems.push(
-          `${file} is on the baseline but the base revision does not have it. A new spec gets a header, it is not listed.`,
+          `${file} is on the baseline but the base revision does not have it. A new spec gets a header, it is not listed.`
         )
     }
   }
@@ -139,7 +139,7 @@ function baselineAt(root, ref, path) {
   try {
     execFileSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], {
       cwd: root,
-      stdio: 'ignore',
+      stdio: 'ignore'
     })
   } catch {
     throw new Error(`${ref}: not a revision in this repository`)
@@ -173,7 +173,7 @@ export function offendersOf(root) {
 function main() {
   const root = resolve(option('--root', process.cwd()))
   const baselinePath = resolve(
-    option('--baseline', join(root, 'scripts', 'spec-header-baseline.json')),
+    option('--baseline', join(root, 'scripts', 'spec-header-baseline.json'))
   )
   const baseline = parseBaseline(readFileSync(baselinePath, 'utf8'), baselinePath)
   const baseRef = option('--base', undefined)
@@ -185,7 +185,7 @@ function main() {
     process.exit(1)
   }
   console.log(
-    'Every spec file opens with a purpose and layer header, or is on the frozen baseline.',
+    'Every spec file opens with a purpose and layer header, or is on the frozen baseline.'
   )
 }
 

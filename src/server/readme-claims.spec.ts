@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   PRESENCE_EVENT_NAMES,
-  RESERVED_EVENT_NAMES,
+  RESERVED_EVENT_NAMES
 } from '../shared/constants/reserved-events.constants'
 import { REALTIME_ERROR_CODES } from '../shared/constants/error-codes.constants'
 import { DEFAULT_SSE } from './config/default-options'
@@ -73,23 +73,23 @@ describe('README — Configuration table defaults', () => {
 describe('README — name catalogs', () => {
   it('lists exactly the error codes the library defines', () => {
     expect(new Set(backticked(section('Error Codes')))).toEqual(
-      new Set(Object.values(REALTIME_ERROR_CODES)),
+      new Set(Object.values(REALTIME_ERROR_CODES))
     )
   })
 
   it('lists exactly the DI tokens the library exports', () => {
     expect(new Set(backticked(section('DI Tokens')))).toEqual(
-      new Set(Object.keys(injectionTokens).filter((name) => name.endsWith('_TOKEN'))),
+      new Set(Object.keys(injectionTokens).filter((name) => name.endsWith('_TOKEN')))
     )
   })
 
   it('lists exactly the reserved event names, emitted and not', () => {
     const documented = backticked(section('Reserved Events')).filter((token) =>
-      /^(error|[a-z]+:[a-z-]+)$/.test(token),
+      /^(error|[a-z]+:[a-z-]+)$/.test(token)
     )
 
     expect(new Set(documented)).toEqual(
-      new Set([...Object.values(RESERVED_EVENT_NAMES), ...Object.values(PRESENCE_EVENT_NAMES)]),
+      new Set([...Object.values(RESERVED_EVENT_NAMES), ...Object.values(PRESENCE_EVENT_NAMES)])
     )
   })
 })

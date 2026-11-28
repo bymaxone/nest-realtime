@@ -42,7 +42,7 @@ const HOLDERS: [object, string][] = [
   [Object.getPrototypeOf(new Map()[Symbol.iterator]()) as object, 'MapIterator.prototype'],
   [Number.prototype, 'Number.prototype'],
   [Date.prototype, 'Date.prototype'],
-  [Map.prototype, 'Map.prototype'],
+  [Map.prototype, 'Map.prototype']
 ]
 
 /** The label of a slot, as `Holder.key`. */
@@ -105,7 +105,7 @@ describe('the built-ins the library calls', () => {
           slot[1],
           isData
             ? { get: held as () => unknown, configurable: true }
-            : { value: held, configurable: true, writable: true },
+            : { value: held, configurable: true, writable: true }
         )
         counts[counts.length] = replacedBuiltinCount()
       } finally {
@@ -141,7 +141,7 @@ describe('the built-ins the library calls', () => {
       'globalThis.Math',
       'Object.prototype.then',
       'Array.prototype.then',
-      'Function.prototype.then',
+      'Function.prototype.then'
     ])
   })
 
@@ -171,10 +171,10 @@ describe('the built-ins the library calls', () => {
         label,
         1,
         true,
-        'REALTIME_TRANSPORT_UNAVAILABLE',
+        'REALTIME_TRANSPORT_UNAVAILABLE'
       ])
       expect(outcome.message).toBe(
-        'REALTIME_TRANSPORT_UNAVAILABLE: 1 built-in the library calls is not as the library expects',
+        'REALTIME_TRANSPORT_UNAVAILABLE: 1 built-in the library calls is not as the library expects'
       )
     }
     expect(replacedBuiltinCount()).toBe(0)
@@ -192,7 +192,7 @@ describe('the built-ins the library calls', () => {
     })
 
     expect(message).toBe(
-      'REALTIME_TRANSPORT_UNAVAILABLE: 2 built-ins the library calls are not as the library expects',
+      'REALTIME_TRANSPORT_UNAVAILABLE: 2 built-ins the library calls are not as the library expects'
     )
   })
 })
@@ -228,7 +228,7 @@ describe('the additions the audits asked for', () => {
     'Set',
     'Map',
     'Promise',
-    'Error',
+    'Error'
   ])('counts the global binding %s when it is replaced', (name) => {
     let count = -1
     let code: unknown
@@ -253,7 +253,7 @@ describe('the additions the audits asked for', () => {
       find('Array.prototype.[Symbol.iterator]'),
       find('String.prototype.[Symbol.iterator]'),
       find('Set.prototype.[Symbol.iterator]'),
-      find('Array.prototype.push'),
+      find('Array.prototype.push')
     ]
     whileReplaced(together, () => {
       try {
@@ -279,7 +279,7 @@ describe('the symbol-keyed methods and the flags of a RegExp', () => {
     'String.prototype.[Symbol.replace]',
     'String.prototype.[Symbol.search]',
     'String.prototype.[Symbol.split]',
-    'Number.prototype.[Symbol.toPrimitive]',
+    'Number.prototype.[Symbol.toPrimitive]'
   ])('counts %s planted', (label) => {
     expect(find(label)).toBeGreaterThanOrEqual(0)
     let count = -1
@@ -302,7 +302,7 @@ describe('the symbol-keyed methods and the flags of a RegExp', () => {
       })
 
       expect([index >= 0, count]).toStrictEqual([true, 1])
-    },
+    }
   )
 
   // Scenario: a regular expression's own method for a symbol is replaced, which makes `replace` strip nothing. Expected: counted.
@@ -327,7 +327,7 @@ describe('the symbol-keyed methods and the flags of a RegExp', () => {
       define(RegExp.prototype, name, {
         __proto__: null,
         get: () => original.get?.call(RegExp.prototype),
-        configurable: true,
+        configurable: true
       } as PropertyDescriptor)
       try {
         count = replacedBuiltinCount()
@@ -337,7 +337,7 @@ describe('the symbol-keyed methods and the flags of a RegExp', () => {
 
       expect(index).toBeGreaterThanOrEqual(0)
       expect(count).toBe(1)
-    },
+    }
   )
 })
 
@@ -373,7 +373,7 @@ describe('a built-in replaced by an accessor that has no getter', () => {
     define(String.prototype, 'trim', {
       __proto__: null,
       set: () => undefined,
-      configurable: true,
+      configurable: true
     } as PropertyDescriptor)
     try {
       count = replacedBuiltinCount()
@@ -416,12 +416,12 @@ describe('a built-in replaced by an accessor, with a value planted on Object.pro
     define(slot[0], slot[1], {
       __proto__: null,
       get: () => () => false,
-      configurable: true,
+      configurable: true
     } as PropertyDescriptor)
     define(Object.prototype, 'value', {
       __proto__: null,
       ...planted,
-      configurable: true,
+      configurable: true
     } as PropertyDescriptor)
     try {
       run()
@@ -458,7 +458,7 @@ describe('a built-in replaced by an accessor, with a value planted on Object.pro
       {
         get: () => {
           throw new Error('SECRET-planted-getter')
-        },
+        }
       },
       () => {
         try {
@@ -467,7 +467,7 @@ describe('a built-in replaced by an accessor, with a value planted on Object.pro
         } catch (error) {
           code = (error as { code?: unknown }).code
         }
-      },
+      }
     )
 
     expect([count, code]).toStrictEqual([1, 'REALTIME_TRANSPORT_UNAVAILABLE'])
@@ -499,7 +499,7 @@ describe('a process whose string iterator was replaced before the library loaded
     expect(loaded?.BUILTIN_SLOTS).toHaveLength(0)
     expect(loaded?.replacedBuiltinCount()).toBe(1)
     expect(() => loaded?.assertBuiltinsIntact()).toThrow(
-      'REALTIME_TRANSPORT_UNAVAILABLE: 1 built-in the library calls is not as the library expects',
+      'REALTIME_TRANSPORT_UNAVAILABLE: 1 built-in the library calls is not as the library expects'
     )
   })
 })
@@ -535,7 +535,7 @@ describe('the entry points that read options and admit a connection', () => {
   it.each([
     'Array.prototype.[Symbol.iterator]',
     'Array.prototype.push',
-    'Array.prototype.includes',
+    'Array.prototype.includes'
   ])('refuses to admit roles and rooms while %s is replaced', (label) => {
     let code: unknown
     whileReplaced(index(label), () => {
@@ -554,7 +554,7 @@ describe('the entry points that read options and admit a connection', () => {
     ['validateOptions', (): unknown => validateOptions({ transport: 'sse' } as never)],
     ['resolveAuthTenant', (): unknown => resolveAuthTenant({}, auth({}))],
     ['assertIdentityIsNotBlank', (): unknown => assertIdentityIsNotBlank(auth({}))],
-    ['reservedRoomPrefix', (): unknown => reservedRoomPrefix('workspace:w1')],
+    ['reservedRoomPrefix', (): unknown => reservedRoomPrefix('workspace:w1')]
   ])('%s refuses first while a built-in it calls is replaced', (_name, call) => {
     let code: unknown
     whileReplaced(index('Object.keys'), () => {
@@ -590,7 +590,7 @@ describe('the list of built-ins', () => {
       'util.types.isPromise: it only chooses how a promise the library is discarding gets its handler, and decides nothing',
     catch: 'Promise.prototype.catch, patched like then',
     resolve: 'Promise.resolve, patched like then',
-    race: 'Promise.race, patched like then',
+    race: 'Promise.race, patched like then'
   }
 
   const directories = ['config', 'composition', 'utils'].map((name) => join(__dirname, '..', name))
@@ -603,7 +603,7 @@ describe('the list of built-ins', () => {
     join(__dirname, '..', 'transports', 'sse', 'event-replay-buffer.ts'),
     join(__dirname, '..', 'transports', 'sse', 'sse.transport.ts'),
     join(__dirname, '..', 'services', 'connection-registry.service.ts'),
-    join(__dirname, '..', 'services', 'room-registry.service.ts'),
+    join(__dirname, '..', 'services', 'room-registry.service.ts')
   ]
 
   /** A source with its comments taken out. */
@@ -618,14 +618,14 @@ describe('the list of built-ins', () => {
     return directories.flatMap((directory) =>
       readdirSync(directory)
         .filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts'))
-        .map((name) => bare(join(directory, name))),
+        .map((name) => bare(join(directory, name)))
     )
   }
 
   /** Whether some built-in prototype has a method of this name. */
   function builtinHas(name: string): boolean {
     return [Object, Array, Map, Set, String, Number, Function, RegExp, Date, Promise].some(
-      (builtin) => name in builtin.prototype,
+      (builtin) => name in builtin.prototype
     )
   }
 
@@ -661,14 +661,14 @@ describe('the list of built-ins', () => {
     const read = new Set<string>()
     for (const source of sources()) {
       for (const match of source.matchAll(
-        /\b(Object|Array|Number|Math|JSON|Reflect)\.([A-Za-z_]+)\b/g,
+        /\b(Object|Array|Number|Math|JSON|Reflect)\.([A-Za-z_]+)\b/g
       )) {
         read.add(`${match[1]}.${match[2]}`)
       }
     }
     for (const path of keyed) {
       for (const match of bare(path).matchAll(
-        /\b(Object|Array|Number|Math|JSON|Reflect)\.([A-Za-z_]+)\b/g,
+        /\b(Object|Array|Number|Math|JSON|Reflect)\.([A-Za-z_]+)\b/g
       )) {
         read.add(`${match[1]}.${match[2]}`)
       }
@@ -680,7 +680,7 @@ describe('the list of built-ins', () => {
       'Number.NEGATIVE_INFINITY',
       'Array.prototype',
       'Number.prototype',
-      'Object.prototype',
+      'Object.prototype'
     ])
 
     const missing = [...read].filter((name) => !labels.has(name) && !exempt.has(name)).sort()
@@ -743,9 +743,9 @@ describe('a process whose Array.prototype methods were replaced before the libra
 
       expect(loaded?.replacedBuiltinCount()).toBe(1)
       expect(() => loaded?.assertBuiltinsIntact()).toThrow(
-        'REALTIME_TRANSPORT_UNAVAILABLE: 1 built-in the library calls is not as the library expects',
+        'REALTIME_TRANSPORT_UNAVAILABLE: 1 built-in the library calls is not as the library expects'
       )
-    },
+    }
   )
 })
 
@@ -757,7 +757,7 @@ describe('a process whose map empties only one of the two records taken at load'
     const saved = describe_(Array.prototype, 'map') as PropertyDescriptor
     const original = saved.value as (
       this: unknown[],
-      callback: (item: unknown) => unknown,
+      callback: (item: unknown) => unknown
     ) => unknown[]
     let loaded: Baseline | undefined
     define(Array.prototype, 'map', {
@@ -765,7 +765,7 @@ describe('a process whose map empties only one of the two records taken at load'
         return String(callback).includes(`${reader}(`) ? [] : original.call(this, callback)
       },
       configurable: true,
-      writable: true,
+      writable: true
     })
     try {
       jest.isolateModules(() => {
@@ -783,6 +783,6 @@ describe('a process whose map empties only one of the two records taken at load'
     'refuses every use when only the %s record is empty',
     (reader) => {
       expect(loadedWithOneRecordEmptied(reader)?.replacedBuiltinCount()).toBe(1)
-    },
+    }
   )
 })

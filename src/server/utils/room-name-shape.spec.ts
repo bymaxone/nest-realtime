@@ -33,7 +33,7 @@ const NOT_A_ROOM_NAME: ReadonlyArray<readonly [string, unknown, string]> = [
   ['null', null, 'null'],
   ['undefined', undefined, 'undefined'],
   ['a String object', new String('user:victim'), 'object'],
-  ['the empty string', '', 'string'],
+  ['the empty string', '', 'string']
 ]
 
 function mockTransport(): jest.Mocked<ITransport> {
@@ -45,16 +45,16 @@ function mockTransport(): jest.Mocked<ITransport> {
     broadcast: jest.fn().mockResolvedValue(undefined),
     joinRoom: jest.fn().mockResolvedValue(undefined),
     leaveRoom: jest.fn().mockResolvedValue(undefined),
-    disconnect: jest.fn().mockResolvedValue(undefined),
+    disconnect: jest.fn().mockResolvedValue(undefined)
   } as unknown as jest.Mocked<ITransport>
 }
 
 async function failureOf(
-  call: () => Promise<unknown>,
+  call: () => Promise<unknown>
 ): Promise<(Error & { code?: string }) | undefined> {
   return call().then(
     () => undefined,
-    (error: unknown) => error as Error & { code?: string },
+    (error: unknown) => error as Error & { code?: string }
   )
 }
 
@@ -106,8 +106,8 @@ describe('room name shape', () => {
           providers: [
             CompositeTransport,
             { provide: SseTransport, useValue: sse },
-            { provide: WebSocketTransport, useValue: ws },
-          ],
+            { provide: WebSocketTransport, useValue: ws }
+          ]
         }).compile()
         const composite = module.get(CompositeTransport)
         const call = (): Promise<void> =>
@@ -120,7 +120,7 @@ describe('room name shape', () => {
         expect(failure?.message).toBe(refusal(op, shape))
         expect(sse[op]).not.toHaveBeenCalled()
         expect(ws[op]).not.toHaveBeenCalled()
-      },
+      }
     )
   })
 })

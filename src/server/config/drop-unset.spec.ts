@@ -15,14 +15,14 @@ describe('dropUnset', () => {
       authenticateTimeoutMs: 5,
       sse: { heartbeatMs: undefined, replayBufferSize: null, maxQueuedEvents: 0 },
       websocket: { maxConnectionsPerUser: undefined, namespace: '/x' },
-      reauthenticationPolicy: { concurrency: null, intervalSeconds: 60 },
+      reauthenticationPolicy: { concurrency: null, intervalSeconds: 60 }
     })
 
     expect(structuredClone(result)).toStrictEqual({
       authenticateTimeoutMs: 5,
       sse: { maxQueuedEvents: 0 },
       websocket: { namespace: '/x' },
-      reauthenticationPolicy: { intervalSeconds: 60 },
+      reauthenticationPolicy: { intervalSeconds: 60 }
     })
   })
 
@@ -64,31 +64,31 @@ describe('dropUnset, the CORS block of websocket', () => {
           get origin(): readonly string[] {
             return ORIGIN
           }
-        })(),
+        })()
     ],
     [
       'a non-enumerable property',
-      () => Object.defineProperties({ credentials: true }, { origin: { value: ORIGIN } }),
+      () => Object.defineProperties({ credentials: true }, { origin: { value: ORIGIN } })
     ],
     [
       'a non-enumerable getter',
       () =>
         Object.defineProperties(
           { credentials: true },
-          { origin: { get: () => ORIGIN, enumerable: false } },
-        ),
+          { origin: { get: () => ORIGIN, enumerable: false } }
+        )
     ],
     [
       'a prototype property',
-      () => Object.assign(Object.create({ origin: ORIGIN }), { credentials: true }),
+      () => Object.assign(Object.create({ origin: ORIGIN }), { credentials: true })
     ],
     [
       'a prototype getter',
       () =>
         Object.assign(Object.create(Object.defineProperty({}, 'origin', { get: () => ORIGIN })), {
-          credentials: true,
-        }),
-    ],
+          credentials: true
+        })
+    ]
   ]
 
   // Scenario: the allowlist is defined in a way a spread cannot copy. Expected: the record the library keeps
@@ -103,8 +103,8 @@ describe('dropUnset, the CORS block of websocket', () => {
   it('keeps methods from a prototype and an enumerable key the interface does not name', () => {
     const cors = dropUnset({
       websocket: {
-        cors: Object.assign(Object.create({ methods: ['GET'] }), { allowedHeaders: 'x' }),
-      },
+        cors: Object.assign(Object.create({ methods: ['GET'] }), { allowedHeaders: 'x' })
+      }
     }).websocket?.cors
 
     expect({ ...cors }).toStrictEqual({ methods: ['GET'], allowedHeaders: 'x' })
@@ -124,7 +124,7 @@ describe('dropUnset, the CORS block of websocket', () => {
   it.each([
     ['null', { origin: null }, { origin: null }],
     ['undefined as a key of its own', { origin: undefined }, { origin: undefined }],
-    ['absent', {}, {}],
+    ['absent', {}, {}]
   ])('keeps an origin that is %s as the host set it', (_name, cors, expected) => {
     const kept = dropUnset({ websocket: { cors } }).websocket?.cors
 
@@ -137,7 +137,7 @@ describe('dropUnset, the CORS block of websocket', () => {
   it.each([
     ['an Error', () => new Error('x')],
     ['an array', () => ['https://a.example']],
-    ['a Map', () => new Map([['origin', 'https://a.example']])],
+    ['a Map', () => new Map([['origin', 'https://a.example']])]
   ])('leaves %s without a CORS name as it is', (_name, build) => {
     const cors = build()
 
@@ -168,7 +168,7 @@ describe('dropUnset, the CORS block of websocket', () => {
   it.each([
     [
       'a non-enumerable own property',
-      () => Object.defineProperty({}, 'origin', { value: undefined }),
+      () => Object.defineProperty({}, 'origin', { value: undefined })
     ],
     [
       'a getter on the prototype',
@@ -177,15 +177,15 @@ describe('dropUnset, the CORS block of websocket', () => {
           get origin(): undefined {
             return undefined
           }
-        })(),
+        })()
     ],
     [
       'a field a class declared',
       () =>
         new (class {
           origin: string | undefined = undefined
-        })(),
-    ],
+        })()
+    ]
   ])('keeps an origin of undefined held as %s', (_name, build) => {
     const kept = dropUnset({ websocket: { cors: build() } }).websocket?.cors as object
 
@@ -206,13 +206,13 @@ describe('dropUnset, the CORS block of websocket', () => {
           get onConnect() {
             return () => 'ran'
           }
-        })(),
+        })()
     ],
     [
       'a non-enumerable property',
-      () => Object.defineProperty({}, 'onConnect', { value: () => 'ran' }),
+      () => Object.defineProperty({}, 'onConnect', { value: () => 'ran' })
     ],
-    ['a prototype property', () => Object.create({ onConnect: () => 'ran' }) as object],
+    ['a prototype property', () => Object.create({ onConnect: () => 'ran' }) as object]
   ])('hands the hook table over as it is when a hook is %s', (_name, build) => {
     const hooks = build()
     const kept = dropUnset({ hooks }).hooks as { onConnect?: () => string }
@@ -232,7 +232,7 @@ describe('dropUnset, the built-ins the copy of a list relies on', () => {
       isArray: Array.isArray,
       isInteger: Number.isInteger,
       freeze: Object.freeze,
-      push: Array.prototype.push,
+      push: Array.prototype.push
     }
     Array.isArray = ((value: unknown): boolean => {
       calls.push('isArray')
@@ -253,7 +253,7 @@ describe('dropUnset, the built-ins the copy of a list relies on', () => {
     let copy: { websocket?: { cors?: { origin?: unknown; allowedHeaders?: unknown } } } | undefined
     try {
       copy = dropUnset({
-        websocket: { cors: { origin: ['https://a.example'], allowedHeaders: ['x-a'] } },
+        websocket: { cors: { origin: ['https://a.example'], allowedHeaders: ['x-a'] } }
       })
     } finally {
       Array.isArray = originals.isArray

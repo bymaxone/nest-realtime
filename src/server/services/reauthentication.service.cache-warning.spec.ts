@@ -8,7 +8,7 @@ import {
   mkAuth,
   mkConnections,
   mkOptions,
-  mkRealtime,
+  mkRealtime
 } from '../../../test/fixtures/reauthentication/harness'
 
 describe('ReauthenticationService: the cache that outlives the interval', () => {
@@ -38,8 +38,8 @@ describe('ReauthenticationService: the cache that outlives the interval', () => 
         event: 'REALTIME_REAUTH_CACHE_WEAKENS_POLICY',
         cacheTtlMs: 120_000,
         intervalMs: 60_000,
-        message: expect.stringContaining('60000 ms'),
-      }),
+        message: expect.stringContaining('60000 ms')
+      })
     )
   })
 
@@ -51,7 +51,7 @@ describe('ReauthenticationService: the cache that outlives the interval', () => 
     ['is far below the interval', { intervalSeconds: 60, cacheTtlMs: 1 }, 0],
     ['is set without an interval', { cacheTtlMs: 120_000 }, 0],
     ['is not set', { intervalSeconds: 60 }, 0],
-    ['has no policy at all', undefined, 0],
+    ['has no policy at all', undefined, 0]
   ])('warns %s as expected', (_name, policy, times) => {
     start(policy)
     expect(warn).toHaveBeenCalledTimes(times)

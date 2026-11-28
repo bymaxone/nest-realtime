@@ -36,29 +36,29 @@ const CASES: readonly Case[] = [
     build: (value) => ({ sse: { maxConnectionsPerUser: value } }),
     least: 0,
     most: PER_USER_CEILING,
-    accepts: [0, 1, 5, PER_USER_CEILING],
+    accepts: [0, 1, 5, PER_USER_CEILING]
   },
   {
     path: 'sse.replayBufferSize',
     build: (value) => ({ sse: { replayBufferSize: value } }),
     least: 0,
     most: REPLAY_CEILING,
-    accepts: [0, 1, 100, REPLAY_CEILING],
+    accepts: [0, 1, 100, REPLAY_CEILING]
   },
   {
     path: 'websocket.maxConnectionsPerUser',
     build: (value) => ({ websocket: { maxConnectionsPerUser: value } }),
     least: 0,
     most: PER_USER_CEILING,
-    accepts: [0, 1, 5, PER_USER_CEILING],
+    accepts: [0, 1, 5, PER_USER_CEILING]
   },
   {
     path: 'websocket.maxHttpBufferSize',
     build: (value) => ({ websocket: { maxHttpBufferSize: value } }),
     least: 1,
     most: BUFFER_CEILING,
-    accepts: [1, 1_000_000, BUFFER_CEILING],
-  },
+    accepts: [1, 1_000_000, BUFFER_CEILING]
+  }
 ]
 
 /** What a bound written as a comparison lets through, and what an integer option must refuse. */
@@ -68,7 +68,7 @@ function options(value: unknown, build: Case['build']): BymaxRealtimeModuleOptio
   return {
     transport: 'sse',
     authenticator,
-    ...(build(value) as object),
+    ...(build(value) as object)
   } as BymaxRealtimeModuleOptions
 }
 
@@ -79,8 +79,8 @@ describe.each(CASES)('$path', ({ path, build, least, most, accepts }) => {
     // An `Error` argument compares the whole message, so a suffix that does not belong fails it.
     expect(() => validateOptions(options(probe, build))).toThrow(
       new Error(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.${path} must be an integer >= ${least} and <= ${most}, received ${describeReceived(probe)}`,
-      ),
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.${path} must be an integer >= ${least} and <= ${most}, received ${describeReceived(probe)}`
+      )
     )
   })
 
@@ -90,8 +90,8 @@ describe.each(CASES)('$path', ({ path, build, least, most, accepts }) => {
     // An `Error` argument compares the whole message, so a suffix that does not belong fails it.
     expect(() => validateOptions(options(probe, build))).toThrow(
       new Error(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.${path} must be an integer >= ${least} and <= ${most}, received ${describeReceived(probe)}`,
-      ),
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.${path} must be an integer >= ${least} and <= ${most}, received ${describeReceived(probe)}`
+      )
     )
   })
 
@@ -117,19 +117,19 @@ describe('options with no ceiling of their own', () => {
     ['sse.replayMaxIdleUsers', (v: unknown) => ({ sse: { replayMaxIdleUsers: v } })],
     [
       'reauthenticationPolicy.concurrency',
-      (v: unknown) => ({ reauthenticationPolicy: { concurrency: v } }),
+      (v: unknown) => ({ reauthenticationPolicy: { concurrency: v } })
     ],
     [
       'reauthenticationPolicy.cacheTtlMs',
-      (v: unknown) => ({ reauthenticationPolicy: { cacheTtlMs: v } }),
-    ],
+      (v: unknown) => ({ reauthenticationPolicy: { cacheTtlMs: v } })
+    ]
   ] as const)('%s refuses 1e300 and 2 ** 53', (path, build) => {
     for (const probe of [1e300, 2 ** 53]) {
       expect(() => validateOptions(options(probe, build))).toThrow(
-        `options.${path} must be an integer >= `,
+        `options.${path} must be an integer >= `
       )
       expect(() => validateOptions(options(probe, build))).toThrow(
-        `, received ${describeReceived(probe)}`,
+        `, received ${describeReceived(probe)}`
       )
     }
   })
@@ -141,8 +141,8 @@ describe('the refusal of an integer past the safe integers', () => {
   it('names the largest safe integer', () => {
     expect(() => validateOptions(options(1e300, (v) => ({ maxConnections: v })))).toThrow(
       new Error(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxConnections must be an integer >= 1, received 1e+300 (the most is ${Number.MAX_SAFE_INTEGER})`,
-      ),
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxConnections must be an integer >= 1, received 1e+300 (the most is ${Number.MAX_SAFE_INTEGER})`
+      )
     )
   })
 
@@ -151,8 +151,8 @@ describe('the refusal of an integer past the safe integers', () => {
   it.each([-1, 0, 1.5, Number.NaN])('does not name a most for %p', (probe) => {
     expect(() => validateOptions(options(probe, (v) => ({ maxConnections: v })))).toThrow(
       new Error(
-        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxConnections must be an integer >= 1, received ${describeReceived(probe)}`,
-      ),
+        `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.maxConnections must be an integer >= 1, received ${describeReceived(probe)}`
+      )
     )
   })
 })
@@ -164,8 +164,8 @@ describe('registration', () => {
     'forRoot refuses NaN for %s',
     (_path, build) => {
       expect(() => BymaxRealtimeModule.forRoot(options(Number.NaN, build) as never)).toThrow(
-        'REALTIME_INVALID_OPTIONS',
+        'REALTIME_INVALID_OPTIONS'
       )
-    },
+    }
   )
 })

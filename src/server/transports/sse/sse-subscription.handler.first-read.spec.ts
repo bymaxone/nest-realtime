@@ -8,7 +8,7 @@ import {
   mkOptions,
   mkReq,
   mkRes,
-  mkTransport,
+  mkTransport
 } from '../../../../test/fixtures/sse/subscription-harness'
 
 describe('SseSubscriptionHandler: the first read of a reconnect with no queue to ask', () => {

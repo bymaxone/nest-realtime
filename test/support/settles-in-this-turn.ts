@@ -39,7 +39,7 @@ export function settlesInThisTurn<T>(call: () => Promise<T>): Promise<SettledOrP
   })
   const outcome = call().then(
     (value): SettledOrPending<T> => ({ status: 'fulfilled', value }),
-    (reason: unknown): SettledOrPending<T> => ({ status: 'rejected', reason }),
+    (reason: unknown): SettledOrPending<T> => ({ status: 'rejected', reason })
   )
   return Promise.race([outcome, turn]).finally(() => {
     clearImmediate(immediate)

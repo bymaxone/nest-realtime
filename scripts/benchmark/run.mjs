@@ -49,7 +49,7 @@ const stats = (values) => ({
   p50: pct(values, 50),
   p95: pct(values, 95),
   p99: pct(values, 99),
-  max: values.length ? Math.max(...values) : null,
+  max: values.length ? Math.max(...values) : null
 })
 const round = (x) => (x === null ? null : Math.round(x * 100) / 100)
 const fmt = (s) => ({
@@ -57,7 +57,7 @@ const fmt = (s) => ({
   p50: round(s.p50),
   p95: round(s.p95),
   p99: round(s.p99),
-  max: round(s.max),
+  max: round(s.max)
 })
 
 let nextPort = 3900
@@ -79,8 +79,8 @@ async function startServer(transport, { redis = false } = {}) {
       ...process.env,
       TRANSPORT: transport,
       PORT: String(port),
-      ...(redis ? { REDIS_URL: redisUrl } : { REDIS_URL: '' }),
-    },
+      ...(redis ? { REDIS_URL: redisUrl } : { REDIS_URL: '' })
+    }
   })
   children.add(child)
   child.once('exit', () => children.delete(child))
@@ -116,7 +116,7 @@ async function startServer(transport, { redis = false } = {}) {
       if (exited) return
       child.send({ cmd: 'stop' })
       await new Promise((resolve) => child.once('exit', resolve))
-    },
+    }
   }
 }
 
@@ -131,12 +131,12 @@ function openClient(server, user, onBench) {
       const socket = io(`http://127.0.0.1:${server.port}`, {
         transports: ['websocket'],
         query: { u: user },
-        reconnection: false,
+        reconnection: false
       })
       socket.on('connect_error', reject)
       socket.on('bench', (data) => onBench?.(now() - data.t, data))
       socket.on('connection:established', () =>
-        resolve({ established: now() - started, close: () => socket.close() }),
+        resolve({ established: now() - started, close: () => socket.close() })
       )
     })
   }
@@ -148,7 +148,7 @@ function openClient(server, user, onBench) {
         port: server.port,
         path: `/realtime/sse?u=${encodeURIComponent(user)}`,
         headers: { Accept: 'text/event-stream' },
-        agent: false,
+        agent: false
       },
       (res) => {
         let buffer = ''
@@ -175,7 +175,7 @@ function openClient(server, user, onBench) {
             }
           }
         })
-      },
+      }
     )
     req.on('error', (err) => {
       if (!ready) reject(err)
@@ -190,10 +190,8 @@ async function connectMany(server, count, onBench, prefix = 'u') {
     const batch = Math.min(100, count - from)
     clients.push(
       ...(await Promise.all(
-        Array.from({ length: batch }, (_, i) =>
-          openClient(server, `${prefix}${from + i}`, onBench),
-        ),
-      )),
+        Array.from({ length: batch }, (_, i) => openClient(server, `${prefix}${from + i}`, onBench))
+      ))
     )
   }
   return clients
@@ -202,7 +200,7 @@ async function connectMany(server, count, onBench, prefix = 'u') {
 // The histogram records the whole timer interval, so the resolution is subtracted to leave the lag.
 const loopReport = () => ({
   p50: round(loop.percentile(50) / 1e6 - LOOP_RESOLUTION_MS),
-  p99: round(loop.percentile(99) / 1e6 - LOOP_RESOLUTION_MS),
+  p99: round(loop.percentile(99) / 1e6 - LOOP_RESOLUTION_MS)
 })
 
 async function benchConnect(transport) {
@@ -217,7 +215,7 @@ async function benchConnect(transport) {
   return {
     transport,
     connectMs: fmt(stats(times)),
-    note: '200 sequential connects after 20 warm-up',
+    note: '200 sequential connects after 20 warm-up'
   }
 }
 
@@ -243,7 +241,7 @@ async function benchFanout(transport, clientCount) {
     deliveryMs: fmt(stats(latencies)),
     // The slowest recipient of an emit decides when that emit is done for its whole audience.
     slowestRecipientMs: fmt(stats([...slowest.values()])),
-    clientLoopDelayMs: loopReport(),
+    clientLoopDelayMs: loopReport()
   }
   clients.forEach((c) => c.close())
   await server.stop()
@@ -265,7 +263,7 @@ async function benchMemory(transport, clientCount = 1000) {
     rssPerConnectionKiB: round((loaded.rss - idle.rss) / clientCount / 1024),
     heapPerConnectionKiB: round((loaded.heapUsed - idle.heapUsed) / clientCount / 1024),
     idleRssMiB: round(idle.rss / 1024 / 1024),
-    loadedRssMiB: round(loaded.rss / 1024 / 1024),
+    loadedRssMiB: round(loaded.rss / 1024 / 1024)
   }
 }
 
@@ -285,7 +283,7 @@ async function benchCross(transport, clientCount = 100) {
     expectedDeliveries: 50 * clientCount,
     received: latencies.length,
     deliveryMs: fmt(stats(latencies)),
-    clientLoopDelayMs: loopReport(),
+    clientLoopDelayMs: loopReport()
   }
   clients.forEach((c) => c.close())
   await Promise.all([a.stop(), b.stop()])
@@ -347,7 +345,7 @@ if (only.has('redis')) {
 for (const cell of [...(results.scenarios.fanout ?? []), ...(results.scenarios.cross ?? [])]) {
   if (cell.received !== cell.expectedDeliveries) {
     console.error(
-      `${cell.transport}: ${cell.received} of ${cell.expectedDeliveries} deliveries arrived`,
+      `${cell.transport}: ${cell.received} of ${cell.expectedDeliveries} deliveries arrived`
     )
     process.exitCode = 1
   }
@@ -366,9 +364,9 @@ function toMarkdown(report) {
       '',
       table(
         ['transport', 'p50', 'p95', 'p99', 'max'],
-        connect.map((r) => [r.transport, ...ms(r.connectMs)]),
+        connect.map((r) => [r.transport, ...ms(r.connectMs)])
       ),
-      '',
+      ''
     )
   }
   if (fanout) {
@@ -385,7 +383,7 @@ function toMarkdown(report) {
           'p99',
           'slowest recipient p50',
           'slowest recipient p99',
-          'client loop lag p99',
+          'client loop lag p99'
         ],
         fanout.map((r) => [
           r.transport,
@@ -396,10 +394,10 @@ function toMarkdown(report) {
           r.deliveryMs.p99,
           r.slowestRecipientMs.p50,
           r.slowestRecipientMs.p99,
-          r.clientLoopDelayMs.p99,
-        ]),
+          r.clientLoopDelayMs.p99
+        ])
       ),
-      '',
+      ''
     )
   }
   if (memory) {
@@ -414,10 +412,10 @@ function toMarkdown(report) {
           r.rssPerConnectionKiB,
           r.heapPerConnectionKiB,
           r.idleRssMiB,
-          r.loadedRssMiB,
-        ]),
+          r.loadedRssMiB
+        ])
       ),
-      '',
+      ''
     )
   }
   if (cross) {
@@ -433,17 +431,17 @@ function toMarkdown(report) {
           'p95',
           'p99',
           'max',
-          'client loop lag p99',
+          'client loop lag p99'
         ],
         cross.map((r) => [
           r.transport,
           r.clientsOnOtherInstance,
           `${r.received}/${r.expectedDeliveries}`,
           ...ms(r.deliveryMs),
-          r.clientLoopDelayMs.p99,
-        ]),
+          r.clientLoopDelayMs.p99
+        ])
       ),
-      '',
+      ''
     )
   }
   if (redis) {
@@ -455,10 +453,10 @@ function toMarkdown(report) {
         redis.map((r) => [
           r.transport,
           r.connectionsAfterOneInstance,
-          r.connectionsAfterTwoInstances,
-        ]),
+          r.connectionsAfterTwoInstances
+        ])
       ),
-      '',
+      ''
     )
   }
   return `${out.join('\n')}\n`

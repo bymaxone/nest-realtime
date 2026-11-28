@@ -28,7 +28,7 @@ interface Result {
 function lint(path: string, code: string): Promise<Result> {
   return new Promise((done, fail) => {
     const child = spawn(process.execPath, [ESLINT, '--stdin', '--stdin-filename', path], {
-      cwd: ROOT,
+      cwd: ROOT
     })
     let output = ''
     child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()))
@@ -52,7 +52,7 @@ describe('the auth-import rule', () => {
     ['a dynamic import with a template literal', 'export const d = await import(`passport-jwt`)'],
     [
       'a dynamic import of the Nest Passport wrapper',
-      "export const e = import('@nestjs/passport')",
+      "export const e = import('@nestjs/passport')"
     ],
     ['a require call', "export const f = require('@nestjs/jwt')"],
     ['a require call with a template literal', 'export const g = require(`@nestjs/jwt`)'],
@@ -60,9 +60,9 @@ describe('the auth-import rule', () => {
     ['a require.resolve call', "export const i = require.resolve('@nestjs/jwt')"],
     [
       'a createRequire call',
-      "import { createRequire } from 'node:module'\nexport const j = createRequire(import.meta.url)('passport-jwt')",
+      "import { createRequire } from 'node:module'\nexport const j = createRequire(import.meta.url)('passport-jwt')"
     ],
-    ['a type-level import', "export type T = import('passport-jwt').Strategy"],
+    ['a type-level import', "export type T = import('passport-jwt').Strategy"]
   ]
 
   it.each(FORMS)('refuses %s in src/server', async (_form, code) => {
@@ -84,7 +84,7 @@ describe('the auth-import rule', () => {
   it('accepts an ordinary module and a string that only resembles an auth package', async () => {
     const result = await lint(
       'src/server/probe.ts',
-      "export const k = await import('@nestjs/common')\nexport const l = require('node:path')\nexport const m = 'passports and visas'",
+      "export const k = await import('@nestjs/common')\nexport const l = require('node:path')\nexport const m = 'passports and visas'"
     )
 
     expect(result.output).not.toContain(MESSAGE)

@@ -32,7 +32,7 @@ function commandTimeoutOf(client: Redis): { lift: () => void; restore: () => voi
     },
     restore: () => {
       if (bound !== undefined) client.options.commandTimeout = bound
-    },
+    }
   }
 }
 

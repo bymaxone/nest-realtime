@@ -14,7 +14,7 @@ function mockTransport(): jest.Mocked<ITransport> {
     broadcast: jest.fn().mockResolvedValue(undefined),
     joinRoom: jest.fn().mockResolvedValue(undefined),
     leaveRoom: jest.fn().mockResolvedValue(undefined),
-    disconnect: jest.fn().mockResolvedValue(undefined),
+    disconnect: jest.fn().mockResolvedValue(undefined)
   } as unknown as jest.Mocked<ITransport>
 }
 
@@ -39,7 +39,7 @@ describe('RealtimeService readiness', () => {
   it('is ready on the websocket transport even when the bus reports not subscribed', () => {
     const transport = {
       ...mockTransport(),
-      kind: 'websocket',
+      kind: 'websocket'
     } as unknown as jest.Mocked<ITransport>
     const service = new RealtimeService(transport, { isSubscribed: () => false } as never)
     expect(service.isPubSubReady()).toBe(true)
@@ -48,7 +48,7 @@ describe('RealtimeService readiness', () => {
   // A bus that reports no state (the in-memory one), or none at all, never holds the instance back.
   it.each([
     ['a bus without isSubscribed', {}],
-    ['no bus', undefined],
+    ['no bus', undefined]
   ])('is ready with %s', (_label, pubsub) => {
     const service = new RealtimeService(mockTransport(), pubsub as never)
     expect(service.isPubSubReady()).toBe(true)
@@ -117,7 +117,7 @@ describe('RealtimeService, with a built-in the library calls replaced', () => {
     ['broadcast', (s: RealtimeService): Promise<void> => s.broadcast('e', {})],
     ['joinRoom', (s: RealtimeService): Promise<void> => s.joinRoom('c1', 'workspace:w1')],
     ['leaveRoom', (s: RealtimeService): Promise<void> => s.leaveRoom('c1', 'workspace:w1')],
-    ['disconnect', (s: RealtimeService): Promise<void> => s.disconnect('c1')],
+    ['disconnect', (s: RealtimeService): Promise<void> => s.disconnect('c1')]
   ])('%s refuses first', async (_name, call) => {
     const transport = mockTransport()
     const original = Object.getOwnPropertyDescriptor(Object, 'keys') as PropertyDescriptor
@@ -139,7 +139,7 @@ describe('RealtimeService, with a built-in the library calls replaced', () => {
       'broadcast',
       'joinRoom',
       'leaveRoom',
-      'disconnect',
+      'disconnect'
     ] as const) {
       expect(transport[method]).not.toHaveBeenCalled()
     }

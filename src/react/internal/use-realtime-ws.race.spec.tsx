@@ -14,7 +14,7 @@ const mockSocket = {
   onAny: jest.fn<void, [(event: string, payload: unknown) => void]>(),
   emit: jest.fn<void, [string, unknown]>(),
   removeAllListeners: jest.fn<void, []>(),
-  disconnect: jest.fn<void, []>(),
+  disconnect: jest.fn<void, []>()
 }
 
 // Typed with its parameters so tests can assert on the handshake options socket.io
@@ -30,7 +30,7 @@ function makeFreshSocket() {
     onAny: jest.fn<void, [(event: string, payload: unknown) => void]>(),
     emit: jest.fn<void, [string, unknown]>(),
     removeAllListeners: jest.fn<void, []>(),
-    disconnect: jest.fn<void, []>(),
+    disconnect: jest.fn<void, []>()
   }
 }
 
@@ -49,7 +49,7 @@ beforeEach(() => {
 describe('race: an attempt overtaken or failing around the import', () => {
   const render = () =>
     renderHook(({ enabled }) => useRealtimeWs({ url: 'ws://localhost', enabled }), {
-      initialProps: { enabled: true },
+      initialProps: { enabled: true }
     })
 
   it('R1 disconnects the socket the in-flight import opens after the hook was disabled', async () => {

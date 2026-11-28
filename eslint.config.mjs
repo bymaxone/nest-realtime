@@ -20,19 +20,19 @@ const AUTH_SOURCE = String.raw`/^(@nestjs\/jwt|@bymax-one\/nest-auth)(\/|$)|(^|\
 
 export default [
   {
-    ignores: ['dist/**', 'coverage/**', 'reports/**', '.stryker-tmp/**', 'node_modules/**'],
+    ignores: ['dist/**', 'coverage/**', 'reports/**', '.stryker-tmp/**', 'node_modules/**']
   },
   {
     files: ['src/**/*.ts', 'src/**/*.tsx', 'test/**/*.ts', 'test/**/*.tsx'],
     languageOptions: {
       parser: tsParser,
       ecmaVersion: 2022,
-      sourceType: 'module',
+      sourceType: 'module'
     },
     plugins: {
       '@typescript-eslint': tsPlugin,
       'import-x': importPlugin,
-      security,
+      security
     },
     settings: {
       // Without the TypeScript settings the plugin does not parse an imported `.ts` file, and
@@ -40,41 +40,41 @@ export default [
       ...importPlugin.flatConfigs.typescript.settings,
       'import-x/resolver': {
         typescript: { project: './tsconfig.json' },
-        node: true,
-      },
+        node: true
+      }
     },
     rules: {
       'no-restricted-syntax': [
         'error',
         { selector: `Literal[value=${AUTH_SOURCE}]`, message: AUTH_IMPORT_MESSAGE },
         { selector: `TemplateElement[value.cooked=${AUTH_SOURCE}]`, message: AUTH_IMPORT_MESSAGE },
-        { selector: 'ForOfStatement[await=true]', message: FOR_AWAIT_MESSAGE },
+        { selector: 'ForOfStatement[await=true]', message: FOR_AWAIT_MESSAGE }
       ],
       ...(security.configs?.recommended?.rules ?? {}),
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': [
         'error',
-        { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
+        { prefer: 'type-imports', fixStyle: 'separate-type-imports' }
       ],
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }
       ],
       'no-console': 'error',
       'import-x/order': [
         'error',
         {
           groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index'],
-          'newlines-between': 'never',
-        },
+          'newlines-between': 'never'
+        }
       ],
       'import-x/no-duplicates': 'error',
       'import-x/no-cycle': 'error',
       // Map/object index access is pervasive in the internal registries and is not
       // user-controlled object injection; the noisy heuristic is disabled in favor
       // of the type system and targeted review.
-      'security/detect-object-injection': 'off',
-    },
+      'security/detect-object-injection': 'off'
+    }
   },
   {
     // React hooks rules only apply to the browser subpath.
@@ -82,8 +82,8 @@ export default [
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'error',
-    },
+      'react-hooks/exhaustive-deps': 'error'
+    }
   },
   {
     // The shared subpath is strictly zero-dependency: no runtime imports allowed.
@@ -95,20 +95,20 @@ export default [
           patterns: [
             {
               group: ['@nestjs/*', '@nestjs'],
-              message: 'src/shared is zero-dependency: no @nestjs imports.',
+              message: 'src/shared is zero-dependency: no @nestjs imports.'
             },
             {
               group: ['rxjs', 'rxjs/*'],
-              message: 'src/shared is zero-dependency: no rxjs imports.',
+              message: 'src/shared is zero-dependency: no rxjs imports.'
             },
             {
               group: ['socket.io', 'socket.io-client', 'socket.io/*'],
-              message: 'src/shared is zero-dependency: no socket.io imports.',
-            },
-          ],
-        },
-      ],
-    },
+              message: 'src/shared is zero-dependency: no socket.io imports.'
+            }
+          ]
+        }
+      ]
+    }
   },
   // A function is at most 50 raw lines: blank lines and comments count, as a reader sees them, and an
   // IIFE is a function. Spec files are exempt, since a `describe` callback holds a whole suite.
@@ -136,9 +136,9 @@ export default [
     rules: {
       'max-lines-per-function': [
         'error',
-        { max: 50, skipBlankLines: false, skipComments: false, IIFEs: true },
-      ],
-    },
+        { max: 50, skipBlankLines: false, skipComments: false, IIFEs: true }
+      ]
+    }
   },
   // Node.js scripts: plain ESM, no TypeScript parser needed.
   {
@@ -150,10 +150,10 @@ export default [
       'no-new-func': 'error',
       'no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }
       ],
-      'security/detect-object-injection': 'warn',
-    },
+      'security/detect-object-injection': 'warn'
+    }
   },
-  prettierRecommended,
+  prettierRecommended
 ]

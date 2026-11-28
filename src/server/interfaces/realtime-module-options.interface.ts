@@ -6,7 +6,7 @@ import type { Abstract, ModuleMetadata, Provider, Type } from '@nestjs/common'
 import type { TransportMode } from '../../shared/types/transport-mode.type'
 import type {
   IConnectionAuthenticator,
-  AuthenticationResult,
+  AuthenticationResult
 } from './connection-authenticator.interface'
 import type { IConnectionLifecycleHooks } from './connection-lifecycle-hooks.interface'
 import type { IRealtimePubSub } from './realtime-pubsub.interface'
@@ -43,8 +43,8 @@ export interface CorsConfig {
         requestOrigin: string | undefined,
         callback: (
           error: Error | null,
-          allow?: boolean | string | RegExp | readonly (string | RegExp)[],
-        ) => void,
+          allow?: boolean | string | RegExp | readonly (string | RegExp)[]
+        ) => void
       ) => void)
   /** Whether credentials are allowed; a boolean, and refused at boot when it is anything else. */
   credentials?: boolean

@@ -93,7 +93,7 @@ const NAMED_SSE_EVENTS: readonly string[] = [
   RESERVED_EVENT_NAMES.ROOM_JOINED,
   RESERVED_EVENT_NAMES.ROOM_LEFT,
   PRESENCE_EVENT_NAMES.ONLINE,
-  PRESENCE_EVENT_NAMES.OFFLINE,
+  PRESENCE_EVENT_NAMES.OFFLINE
 ]
 
 /**
@@ -180,7 +180,7 @@ type SseView<TEvents extends Record<string, unknown>> = Omit<
 
 /** The state, the refs and the timer cancellation of one hook instance. */
 function useSseStreamState<TEvents extends Record<string, unknown>>(
-  opts: UseRealtimeSseOptions,
+  opts: UseRealtimeSseOptions
 ): { view: SseView<TEvents>; context: SseStreamContext<TEvents> } {
   const [connected, setConnected] = useState(false)
   const [events, setEvents] = useState<Array<SseEventEntry<TEvents>>>([])
@@ -216,7 +216,7 @@ function useSseStreamState<TEvents extends Record<string, unknown>>(
         clearTimeout(timerRef.current)
         timerRef.current = null
       }
-    },
+    }
   }))
   return { view: { connected, events, lastEvent, error, reconnectAttempts }, context }
 }
@@ -241,7 +241,7 @@ function joinEventNames(names: readonly string[] | undefined): string {
 /** Start the backoff over: the next delay is the initial one and no attempt has failed yet. */
 function resetBackoff<TEvents extends Record<string, unknown>>(
   context: SseStreamContext<TEvents>,
-  reconnectInitialMs: number | undefined,
+  reconnectInitialMs: number | undefined
 ): void {
   context.reconnectMsRef.current = validDelay(reconnectInitialMs, 1_000)
   context.attemptsRef.current = 0
@@ -251,7 +251,7 @@ function resetBackoff<TEvents extends Record<string, unknown>>(
 /** The handler of a successful open: the stream is up, so the failures so far are forgotten. */
 function onOpenHandler<TEvents extends Record<string, unknown>>(
   context: SseStreamContext<TEvents>,
-  opts: StreamSettings,
+  opts: StreamSettings
 ): () => void {
   return () => {
     context.setConnected(true)
@@ -270,7 +270,7 @@ function onErrorHandler<TEvents extends Record<string, unknown>>(
   context: SseStreamContext<TEvents>,
   opts: StreamSettings,
   source: EventSource,
-  retry: () => void,
+  retry: () => void
 ): () => void {
   return () => {
     context.setConnected(false)
@@ -291,7 +291,7 @@ function onErrorHandler<TEvents extends Record<string, unknown>>(
     context.clearReconnectTimer()
     const delay = nextBackoff(
       context.reconnectMsRef.current,
-      validDelay(opts.reconnectMaxMs, 30_000),
+      validDelay(opts.reconnectMaxMs, 30_000)
     )
     context.reconnectMsRef.current = delay
     context.timerRef.current = setTimeout(retry, delay)
@@ -307,7 +307,7 @@ function onErrorHandler<TEvents extends Record<string, unknown>>(
  */
 function eventHandler<TEvents extends Record<string, unknown>>(
   context: SseStreamContext<TEvents>,
-  url: string,
+  url: string
 ): (e: MessageEvent) => void {
   return (e) => {
     // A frame without an id says nothing about where the stream stands.
@@ -325,7 +325,7 @@ function eventHandler<TEvents extends Record<string, unknown>>(
     const entry: SseEventEntry<TEvents> = {
       type: e.type as keyof TEvents,
       data,
-      id: e.lastEventId,
+      id: e.lastEventId
     }
     context.setEvents((prev) => [...prev, entry].slice(-MAX_EVENTS))
     context.setLastEvent(entry)
@@ -341,7 +341,7 @@ function openStream<TEvents extends Record<string, unknown>>(
   context: SseStreamContext<TEvents>,
   opts: StreamSettings,
   extraEventNames: string,
-  retry: () => void,
+  retry: () => void
 ): void {
   // Close any existing source before opening a fresh one.
   context.sourceRef.current?.close()
@@ -352,7 +352,7 @@ function openStream<TEvents extends Record<string, unknown>>(
   // detour to another url is not brought back.
   if (context.lastIdRef.current?.url !== opts.url) context.lastIdRef.current = undefined
   const source = new EventSource(withLastEventId(opts.url, context.lastIdRef.current?.id), {
-    withCredentials: opts.withCredentials ?? false,
+    withCredentials: opts.withCredentials ?? false
   })
   context.sourceRef.current = source
   source.onopen = onOpenHandler(context, opts)
@@ -384,7 +384,7 @@ function openStream<TEvents extends Record<string, unknown>>(
  * })
  */
 export function useRealtimeSse<TEvents extends Record<string, unknown>>(
-  opts: UseRealtimeSseOptions,
+  opts: UseRealtimeSseOptions
 ): UseRealtimeSseReturn<TEvents> {
   const { view, context } = useSseStreamState<TEvents>(opts)
   const extraEventNames = joinEventNames(opts.eventNames)
@@ -398,10 +398,10 @@ export function useRealtimeSse<TEvents extends Record<string, unknown>>(
         withCredentials: opts.withCredentials,
         reconnectInitialMs: opts.reconnectInitialMs,
         reconnectMaxMs: opts.reconnectMaxMs,
-        maxAttempts: opts.maxAttempts,
+        maxAttempts: opts.maxAttempts
       },
       extraEventNames,
-      connect,
+      connect
     )
   }, [
     opts.enabled,
@@ -411,7 +411,7 @@ export function useRealtimeSse<TEvents extends Record<string, unknown>>(
     opts.reconnectMaxMs,
     opts.maxAttempts,
     extraEventNames,
-    context,
+    context
   ])
 
   useEffect(() => {

@@ -87,16 +87,16 @@ describe('one engine per port and path (e2e)', () => {
 
   async function boot(
     namespace: string | undefined,
-    hosts: readonly Type<unknown>[],
+    hosts: readonly Type<unknown>[]
   ): Promise<number> {
     const library = BymaxRealtimeWebSocketModule.forRoot({
       transport: 'websocket',
       authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-      ...(namespace === undefined ? {} : { websocket: { namespace } }),
+      ...(namespace === undefined ? {} : { websocket: { namespace } })
     })
     const moduleRef = await Test.createTestingModule({
       imports: [library],
-      providers: [...hosts],
+      providers: [...hosts]
     }).compile()
     app = moduleRef.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -107,7 +107,7 @@ describe('one engine per port and path (e2e)', () => {
   async function connect(port: number, namespace: string): Promise<'connected' | 'refused'> {
     const socket = ioClient(`http://127.0.0.1:${port}${namespace}`, {
       transports: ['websocket'],
-      reconnection: false,
+      reconnection: false
     })
     clients.push(socket)
     return new Promise((resolve) => {
@@ -121,7 +121,7 @@ describe('one engine per port and path (e2e)', () => {
   it.each([
     ['one other namespace', [{ namespace: 'y' }], ['/y']],
     ['two other namespaces', [{ namespace: 'y' }, { namespace: 'z' }], ['/y', '/z']],
-    ['the same namespace', [{ namespace: 'rt' }], ['/rt']],
+    ['the same namespace', [{ namespace: 'rt' }], ['/rt']]
   ])('serves %s from one engine', async (_name, hostOptions, hostNamespaces) => {
     const hosts = hostOptions.map(hostGateway)
 
@@ -136,8 +136,8 @@ describe('one engine per port and path (e2e)', () => {
     const connected = ['/rt', ...hostNamespaces]
     expect(hosts.map((host) => host.count)).toStrictEqual(
       hostOptions.map(
-        (options) => connected.filter((namespace) => namespace === `/${options.namespace}`).length,
-      ),
+        (options) => connected.filter((namespace) => namespace === `/${options.namespace}`).length
+      )
     )
     expect(uncaught).toStrictEqual([])
   })
@@ -161,7 +161,7 @@ describe('one engine per port and path (e2e)', () => {
     ['a gateway of another namespace', '/rt', [{ namespace: 'y' }]],
     ['a gateway of the same namespace', '/rt', [{ namespace: 'rt' }]],
     ['no gateway of its own', '/rt', []],
-    ['no websocket.namespace', undefined, [{ namespace: 'y' }]],
+    ['no websocket.namespace', undefined, [{ namespace: 'y' }]]
   ])('answers every kind of request once with %s', async (_name, namespace, hostOptions) => {
     const port = await boot(namespace, hostOptions.map(hostGateway))
     const server = app?.getHttpServer()
@@ -173,7 +173,7 @@ describe('one engine per port and path (e2e)', () => {
       post: (
         await rawStatus(
           port,
-          request('/socket.io/?EIO=4&transport=polling&sid=nope', '', 'POST', '40'),
+          request('/socket.io/?EIO=4&transport=polling&sid=nope', '', 'POST', '40')
         )
       ).line,
       upgrade: (await rawStatus(port, request('/socket.io/?EIO=4&transport=websocket', UPGRADE)))
@@ -181,16 +181,16 @@ describe('one engine per port and path (e2e)', () => {
       sidUpgrade: (
         await rawStatus(
           port,
-          request(`/socket.io/?EIO=4&transport=websocket&sid=${String(sid)}`, UPGRADE),
+          request(`/socket.io/?EIO=4&transport=websocket&sid=${String(sid)}`, UPGRADE)
         )
-      ).line,
+      ).line
     }
 
     expect(lines).toStrictEqual({
       handshake: 'HTTP/1.1 200 OK',
       post: 'HTTP/1.1 400 Bad Request',
       upgrade: 'HTTP/1.1 101 Switching Protocols',
-      sidUpgrade: 'HTTP/1.1 101 Switching Protocols',
+      sidUpgrade: 'HTTP/1.1 101 Switching Protocols'
     })
     expect(server?.listenerCount('upgrade')).toBe(1)
     expect(uncaught).toStrictEqual([])

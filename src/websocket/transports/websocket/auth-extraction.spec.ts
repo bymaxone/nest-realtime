@@ -9,7 +9,7 @@ import { REALTIME_OPTIONS_TOKEN } from '@bymax-one/nest-realtime/internal'
 import type {
   ConnectionAuthContext,
   IConnectionAuthenticator,
-  BymaxRealtimeModuleOptions,
+  BymaxRealtimeModuleOptions
 } from '@bymax-one/nest-realtime/internal'
 import { WebSocketTransport } from './websocket.transport'
 import { RealtimeGateway } from './realtime.gateway'
@@ -21,14 +21,14 @@ function makeSocket(
     cookieHeader?: string
     headers?: Record<string, string>
     query?: Record<string, string>
-  } = {},
+  } = {}
 ) {
   const capturedCtx: Record<string, unknown>[] = []
   const authenticator: IConnectionAuthenticator = {
     authenticate: jest.fn(async (ctx: ConnectionAuthContext) => {
       capturedCtx.push(ctx as unknown as Record<string, unknown>)
       return null
-    }),
+    })
   }
 
   const socket = {
@@ -39,14 +39,14 @@ function makeSocket(
       headers: {
         cookie: overrides.cookieHeader ?? '',
         'user-agent': 'test-agent',
-        ...(overrides.headers ?? {}),
+        ...(overrides.headers ?? {})
       },
-      query: overrides.query ?? {},
+      query: overrides.query ?? {}
     },
     conn: { once: jest.fn(), off: jest.fn() },
     disconnect: jest.fn(),
     emit: jest.fn(),
-    join: jest.fn().mockResolvedValue(undefined),
+    join: jest.fn().mockResolvedValue(undefined)
   }
 
   return { socket, authenticator, capturedCtx }
@@ -62,7 +62,7 @@ describe('RealtimeGateway — handshake auth extraction', () => {
       admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
       authenticate: jest.fn(),
       registerSocket: jest.fn().mockResolvedValue(undefined),
-      unregisterSocket: jest.fn().mockResolvedValue(undefined),
+      unregisterSocket: jest.fn().mockResolvedValue(undefined)
     }
 
     const options: Partial<BymaxRealtimeModuleOptions> = { sse: {} }
@@ -71,8 +71,8 @@ describe('RealtimeGateway — handshake auth extraction', () => {
       providers: [
         RealtimeGateway,
         { provide: WebSocketTransport, useValue: transportMock },
-        { provide: REALTIME_OPTIONS_TOKEN, useValue: options },
-      ],
+        { provide: REALTIME_OPTIONS_TOKEN, useValue: options }
+      ]
     }).compile()
 
     gateway = module.get(RealtimeGateway)
@@ -85,10 +85,10 @@ describe('RealtimeGateway — handshake auth extraction', () => {
       authenticate: jest.fn(async (ctx) => {
         capturedCtx.push(ctx as unknown as Record<string, unknown>)
         return null
-      }),
+      })
     }
     ;(transportMock.authenticate as jest.Mock).mockImplementation((ctx: never) =>
-      authenticator.authenticate(ctx),
+      authenticator.authenticate(ctx)
     )
 
     const { socket } = makeSocket({ cookieHeader: 'access_token=abc; theme=dark' })
@@ -106,10 +106,10 @@ describe('RealtimeGateway — handshake auth extraction', () => {
       authenticate: jest.fn(async (ctx) => {
         capturedCtx.push(ctx as unknown as Record<string, unknown>)
         return null
-      }),
+      })
     }
     ;(transportMock.authenticate as jest.Mock).mockImplementation((ctx: never) =>
-      authenticator.authenticate(ctx),
+      authenticator.authenticate(ctx)
     )
 
     const { socket } = makeSocket({ auth: { token: 'eyJhbGci.test' } })
@@ -127,10 +127,10 @@ describe('RealtimeGateway — handshake auth extraction', () => {
       authenticate: jest.fn(async (ctx) => {
         capturedCtx.push(ctx as unknown as Record<string, unknown>)
         return null
-      }),
+      })
     }
     ;(transportMock.authenticate as jest.Mock).mockImplementation((ctx: never) =>
-      authenticator.authenticate(ctx),
+      authenticator.authenticate(ctx)
     )
 
     const { socket } = makeSocket({ auth: { ticket: 'otp_12345' } })
@@ -148,10 +148,10 @@ describe('RealtimeGateway — handshake auth extraction', () => {
       authenticate: jest.fn(async (ctx) => {
         capturedCtx.push(ctx as unknown as Record<string, unknown>)
         return null
-      }),
+      })
     }
     ;(transportMock.authenticate as jest.Mock).mockImplementation((ctx: never) =>
-      authenticator.authenticate(ctx),
+      authenticator.authenticate(ctx)
     )
 
     const { socket } = makeSocket()
@@ -163,10 +163,10 @@ describe('RealtimeGateway — handshake auth extraction', () => {
   it('does not throw when auth object is absent from handshake', async () => {
     // Missing auth field is handled gracefully — no TypeError.
     const authenticator: IConnectionAuthenticator = {
-      authenticate: jest.fn().mockResolvedValue(null),
+      authenticate: jest.fn().mockResolvedValue(null)
     }
     ;(transportMock.authenticate as jest.Mock).mockImplementation((ctx: never) =>
-      authenticator.authenticate(ctx),
+      authenticator.authenticate(ctx)
     )
 
     const { socket } = makeSocket({ auth: {} })

@@ -19,7 +19,7 @@ const CORS_NAMES: ReadonlySet<string | symbol> = new Set([
   'methods',
   'allowedHeaders',
   'exposedHeaders',
-  'maxAge',
+  'maxAge'
 ])
 const GOOD = 'https://good.example'
 const EVIL = 'https://evil.example'
@@ -36,16 +36,16 @@ const shapes: ReadonlyArray<readonly [string, () => object]> = [
         get origin(): string[] {
           return ALLOWED
         }
-      })(),
+      })()
   ],
   [
     'a non-enumerable property',
-    () => Object.defineProperties({ credentials: true }, { origin: { value: ALLOWED } }),
+    () => Object.defineProperties({ credentials: true }, { origin: { value: ALLOWED } })
   ],
   [
     'a prototype property',
-    () => Object.assign(Object.create({ origin: ALLOWED }), { credentials: true }),
-  ],
+    () => Object.assign(Object.create({ origin: ALLOWED }), { credentials: true })
+  ]
 ]
 
 /** Blocks a type tag or a strict proxy makes `Object.prototype.toString` mis-report or throw on; the names are still readable. */
@@ -60,12 +60,12 @@ const tagged: ReadonlyArray<readonly [string, () => object]> = [
         get origin(): string[] {
           return ALLOWED
         }
-      })(),
+      })()
   ],
   [
     'a non-enumerable origin on a block with a Symbol.toStringTag',
     () =>
-      Object.defineProperties({ [Symbol.toStringTag]: 'Config' }, { origin: { value: ALLOWED } }),
+      Object.defineProperties({ [Symbol.toStringTag]: 'Config' }, { origin: { value: ALLOWED } })
   ],
   [
     'a strict proxy that answers the CorsConfig names and throws for every other key',
@@ -77,9 +77,9 @@ const tagged: ReadonlyArray<readonly [string, () => object]> = [
             if (key === 'origin') return ALLOWED
             if (CORS_NAMES.has(key)) return undefined
             throw new Error(`strict: ${String(key)}`)
-          },
-        },
-      ),
+          }
+        }
+      )
   ],
   [
     'a strict proxy over a target whose origin is non-enumerable',
@@ -88,9 +88,9 @@ const tagged: ReadonlyArray<readonly [string, () => object]> = [
         get: (target, key) => {
           if (CORS_NAMES.has(key)) return undefined
           return (target as Record<PropertyKey, unknown>)[key]
-        },
-      }),
-  ],
+        }
+      })
+  ]
 ]
 
 /** Origins the block may carry besides a list: refused-by-default, a pattern, a function, and a proxy that answers by name only. */
@@ -103,17 +103,17 @@ const answers: ReadonlyArray<
     'a function origin',
     () => ({
       origin: (origin: string | undefined, done: (error: Error | null, ok?: boolean) => void) =>
-        done(null, origin === GOOD),
+        done(null, origin === GOOD)
     }),
     undefined,
-    GOOD,
+    GOOD
   ],
   [
     'a proxy over an empty target that answers by name',
     () => new Proxy({}, { get: (_target, key) => (key === 'origin' ? ALLOWED : undefined) }),
     undefined,
-    GOOD,
-  ],
+    GOOD
+  ]
 ]
 
 describe('websocket.cors over a real server', () => {
@@ -127,7 +127,7 @@ describe('websocket.cors over a real server', () => {
   /** Boots a server with `cors` and returns the port it listens on. */
   async function boot(
     cors: object,
-    wrap: (websocket: object) => object = (websocket) => websocket,
+    wrap: (websocket: object) => object = (websocket) => websocket
   ): Promise<number> {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({
@@ -135,9 +135,9 @@ describe('websocket.cors over a real server', () => {
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator: { authenticate: async () => null },
-          websocket: wrap({ cors }),
-        } as never),
-      ],
+          websocket: wrap({ cors })
+        } as never)
+      ]
     }).compile()
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -153,7 +153,7 @@ describe('websocket.cors over a real server', () => {
     cors: object,
     origin: string,
     between: () => void = () => undefined,
-    wrap: (websocket: object) => object = (websocket) => websocket,
+    wrap: (websocket: object) => object = (websocket) => websocket
   ): Promise<[unknown, unknown]> {
     const port = await boot(cors, wrap)
     const ask = async (): Promise<unknown> =>
@@ -170,7 +170,7 @@ describe('websocket.cors over a real server', () => {
   async function answerTo(
     cors: object,
     origin: string,
-    wrap: (websocket: object) => object = (websocket) => websocket,
+    wrap: (websocket: object) => object = (websocket) => websocket
   ): Promise<unknown> {
     return (await answersAround(cors, origin, undefined, wrap))[0]
   }
@@ -205,10 +205,7 @@ describe('websocket.cors over a real server', () => {
   it.each([
     ['null', () => ({ origin: null })],
     ['undefined', () => ({ origin: undefined, credentials: true })],
-    [
-      'an environment variable that is missing',
-      () => ({ origin: process.env.NO_SUCH_ORIGIN_9F2C }),
-    ],
+    ['an environment variable that is missing', () => ({ origin: process.env.NO_SUCH_ORIGIN_9F2C })]
   ])('refuses to boot when origin is %s', async (_name, build) => {
     let caught: unknown
     try {
@@ -234,7 +231,7 @@ describe('websocket.cors over a real server', () => {
     ['an array holding an array', () => [[GOOD]]],
     ['a RegExp-shaped object that is not one', () => Object.create(RegExp.prototype) as unknown],
     ['a Proxy over a RegExp', () => new Proxy(/good\\.example$/, {})],
-    ['a list holding false', () => [GOOD, false]],
+    ['a list holding false', () => [GOOD, false]]
   ]
 
   it.each(wrongOrigins)('refuses to boot when origin is %s', async (_name, build) => {
@@ -256,7 +253,7 @@ describe('websocket.cors over a real server', () => {
     ['a RegExp-shaped object that is not one', () => Object.create(RegExp.prototype) as unknown],
     ['a Proxy over a RegExp', () => new Proxy(/good\.example$/, {})],
     ['an object with a test of its own', () => ({ test: () => true })],
-    ['a list holding a Proxy over a RegExp', () => [new Proxy(/good\.example$/, {})]],
+    ['a list holding a Proxy over a RegExp', () => [new Proxy(/good\.example$/, {})]]
   ])('points to a function origin when origin is %s', async (_name, build) => {
     let caught: unknown
     try {
@@ -326,7 +323,7 @@ describe('websocket.cors over a real server', () => {
     let reads = 0
     const list = new Proxy([WITH], {
       get: (target, key, receiver) =>
-        key === '0' ? (reads++ === 0 ? WITH : {}) : (Reflect.get(target, key, receiver) as unknown),
+        key === '0' ? (reads++ === 0 ? WITH : {}) : (Reflect.get(target, key, receiver) as unknown)
     })
 
     const [first, second] = await answersAround({ origin: list }, EVIL)
@@ -371,7 +368,7 @@ describe('websocket.cors over a real server', () => {
   it.each([
     ['a sticky RegExp', () => /https:\/\/a\.com$/y],
     ['a RegExp whose source is longer than 1,000 characters', () => new RegExp('a'.repeat(1001))],
-    ['a list holding a sticky RegExp', () => [/https:\/\/a\.com$/y]],
+    ['a list holding a sticky RegExp', () => [/https:\/\/a\.com$/y]]
   ])('refuses to boot, and does not widen the pattern, for %s', async (_name, build) => {
     let caught: unknown
     try {
@@ -396,10 +393,10 @@ describe('websocket.cors over a real server', () => {
     ['a RegExp subclass', () => new StrictPattern('good\\.example$')],
     [
       'a RegExp with a test of its own',
-      () => Object.assign(/good\.example$/, { test: () => false }),
+      () => Object.assign(/good\.example$/, { test: () => false })
     ],
     ['a RegExp from another realm', () => vm.runInNewContext('/good\\.example$/') as unknown],
-    ['a list holding a RegExp subclass', () => [new StrictPattern('good\\.example$')]],
+    ['a list holding a RegExp subclass', () => [new StrictPattern('good\\.example$')]]
   ])('refuses to boot when origin is %s', async (_name, build) => {
     let caught: unknown
     try {
@@ -478,15 +475,15 @@ describe('websocket.cors over a real server', () => {
       'an array of a string and a RegExp',
       () => ['https://other.example', /good\.example$/],
       GOOD,
-      EVIL,
+      EVIL
     ],
     [
       'a function',
       () => (origin: string | undefined, done: (error: null, allow: boolean) => void) =>
         done(null, origin === GOOD),
       GOOD,
-      EVIL,
-    ],
+      EVIL
+    ]
   ])('answers by the rule of %s', async (_name, build, good, evil) => {
     expect(await answerTo({ origin: build() }, evil)).toBeUndefined()
     await app.close()
@@ -504,7 +501,7 @@ describe('websocket.cors over a real server', () => {
     ['a Map', () => new Map()],
     ['a Map from another realm', () => vm.runInNewContext('new Map()') as unknown],
     ['an Error', () => new Error('not options')],
-    ['a Date', () => new Date(0)],
+    ['a Date', () => new Date(0)]
   ])('refuses to boot when the cors block is %s', async (_name, build) => {
     let caught: unknown
     try {
@@ -532,8 +529,8 @@ describe('websocket.cors over a real server', () => {
         get: (_target, key) => {
           if (key === 'origin') return ALLOWED
           throw host
-        },
-      },
+        }
+      }
     )
     let caught: unknown
     try {
@@ -542,9 +539,9 @@ describe('websocket.cors over a real server', () => {
           BymaxRealtimeWebSocketModule.forRoot({
             transport: 'websocket',
             authenticator: { authenticate: async () => null },
-            websocket: { cors: block },
-          } as never),
-        ],
+            websocket: { cors: block }
+          } as never)
+        ]
       }).compile()
     } catch (error) {
       caught = error
@@ -565,9 +562,9 @@ describe('websocket.cors over a real server', () => {
           BymaxRealtimeWebSocketModule.forRoot({
             transport: 'websocket',
             authenticator: { authenticate: async () => null },
-            websocket,
-          } as never),
-        ],
+            websocket
+          } as never)
+        ]
       }).compile()
 
     it('refuses a block with a Symbol.toStringTag', async () => {
@@ -584,13 +581,13 @@ describe('websocket.cors over a real server', () => {
           get: (target, key) => {
             if (key === 'cors') return target.cors
             throw host
-          },
-        },
+          }
+        }
       )
 
       await expect(compile(block)).rejects.toMatchObject({
         code: 'REALTIME_INVALID_OPTIONS',
-        cause: host,
+        cause: host
       })
     })
 
@@ -600,7 +597,7 @@ describe('websocket.cors over a real server', () => {
 
       const error = await compile({ cors: proxy }).then(
         () => undefined,
-        (thrown: unknown) => thrown,
+        (thrown: unknown) => thrown
       )
 
       expect(error).toMatchObject({ code: 'REALTIME_INVALID_OPTIONS' })
@@ -614,7 +611,7 @@ describe('websocket.cors over a real server', () => {
           get: (target, key) => {
             reads += 1
             return Reflect.get(target, key) as unknown
-          },
+          }
         })
 
       expect(await answerTo(cors, EVIL, wrap)).toBeUndefined()

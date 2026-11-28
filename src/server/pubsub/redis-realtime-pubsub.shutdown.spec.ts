@@ -42,9 +42,9 @@ async function bootOn(fake: FakeRespServer): Promise<INestApplication> {
       BymaxRealtimeModule.forRoot({
         transport: 'sse',
         authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-        pubsub: new RedisRealtimePubSub({ client: redis }),
-      }),
-    ],
+        pubsub: new RedisRealtimePubSub({ client: redis })
+      })
+    ]
   }).compile()
   const app = module.createNestApplication()
   apps.push(app)
@@ -95,8 +95,8 @@ describe('closing an application whose Redis goes silent', () => {
         'nextTick',
         'queueMicrotask',
         'Date',
-        'performance',
-      ],
+        'performance'
+      ]
     })
     try {
       let closed = false

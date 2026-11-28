@@ -16,7 +16,7 @@ import type { IConnectionLifecycleHooks } from '../../../src/server/interfaces/c
 import type { IRealtimePubSub } from '../../../src/server/interfaces/realtime-pubsub.interface'
 import type {
   BymaxRealtimeModuleOptions,
-  SseOptions,
+  SseOptions
 } from '../../../src/server/interfaces/realtime-module-options.interface'
 import { AuthenticationGate } from '../../../src/server/services/authentication-gate.service'
 import type { ConnectionAdmission } from '../../../src/server/services/connection-admission.service'
@@ -29,7 +29,7 @@ function makeOptions(sse?: SseOptions, hookTimeoutMs?: number): BymaxRealtimeMod
     transport: 'sse',
     authenticator: { authenticate: async () => null },
     ...(sse ? { sse } : {}),
-    ...(hookTimeoutMs !== undefined ? { hookTimeoutMs } : {}),
+    ...(hookTimeoutMs !== undefined ? { hookTimeoutMs } : {})
   }
 }
 
@@ -69,7 +69,7 @@ export function build(opts?: {
     opts?.instanceId ?? 'inst-1',
     opts?.offlineQueue,
     opts?.admission,
-    opts?.tally,
+    opts?.tally
   )
   return {
     transport,
@@ -80,7 +80,7 @@ export function build(opts?: {
     authenticate,
     publish,
     subscribe,
-    unsubscribe,
+    unsubscribe
   }
 }
 
@@ -94,7 +94,7 @@ export function addConn(
     transport?: 'sse' | 'websocket'
     roles?: readonly string[]
     metadata?: Record<string, unknown>
-  },
+  }
 ): { received: MessageEvent[]; close$: Subject<void> } {
   const received: MessageEvent[] = []
   const transport = params.transport ?? 'sse'
@@ -115,8 +115,8 @@ export function addConn(
       userId: params.userId,
       tenantId: params.tenantId,
       roles: params.roles,
-      metadata: params.metadata,
-    },
+      metadata: params.metadata
+    }
   }
   connections.register(record)
   return { received, close$ }

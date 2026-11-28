@@ -15,7 +15,7 @@ import {
   REALTIME_OPTIONS_TOKEN,
   realtimeError,
   RealtimeMetricsTally,
-  windowedReport,
+  windowedReport
 } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions, QuitableClient } from '@bymax-one/nest-realtime/internal'
 import {
@@ -25,7 +25,7 @@ import {
   refuseHostAllowRequest,
   refuseSid,
   listDifference,
-  wantsPolicy,
+  wantsPolicy
 } from './origin-policy'
 import type { AllowRequest } from './origin-policy'
 import { guardPublish } from './guard-publish'
@@ -37,7 +37,7 @@ import {
   serverOptionsWithOwnNames,
   shadowDecoder,
   shadowServerInstance,
-  shadowSocket,
+  shadowSocket
 } from './server-option-names'
 import { socketNamespace } from './socket-namespace'
 
@@ -107,7 +107,7 @@ function installGuards(server: GuardedServer): void {
     throw realtimeError(
       REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
       'the request guard could not be installed first',
-      { who: 'RealtimeIoAdapter' },
+      { who: 'RealtimeIoAdapter' }
     )
   }
   server.engine?.on('connection', guardPackets)
@@ -128,7 +128,7 @@ const serverPolicies = new WeakMap<object, readonly string[] | undefined>()
  */
 export function policyMismatch(
   server: unknown,
-  websocket: BymaxRealtimeModuleOptions['websocket'],
+  websocket: BymaxRealtimeModuleOptions['websocket']
 ): string | undefined {
   const key = server as object
   if (!serverPolicies.has(key)) return 'the server was built with neither'
@@ -151,7 +151,7 @@ const SUBSCRIBER_OVERRIDES = {
   autoResubscribe: true,
   disconnectTimeout: 1,
   enableOfflineQueue: true,
-  maxRetriesPerRequest: null,
+  maxRetriesPerRequest: null
 } as const
 
 /** The class of what a Redis command rejected with: its message can carry the host or a credential. */
@@ -221,9 +221,9 @@ export class RealtimeIoAdapter extends IoAdapter {
         'REALTIME_ADAPTER_PUBLISH_FAILED',
         `Redis adapter publishes failed since the last report: ${count} (${String(last)}); other instances may not ` +
           'have received those messages',
-        { count },
+        { count }
       )
-    },
+    }
   )
 
   constructor(app: INestApplicationContext) {
@@ -242,7 +242,7 @@ export class RealtimeIoAdapter extends IoAdapter {
     const planted = plantedKeyCount()
     if (planted > 0) {
       throw realtimeError(REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE, plantedKeyMessage(planted), {
-        who: 'RealtimeIoAdapter',
+        who: 'RealtimeIoAdapter'
       })
     }
     const wsOpts = this.options.websocket ?? {}
@@ -255,14 +255,14 @@ export class RealtimeIoAdapter extends IoAdapter {
             transports: [...POLICY_TRANSPORTS],
             allowRequest: allowRequestFor(
               wsOpts.allowedOrigins,
-              (opts as { allowRequest?: AllowRequest } | undefined)?.allowRequest,
-            ),
+              (opts as { allowRequest?: AllowRequest } | undefined)?.allowRequest
+            )
           }
         : {}),
       cors: corsWithOwnNames(wsOpts.cors ?? opts?.cors),
       pingInterval: wsOpts.pingIntervalMs ?? 25_000,
       pingTimeout: wsOpts.pingTimeoutMs ?? 20_000,
-      maxHttpBufferSize: wsOpts.maxHttpBufferSize ?? 1_000_000,
+      maxHttpBufferSize: wsOpts.maxHttpBufferSize ?? 1_000_000
     }) as unknown as ServerOptions
 
     const server = super.createIOServer(port, mergedOpts) as GuardedServer
@@ -307,7 +307,7 @@ export class RealtimeIoAdapter extends IoAdapter {
       throw realtimeError(
         REALTIME_ERROR_CODES.INVALID_OPTIONS,
         'websocket.allowedOrigins cannot be set together with a cors.origin other than false, in websocket.cors or in the gateway options',
-        { who: RealtimeIoAdapter.name },
+        { who: RealtimeIoAdapter.name }
       )
     }
   }
@@ -326,7 +326,7 @@ export class RealtimeIoAdapter extends IoAdapter {
         server.engine === undefined
           ? 'the websocket origin policy could not be installed: the server has no engine, so one attached later would not be covered'
           : 'the websocket origin policy could not be installed: the engine has no middleware hook',
-        { who: RealtimeIoAdapter.name },
+        { who: RealtimeIoAdapter.name }
       )
     }
     server.engine.use(refuseSid)
@@ -347,7 +347,7 @@ export class RealtimeIoAdapter extends IoAdapter {
       'REALTIME_GATEWAY_OUTSIDE_NAMESPACE',
       "A gateway of this application is on '/' while websocket.namespace puts the library elsewhere: the library's " +
         "authenticator does not run for the clients of '/', and the library's rooms are not reachable from it. Give the " +
-        'gateway the namespace of websocket.namespace, or authenticate its clients in the gateway itself.',
+        'gateway the namespace of websocket.namespace, or authenticate its clients in the gateway itself.'
     )
   }
 
@@ -390,7 +390,7 @@ export class RealtimeIoAdapter extends IoAdapter {
         this.adapterLogger,
         'warn',
         'REALTIME_ADAPTER_COMMAND_FAILED',
-        `Redis adapter subscriber ${what} failed (${kind})`,
+        `Redis adapter subscriber ${what} failed (${kind})`
       )
     }
     const events = sub as unknown as {
@@ -444,11 +444,11 @@ export class RealtimeIoAdapter extends IoAdapter {
         REALTIME_ERROR_CODES.REDIS_ADAPTER_FAILED,
         'websocket.redisAdapter is set but the Socket.IO Redis adapter could not be installed. ' +
           'Install @socket.io/redis-adapter and pass an ioredis client as pubClient.',
-        { who: RealtimeIoAdapter.name, cause: err },
+        { who: RealtimeIoAdapter.name, cause: err }
       )
     }
     this.adapterLogger.log(
-      'Socket.IO Redis adapter registered — cross-instance WebSocket fan-out enabled',
+      'Socket.IO Redis adapter registered — cross-instance WebSocket fan-out enabled'
     )
   }
 }

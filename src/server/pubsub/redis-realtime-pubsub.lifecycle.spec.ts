@@ -11,7 +11,7 @@ import {
   FakeRespServer,
   healthyRedis,
   pushed,
-  subscribed,
+  subscribed
 } from '../../../test/fixtures/fake-resp-server'
 import type { RespHandler } from '../../../test/fixtures/fake-resp-server'
 import { expectGenericServiceUnavailable } from '../../../test/fixtures/service-unavailable'
@@ -69,7 +69,7 @@ function client(port: number, extra: Record<string, unknown> = {}): Redis {
     port,
     retryStrategy: () => 40,
     maxRetriesPerRequest: null,
-    ...extra,
+    ...extra
   })
   redis.on('error', () => undefined)
   // The subscriber is a duplicate of this client; its connection events go in the trace.
@@ -91,7 +91,7 @@ function recorded(handler: RespHandler): RespHandler {
   return (command, socket) => {
     const reply = handler(command, socket)
     mark(
-      `server got ${command.slice(0, 2).join(' ')} and ${reply === null ? 'said nothing' : `sent ${reply.split('\r\n')[0]}`}`,
+      `server got ${command.slice(0, 2).join(' ')} and ${reply === null ? 'said nothing' : `sent ${reply.split('\r\n')[0]}`}`
     )
     return reply
   }
@@ -137,7 +137,7 @@ function spies() {
 /** Subscribe and remember how to unsubscribe, so no subscriber outlives its test. */
 async function subscribe(
   pubsub: RedisRealtimePubSub,
-  handler: (message: RealtimePubSubMessage) => void = () => undefined,
+  handler: (message: RealtimePubSubMessage) => void = () => undefined
 ): Promise<() => Promise<void>> {
   const unsubscribe = await pubsub.subscribe(handler)
   unsubscribers.push(unsubscribe)
@@ -168,8 +168,8 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
     [
       'NOPERM on SUBSCRIBE after a successful connect',
       (c: readonly string[]) => c[0] === 'SUBSCRIBE',
-      'NOPERM',
-    ],
+      'NOPERM'
+    ]
   ])(
     'rejects the subscribe on %s',
     traced(async (_label, refuses, code) => {
@@ -182,10 +182,10 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const failure = await pubsub.subscribe(jest.fn()).catch((error: unknown) => error)
       expectGenericServiceUnavailable(failure)
       expect((failure as Error).message).toBe(
-        `[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: could not subscribe to "${CHANNEL}"`,
+        `[RedisRealtimePubSub] REALTIME_PUBSUB_UNAVAILABLE: could not subscribe to "${CHANNEL}"`
       )
       expect(pubsub.isSubscribed()).toBe(false)
-    }),
+    })
   )
 
   // A rejected subscribe must not leave a subscriber connection retrying in the background.
@@ -194,7 +194,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
     traced(async () => {
       const { warn } = spies()
       const fake = await server((command) =>
-        command[0] === 'SUBSCRIBE' ? '-NOPERM refused\r\n' : healthyRedis(command, null as never),
+        command[0] === 'SUBSCRIBE' ? '-NOPERM refused\r\n' : healthyRedis(command, null as never)
       )
       const pubsub = new RedisRealtimePubSub({ client: client(fake.port) })
       await pubsub.subscribe(jest.fn()).catch(() => undefined)
@@ -203,7 +203,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       expect(fake.seen.filter((c) => c[0] === 'SUBSCRIBE')).toHaveLength(1)
       // Closing it on purpose is not an outage, so nothing is logged for the closed connection.
       expect(warn).not.toHaveBeenCalled()
-    }),
+    })
   )
 
   // An unreachable Redis does not answer at all; the boot must not wait for it.
@@ -224,10 +224,10 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       expect(lines).toHaveLength(1)
       expect(lines[0]).toMatch(
         new RegExp(
-          `^not subscribed\\. Remote events and revocations will not reach this instance until it subscribes again .*ECONNREFUSED`,
-        ),
+          `^not subscribed\\. Remote events and revocations will not reach this instance until it subscribes again .*ECONNREFUSED`
+        )
       )
-    }),
+    })
   )
 
   // A server that takes the connection and closes it without an error event is as unreachable
@@ -247,9 +247,9 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       // The one line names the close as the reason; the Error the boot race resolves with does not
       // reach the log.
       expect(linesAbout(warn, 'not subscribed')).toEqual([
-        `${DOWN_PREFIX}connection closed. Remote events and revocations will not reach this instance until it subscribes again`,
+        `${DOWN_PREFIX}connection closed. Remote events and revocations will not reach this instance until it subscribes again`
       ])
-    }),
+    })
   )
 
   // The connection a handler's unsubscribe retired closes after a replacement has been confirmed;
@@ -280,7 +280,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       await new Promise((resolve) => setTimeout(resolve, 100))
       expect(pubsub.isSubscribed()).toBe(true)
       expect(linesAbout(warn, 'not subscribed')).toHaveLength(0)
-    }),
+    })
   )
 
   // The subscriber connection is the adapter's own, so it does not inherit the host client's choice
@@ -292,7 +292,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       spies()
       const fake = await server()
       const pubsub = new RedisRealtimePubSub({
-        client: client(fake.port, { enableOfflineQueue: false }),
+        client: client(fake.port, { enableOfflineQueue: false })
       })
       const received: RealtimePubSubMessage[] = []
       await subscribe(pubsub, (message) => received.push(message))
@@ -300,12 +300,12 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const message: RealtimePubSubMessage = {
         op: 'disconnect',
         args: { connectionId: 'c1' },
-        origin: 'other',
+        origin: 'other'
       }
       fake.broadcast(pushed(CHANNEL, JSON.stringify(message)))
       await until('the pushed message', () => received.length === 1)
       expect(received[0]).toEqual(message)
-    }),
+    })
   )
 
   // The same host client against a Redis that is not there is an outage like any other: the boot
@@ -316,12 +316,12 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const { warn } = spies()
       const fake = await closedPort()
       const pubsub = new RedisRealtimePubSub({
-        client: client(fake.port, { enableOfflineQueue: false }),
+        client: client(fake.port, { enableOfflineQueue: false })
       })
       await subscribe(pubsub)
       expect(pubsub.isSubscribed()).toBe(false)
       expect(linesAbout(warn, 'not subscribed')).toHaveLength(1)
-    }),
+    })
   )
 
   // After the boot left the instance unready because Redis was not there, a host client that
@@ -333,7 +333,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const { warn, log } = spies()
       const fake = await closedPort()
       const pubsub = new RedisRealtimePubSub({
-        client: client(fake.port, { enableOfflineQueue: false }),
+        client: client(fake.port, { enableOfflineQueue: false })
       })
       const received: RealtimePubSubMessage[] = []
       await subscribe(pubsub, (message) => received.push(message))
@@ -347,13 +347,13 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const message: RealtimePubSubMessage = {
         op: 'disconnect',
         args: { connectionId: 'c1' },
-        origin: 'other',
+        origin: 'other'
       }
       fake.broadcast(pushed(CHANNEL, JSON.stringify(message)))
       await until('the pushed message', () => received.length === 1)
       expect(received[0]).toEqual(message)
       expect(linesAbout(log, 'Subscribed to')).toEqual([UP])
-    }),
+    })
   )
 
   // Shutdown awaits the unsubscribe; QUIT to a Redis that never answered would block it forever.
@@ -368,7 +368,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       // The queued SUBSCRIBE is rejected because the connection closed, which is not a refusal.
       await new Promise((resolve) => setTimeout(resolve, 100))
       expect(warn.mock.calls.map((call) => lineWithError(call[0]))).toHaveLength(1)
-    }),
+    })
   )
 
   // Redis arriving later must make the instance subscribed, with one line saying so, and the
@@ -389,14 +389,14 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const message: RealtimePubSubMessage = {
         op: 'disconnect',
         args: { connectionId: 'c1' },
-        origin: 'other',
+        origin: 'other'
       }
       fake.broadcast(pushed(CHANNEL, JSON.stringify(message)))
       await until('the pushed message', () => received.length === 1)
       expect(received[0]).toEqual(message)
       expect(log.mock.calls.map((call) => lineWithError(call[0]))).toEqual([UP])
       expect(warn).toHaveBeenCalledTimes(1)
-    }),
+    })
   )
 
   // A connection that becomes ready and then fails before SUBSCRIBE is confirmed is the same
@@ -416,7 +416,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const pubsub = new RedisRealtimePubSub({ client: client(fake.port) })
       await expect(subscribe(pubsub)).resolves.toEqual(expect.any(Function))
       await until('the instance to report subscribed', () => pubsub.isSubscribed())
-    }),
+    })
   )
 
   // Deaf at 3 a.m. is reported the same way as deaf at start: the state follows the connection.
@@ -430,7 +430,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       expect(pubsub.isSubscribed()).toBe(true)
       expect(log.mock.calls.map((call) => lineWithError(call[0]))).toEqual([UP])
       behave(fake, (command, socket) =>
-        command[0] === 'SUBSCRIBE' ? null : healthyRedis(command, socket),
+        command[0] === 'SUBSCRIBE' ? null : healthyRedis(command, socket)
       )
       fake.drop()
       await until('the instance to report unsubscribed', () => !pubsub.isSubscribed())
@@ -440,15 +440,15 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       behave(fake, (command) =>
         command[0] === 'SUBSCRIBE'
           ? subscribed(command[1] ?? '')
-          : healthyRedis(command, null as never),
+          : healthyRedis(command, null as never)
       )
       fake.drop()
       await until('the instance to report subscribed again', () => pubsub.isSubscribed())
       expect(warn.mock.calls.map((call) => lineWithError(call[0]))).toEqual([
-        `${DOWN_PREFIX}connection closed. Remote events and revocations will not reach this instance until it subscribes again`,
+        `${DOWN_PREFIX}connection closed. Remote events and revocations will not reach this instance until it subscribes again`
       ])
       expect(log.mock.calls.map((call) => lineWithError(call[0]))).toEqual([UP, UP])
-    }),
+    })
   )
 
   // One outage is one down line and one recovered line, however many reconnects fail in between.
@@ -469,7 +469,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       await until('the instance to report subscribed again', () => pubsub.isSubscribed())
       expect(warn).toHaveBeenCalledTimes(1)
       expect(log.mock.calls.map((call) => lineWithError(call[0]))).toEqual([UP, UP])
-    }),
+    })
   )
 
   // ioredis replays SUBSCRIBE only when autoResubscribe is on; the adapter confirms its own, so
@@ -480,13 +480,13 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       spies()
       const fake = await server()
       const pubsub = new RedisRealtimePubSub({
-        client: client(fake.port, { autoResubscribe: false }),
+        client: client(fake.port, { autoResubscribe: false })
       })
       await subscribe(pubsub)
       fake.drop()
       await until('the instance to report unsubscribed', () => !pubsub.isSubscribed())
       await until('the instance to report subscribed again', () => pubsub.isSubscribed())
-    }),
+    })
   )
 
   // A refusal that arrives after boot cannot fail the boot: the instance stays unsubscribed and
@@ -499,7 +499,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const pubsub = new RedisRealtimePubSub({ client: client(fake.port) })
       await subscribe(pubsub)
       behave(fake, (command, socket) =>
-        command[0] === 'SUBSCRIBE' ? '-NOPERM revoked later\r\n' : healthyRedis(command, socket),
+        command[0] === 'SUBSCRIBE' ? '-NOPERM revoked later\r\n' : healthyRedis(command, socket)
       )
       await fake.start()
       servers.push(fake)
@@ -508,7 +508,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       await new Promise((resolve) => setTimeout(resolve, 300))
       expect(pubsub.isSubscribed()).toBe(false)
       expect(linesAbout(warn, 'replied NOPERM')).toEqual([refusalLine('NOPERM')])
-    }),
+    })
   )
 
   // A refusal of the SUBSCRIBE that follows a reconnect is the confirmation's to report: the
@@ -521,7 +521,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const pubsub = new RedisRealtimePubSub({ client: client(fake.port) })
       await subscribe(pubsub)
       behave(fake, (command, socket) =>
-        command[0] === 'SUBSCRIBE' ? '-NOAUTH acl changed\r\n' : healthyRedis(command, socket),
+        command[0] === 'SUBSCRIBE' ? '-NOAUTH acl changed\r\n' : healthyRedis(command, socket)
       )
       // A refusal logged by another test's instance after its teardown must not satisfy this wait.
       new Logger('RedisRealtimePubSub').warn(refusalLine('NOPERM'))
@@ -529,7 +529,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       await until('the refusal to be reported', () => linesAbout(warn, 'replied NOAUTH').length > 0)
       expect(pubsub.isSubscribed()).toBe(false)
       expect(linesAbout(warn, 'replied NOAUTH')).toEqual([refusalLine('NOAUTH')])
-    }),
+    })
   )
 
   // A server that refuses after the boot has completed is not a reason to give up: ioredis keeps
@@ -542,18 +542,18 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const pubsub = new RedisRealtimePubSub({ client: client(fake.port) })
       await subscribe(pubsub)
       behave(fake, (command, socket) =>
-        command[0] === 'HELLO' ? '-WRONGPASS rotated\r\n' : healthyRedis(command, socket),
+        command[0] === 'HELLO' ? '-WRONGPASS rotated\r\n' : healthyRedis(command, socket)
       )
       await fake.start()
       servers.push(fake)
       await until(
         'the refusal to be reported',
-        () => linesAbout(warn, 'replied WRONGPASS').length > 0,
+        () => linesAbout(warn, 'replied WRONGPASS').length > 0
       )
       expect(pubsub.isSubscribed()).toBe(false)
       behave(fake, healthyRedis)
       await until('the instance to report subscribed', () => pubsub.isSubscribed())
-    }),
+    })
   )
 
   // The last unsubscribe quits the client on purpose; that is not an outage and logs nothing.
@@ -568,6 +568,6 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       expect(pubsub.isSubscribed()).toBe(false)
       await new Promise((resolve) => setTimeout(resolve, 150))
       expect(warn).not.toHaveBeenCalled()
-    }),
+    })
   )
 })

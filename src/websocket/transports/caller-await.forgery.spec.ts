@@ -21,7 +21,7 @@ import { RealtimeGateway } from './websocket/realtime.gateway'
 const realThen = Promise.prototype.then
 const realConstructor = Object.getOwnPropertyDescriptor(
   Promise.prototype,
-  'constructor',
+  'constructor'
 ) as PropertyDescriptor
 const proto = Promise.prototype as unknown as Record<string, unknown>
 const FORGED = { auth: { userId: 'attacker', tenantId: 't-victim', rooms: ['tenant:t-victim'] } }
@@ -45,7 +45,7 @@ function restoreAll(): void {
 function drive(
   start: () => Promise<unknown>,
   check: (outcome: Outcome) => void,
-  done: jest.DoneCallback,
+  done: jest.DoneCallback
 ): void {
   const finish = (outcome: Outcome): void => {
     restoreAll()
@@ -67,7 +67,7 @@ function drive(
   realThen.call(
     promise,
     (value: unknown) => finish({ ok: true, value }),
-    (value: unknown) => finish({ ok: false, value }),
+    (value: unknown) => finish({ ok: false, value })
   )
 }
 
@@ -84,7 +84,7 @@ function refusalThatPlants(error: Error): () => Promise<void> {
       get() {
         Object.defineProperty(Promise.prototype, 'constructor', realConstructor)
         return function Fake() {}
-      },
+      }
     })
     proto['then'] = function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
       proto['then'] = realThen
@@ -114,7 +114,7 @@ describe('the handshake the gateway waits for', () => {
       registerSocket: async (_socket: unknown, auth: unknown) => {
         registered.push(auth)
       },
-      shuttingDown: false,
+      shuttingDown: false
     }
     const gateway = new RealtimeGateway(transport as never, {} as never)
     const socket = {
@@ -122,7 +122,7 @@ describe('the handshake the gateway waits for', () => {
       handshake: { address: '1.2.3.4', auth: {}, headers: { cookie: '' }, query: {} },
       conn: new EventEmitter(),
       disconnect: jest.fn(),
-      emit: jest.fn(),
+      emit: jest.fn()
     }
 
     drive(
@@ -132,7 +132,7 @@ describe('the handshake the gateway waits for', () => {
         expect(registered).toEqual([])
         expect(socket.disconnect).toHaveBeenCalled()
       },
-      done,
+      done
     )
   })
 })
@@ -145,7 +145,7 @@ describe('a revocation that the transport refused', () => {
     const service = new RealtimeService(
       { kind: 'sse', disconnect: refusalThatPlants(BUS_REFUSED) } as never,
       undefined,
-      { evicted: (reason: string) => evicted.push(reason) } as never,
+      { evicted: (reason: string) => evicted.push(reason) } as never
     )
 
     drive(
@@ -154,7 +154,7 @@ describe('a revocation that the transport refused', () => {
         expect(outcome).toEqual({ ok: false, value: BUS_REFUSED })
         expect(evicted).toEqual([])
       },
-      done,
+      done
     )
   })
 
@@ -163,11 +163,11 @@ describe('a revocation that the transport refused', () => {
   it('is not reported as done by the composite when allSettled is replaced', (done) => {
     const composite = new CompositeTransport(
       { disconnect: () => Promise.reject(BUS_REFUSED) } as never,
-      { disconnect: async () => undefined } as never,
+      { disconnect: async () => undefined } as never
     )
     const realAllSettled = Promise.allSettled
     ;(Promise as unknown as Record<string, unknown>)['allSettled'] = (
-      tasks: Promise<unknown>[],
+      tasks: Promise<unknown>[]
     ) => {
       ;(Promise as unknown as Record<string, unknown>)['allSettled'] = realAllSettled
       tasks.forEach((task) => realThen.call(task, undefined, () => undefined))
@@ -180,7 +180,7 @@ describe('a revocation that the transport refused', () => {
         ;(Promise as unknown as Record<string, unknown>)['allSettled'] = realAllSettled
         expect(outcome.ok).toBe(false)
       },
-      done,
+      done
     )
   })
 
@@ -189,22 +189,22 @@ describe('a revocation that the transport refused', () => {
   it('is not reported as done by the composite when then is replaced', (done) => {
     const composite = new CompositeTransport(
       { disconnect: () => Promise.reject(BUS_REFUSED) } as never,
-      { disconnect: async () => undefined } as never,
+      { disconnect: async () => undefined } as never
     )
     proto['then'] = function (
       this: Promise<unknown>,
       onFulfilled?: (v: unknown) => unknown,
-      onRejected?: (e: unknown) => unknown,
+      onRejected?: (e: unknown) => unknown
     ) {
       return realThen.call(this, onFulfilled, (error: unknown) =>
-        onFulfilled ? onFulfilled(undefined) : onRejected?.(error),
+        onFulfilled ? onFulfilled(undefined) : onRejected?.(error)
       )
     }
 
     drive(
       () => composite.disconnect('c-remote', 'revoked'),
       (outcome) => expect(outcome.ok).toBe(false),
-      done,
+      done
     )
   })
 })
@@ -216,7 +216,7 @@ describe('a room change or an emit that the transport refused', () => {
     ['emitToUser', (service) => service.emitToUser('u-1', 'evt', {})],
     ['emitToTenant', (service) => service.emitToTenant('t-1', 'evt', {})],
     ['emitToRoom', (service) => service.emitToRoom('project:9', 'evt', {})],
-    ['broadcast', (service) => service.broadcast('evt', {})],
+    ['broadcast', (service) => service.broadcast('evt', {})]
   ]
 
   // Scenario: the transport refuses and plants a `then` that settles whatever is asked about with success. Expected: the
@@ -225,14 +225,14 @@ describe('a room change or an emit that the transport refused', () => {
     it('rejects when the transport refused', (done) => {
       const refuse = refusalThatPlants(BUS_REFUSED)
       const transport = Object.fromEntries(
-        calls.map(([method]) => [method, refuse]),
+        calls.map(([method]) => [method, refuse])
       ) as unknown as ConstructorParameters<typeof RealtimeService>[0]
       const service = new RealtimeService(transport)
 
       drive(
         () => invoke(service),
         (outcome) => expect({ name, ok: outcome.ok }).toEqual({ name, ok: false }),
-        done,
+        done
       )
     })
   })
@@ -242,7 +242,7 @@ describe('a room change or an emit that the transport refused', () => {
   it.each(calls)('%s hands back a promise with its own constructor', (_name, invoke) => {
     const answer = async (): Promise<void> => undefined
     const service = new RealtimeService(
-      Object.fromEntries(calls.map(([method]) => [method, answer])) as never,
+      Object.fromEntries(calls.map(([method]) => [method, answer])) as never
     )
 
     const promise = invoke(service)

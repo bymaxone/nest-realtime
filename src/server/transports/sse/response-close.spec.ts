@@ -44,7 +44,7 @@ describe('onResponseClose', () => {
     const listener = jest.fn()
 
     expect(() =>
-      onResponseClose({ setHeader: jest.fn(), write: jest.fn() }, listener),
+      onResponseClose({ setHeader: jest.fn(), write: jest.fn() }, listener)
     ).not.toThrow()
     expect(() => onResponseClose(undefined, listener)).not.toThrow()
     expect(listener).not.toHaveBeenCalled()
@@ -54,7 +54,7 @@ describe('onResponseClose', () => {
     const res = Object.assign(new EventEmitter(), {
       setHeader: jest.fn(),
       write: jest.fn(),
-      raw: new EventEmitter(),
+      raw: new EventEmitter()
     })
     const listener = jest.fn()
 
@@ -95,7 +95,7 @@ describe('onResponseClose', () => {
     it.each<[string, (emitter: EventEmitter) => SseResponse]>([
       ['the response', (emitter) => Object.assign(emitter, base)],
       ['the response behind a wrapper', (emitter) => ({ ...base, raw: emitter })],
-      ['the socket', (emitter) => ({ ...base, socket: emitter })],
+      ['the socket', (emitter) => ({ ...base, socket: emitter })]
     ])('removes the listener it added on %s', (_label, shape) => {
       const emitter = new EventEmitter()
       const listener = jest.fn()

@@ -17,7 +17,7 @@ function refuse(detail: string): never {
   throw realtimeError(
     REALTIME_ERROR_CODES.AUTH_FAILED,
     `the authenticator returned rooms that are not valid: ${detail}. Fix the authenticator; ` +
-      `the limits are bounds against abuse and apply to this field only.`,
+      `the limits are bounds against abuse and apply to this field only.`
   )
 }
 
@@ -42,13 +42,13 @@ function admitRoles(roles: AuthenticationResult['roles']): AuthenticationResult[
     throw realtimeError(
       REALTIME_ERROR_CODES.AUTH_FAILED,
       'the authenticator returned roles that could not be read: a getter or a proxy on them throws',
-      { cause: error },
+      { cause: error }
     )
   }
   if (overflow) {
     throw realtimeError(
       REALTIME_ERROR_CODES.AUTH_FAILED,
-      `the authenticator returned more than ${MAX_ROLES} roles: the limit is ${MAX_ROLES}`,
+      `the authenticator returned more than ${MAX_ROLES} roles: the limit is ${MAX_ROLES}`
     )
   }
   return Object.freeze(admitted)
@@ -88,7 +88,7 @@ export function admitRooms(auth: AuthenticationResult): AuthenticationResult {
   for (const room of rooms as Iterable<unknown>) {
     if (admitted.length === ADMISSION_ROOM_LIMITS.MAX_ROOMS) {
       refuse(
-        `more than ${ADMISSION_ROOM_LIMITS.MAX_ROOMS} rooms: the limit is ${ADMISSION_ROOM_LIMITS.MAX_ROOMS}`,
+        `more than ${ADMISSION_ROOM_LIMITS.MAX_ROOMS} rooms: the limit is ${ADMISSION_ROOM_LIMITS.MAX_ROOMS}`
       )
     }
     admitted.push(room)
@@ -106,6 +106,6 @@ export function admitRooms(auth: AuthenticationResult): AuthenticationResult {
   return {
     __proto__: null,
     ...kept,
-    rooms: Object.freeze(admitted as string[]),
+    rooms: Object.freeze(admitted as string[])
   } as AuthenticationResult
 }

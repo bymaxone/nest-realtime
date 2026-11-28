@@ -7,7 +7,7 @@ import { Logger } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import {
   AuthenticationUnavailableError,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions } from '@bymax-one/nest-realtime/internal'
 import { RealtimeGateway } from './realtime.gateway'
@@ -22,7 +22,7 @@ function makeSocket() {
     conn: { once: jest.fn(), off: jest.fn() },
     disconnect: jest.fn(),
     emit: jest.fn(),
-    join: jest.fn().mockResolvedValue(undefined),
+    join: jest.fn().mockResolvedValue(undefined)
   }
 }
 
@@ -42,14 +42,14 @@ describe('RealtimeGateway: a handshake refused as unavailable', () => {
       admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
       authenticate: jest.fn(),
       registerSocket: jest.fn().mockResolvedValue(undefined),
-      shuttingDown: false,
+      shuttingDown: false
     }
     const module = await Test.createTestingModule({
       providers: [
         RealtimeGateway,
         { provide: WebSocketTransport, useValue: transport },
-        { provide: REALTIME_OPTIONS_TOKEN, useValue: { sse: {} } as BymaxRealtimeModuleOptions },
-      ],
+        { provide: REALTIME_OPTIONS_TOKEN, useValue: { sse: {} } as BymaxRealtimeModuleOptions }
+      ]
     }).compile()
     gateway = module.get(RealtimeGateway)
   })
@@ -81,7 +81,7 @@ describe('RealtimeGateway: a handshake refused as unavailable', () => {
       } finally {
         errorSpy.mockRestore()
       }
-    },
+    }
   )
 
   // The gate counts these and logs once for each window; one line for each handshake would let an
@@ -101,11 +101,11 @@ describe('RealtimeGateway: a handshake refused as unavailable', () => {
         expect(refusal.data).toEqual({ code: 'REALTIME_TRANSPORT_UNAVAILABLE' })
         expect(transport.registerSocket).not.toHaveBeenCalled()
         expect(errorSpy).not.toHaveBeenCalledWith(
-          expect.objectContaining({ message: expect.stringContaining('handshake refused') }),
+          expect.objectContaining({ message: expect.stringContaining('handshake refused') })
         )
       } finally {
         errorSpy.mockRestore()
       }
-    },
+    }
   )
 })

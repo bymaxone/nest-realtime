@@ -13,7 +13,7 @@ import { validateOptions } from '../config/validate-options'
 import {
   assertExtraProviders,
   assertOptionsObject,
-  assertSseEndpoint,
+  assertSseEndpoint
 } from '../config/validate-shapes'
 import {
   REALTIME_AUTHENTICATOR_TOKEN,
@@ -23,13 +23,13 @@ import {
   REALTIME_OPTIONS_TOKEN,
   REALTIME_PRESENCE_TOKEN,
   REALTIME_PUBSUB_TOKEN,
-  REALTIME_TRANSPORT_TOKEN,
+  REALTIME_TRANSPORT_TOKEN
 } from '../constants/injection-tokens.constants'
 import { createSseController } from '../factories/sse-controller.factory'
 import type { IConnectionLifecycleHooks } from '../interfaces/connection-lifecycle-hooks.interface'
 import type {
   BymaxRealtimeModuleAsyncOptions,
-  BymaxRealtimeModuleOptions,
+  BymaxRealtimeModuleOptions
 } from '../interfaces/realtime-module-options.interface'
 import { RealtimeMetricsTally } from '../observability/realtime-metrics-tally'
 import { RealtimeTracing } from '../observability/realtime-tracing'
@@ -69,7 +69,7 @@ const EXPORTED_TOKENS = [
   REALTIME_HOOKS_TOKEN,
   REALTIME_OFFLINE_QUEUE_TOKEN,
   REALTIME_PRESENCE_TOKEN,
-  REALTIME_TRANSPORT_TOKEN,
+  REALTIME_TRANSPORT_TOKEN
 ]
 
 /** Services shared by every transport mode, independent of the wiring. */
@@ -85,7 +85,7 @@ const SHARED_SERVICES = [
   AuthenticationGate,
   ConnectionAdmission,
   RealtimeMetricsTally,
-  RealtimeTracing,
+  RealtimeTracing
 ]
 
 /**
@@ -99,7 +99,7 @@ const SHARED_SERVICES = [
 function assertModeSupported(
   wiring: TransportWiring,
   mode: BymaxRealtimeModuleOptions['transport'],
-  moduleName: string,
+  moduleName: string
 ): void {
   if (wiring.modes.includes(mode)) return
   const alternative =
@@ -110,7 +110,7 @@ function assertModeSupported(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `transport '${mode}' is not served ` +
       `by this module (it serves ${wiring.modes.map((m) => `'${m}'`).join(', ')}). Use ${alternative}.`,
-    { who: moduleName },
+    { who: moduleName }
   )
 }
 
@@ -125,7 +125,7 @@ function assertModeSupported(
 function warnIfSingleInstance(
   pubsub: unknown,
   transport: BymaxRealtimeModuleOptions['transport'],
-  logger: Logger,
+  logger: Logger
 ): void {
   if (transport === 'websocket') return
   if (!pubsub && process.env['NODE_ENV'] === 'production') {
@@ -133,7 +133,7 @@ function warnIfSingleInstance(
       logger,
       'warn',
       'REALTIME_PUBSUB_NOT_PROVIDED',
-      'No IRealtimePubSub provided in production — single-instance only. Provide a Redis-backed IRealtimePubSub for horizontal scaling.',
+      'No IRealtimePubSub provided in production — single-instance only. Provide a Redis-backed IRealtimePubSub for horizontal scaling.'
     )
   }
 }
@@ -141,7 +141,7 @@ function warnIfSingleInstance(
 /** Providers whose values come straight from a resolved, synchronous config. */
 function buildCommonProviders(
   resolved: BymaxRealtimeModuleOptions,
-  instanceId: string,
+  instanceId: string
 ): Provider[] {
   return [
     { provide: REALTIME_OPTIONS_TOKEN, useValue: resolved },
@@ -151,7 +151,7 @@ function buildCommonProviders(
     { provide: REALTIME_HOOKS_TOKEN, useValue: resolved.hooks ?? NO_HOOKS },
     { provide: REALTIME_OFFLINE_QUEUE_TOKEN, useValue: resolved.offlineQueue },
     { provide: REALTIME_PRESENCE_TOKEN, useValue: resolved.presence },
-    ...SHARED_SERVICES,
+    ...SHARED_SERVICES
   ]
 }
 
@@ -165,7 +165,7 @@ export function composeForRoot(
   moduleClass: Type<unknown>,
   wiring: TransportWiring,
   logger: Logger,
-  raw: BymaxRealtimeModuleOptions,
+  raw: BymaxRealtimeModuleOptions
 ): DynamicModule {
   assertOptionsObject(raw, moduleClass.name)
   // Read once: what is validated is the plain copy that is resolved, whatever a getter would answer next.
@@ -184,7 +184,7 @@ export function composeForRoot(
     module: moduleClass,
     controllers: endpoints.map((endpoint) => createSseController(endpoint)),
     providers: [...buildCommonProviders(resolved, instanceId), ...providers, ...gateways],
-    exports: EXPORTED_TOKENS,
+    exports: EXPORTED_TOKENS
   }
 }
 
@@ -198,13 +198,13 @@ export function composeForRoot(
  */
 function assertSseEndpointApplies(
   asyncOptions: BymaxRealtimeModuleAsyncOptions,
-  moduleName: string,
+  moduleName: string
 ): void {
   if (asyncOptions.sseEndpoint === undefined || asyncOptions.transport !== 'websocket') return
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `sseEndpoint was set but transport 'websocket' registers no SSE controller — use 'both' to serve SSE too`,
-    { who: moduleName },
+    { who: moduleName }
   )
 }
 
@@ -222,7 +222,7 @@ function bindSseEndpoint(
   resolved: ResolvedRealtimeOptions,
   declared: string | undefined,
   bound: string,
-  moduleName: string,
+  moduleName: string
 ): ResolvedRealtimeOptions {
   if (declared !== undefined && normalizeEndpointPath(declared) !== normalizeEndpointPath(bound)) {
     throw realtimeError(
@@ -230,13 +230,13 @@ function bindSseEndpoint(
       `the factory resolved an sse.endpoint that differs from the SSE route forRootAsync bound — ` +
         `controllers are registered before the factory runs, so declare the path as 'sseEndpoint' on the ` +
         `forRootAsync registration itself`,
-      { who: moduleName },
+      { who: moduleName }
     )
   }
   return Object.freeze({
     __proto__: null,
     ...resolved,
-    sse: { __proto__: null, ...resolved.sse, endpoint: bound },
+    sse: { __proto__: null, ...resolved.sse, endpoint: bound }
   })
 }
 
@@ -255,7 +255,7 @@ function resolveAsyncOptions(
   instanceId: string,
   source: string,
   logger: Logger,
-  moduleName: string,
+  moduleName: string
 ): { resolved: ResolvedRealtimeOptions; declaredEndpoint: string | undefined } {
   if (raw === undefined || raw === null) {
     throw realtimeError(REALTIME_ERROR_CODES.INVALID_OPTIONS, `${source} returned nothing`)
@@ -269,7 +269,7 @@ function resolveAsyncOptions(
       REALTIME_ERROR_CODES.INVALID_OPTIONS,
       `forRootAsync was registered for ` +
         `transport '${declaredMode}' but the factory resolved '${options.transport}'`,
-      { who: moduleName },
+      { who: moduleName }
     )
   }
   const resolved = applyDefaults(options)
@@ -293,18 +293,18 @@ function isSet<T>(pattern: T | null | undefined): pattern is T {
  */
 function assertOneFactoryPattern(
   asyncOptions: BymaxRealtimeModuleAsyncOptions,
-  moduleName: string,
+  moduleName: string
 ): void {
   const patterns = [
     asyncOptions.useFactory,
     asyncOptions.useClass,
-    asyncOptions.useExisting,
+    asyncOptions.useExisting
   ].filter(isSet)
   if (patterns.length === 1) return
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
     `forRootAsync requires exactly one of useFactory, useClass, or useExisting (received ${patterns.length})`,
-    { who: moduleName },
+    { who: moduleName }
   )
 }
 
@@ -313,36 +313,36 @@ function buildOptionsProvider(
   asyncOptions: BymaxRealtimeModuleAsyncOptions,
   resolve: (
     raw: BymaxRealtimeModuleOptions | null | undefined,
-    source: string,
+    source: string
   ) => ResolvedRealtimeOptions,
-  factoryToken: symbol,
+  factoryToken: symbol
 ): Provider {
   if (isSet(asyncOptions.useFactory)) {
     return {
       provide: REALTIME_OPTIONS_TOKEN,
       useFactory: async (...args: unknown[]) =>
         resolve((await awaitHostResult(asyncOptions.useFactory!(...args))).value, 'useFactory'),
-      inject: [...(asyncOptions.inject ?? [])],
+      inject: [...(asyncOptions.inject ?? [])]
     }
   }
   return {
     provide: REALTIME_OPTIONS_TOKEN,
     useFactory: async (factory: { createRealtimeOptions?: () => unknown } | null | undefined) => {
       const create = guardHostReads('the provider named by useExisting or useClass', () =>
-        hostMethod(factory, 'createRealtimeOptions'),
+        hostMethod(factory, 'createRealtimeOptions')
       )
       if (typeof create !== 'function') {
         throw realtimeError(
           REALTIME_ERROR_CODES.INVALID_OPTIONS,
-          'the provider named by useExisting or useClass must implement createRealtimeOptions',
+          'the provider named by useExisting or useClass must implement createRealtimeOptions'
         )
       }
       return resolve(
         (await awaitHostResult(create.call(factory))).value as BymaxRealtimeModuleOptions,
-        'createRealtimeOptions',
+        'createRealtimeOptions'
       )
     },
-    inject: [asyncOptions.useExisting ?? factoryToken],
+    inject: [asyncOptions.useExisting ?? factoryToken]
   }
 }
 
@@ -362,7 +362,7 @@ function buildOptionDerivedProviders(logger: Logger, instanceId: string): Provid
     fromOptions(REALTIME_HOOKS_TOKEN, (opts) => opts.hooks ?? NO_HOOKS),
     { provide: REALTIME_INSTANCE_ID_TOKEN, useValue: instanceId },
     fromOptions(REALTIME_OFFLINE_QUEUE_TOKEN, (opts) => opts.offlineQueue),
-    fromOptions(REALTIME_PRESENCE_TOKEN, (opts) => opts.presence),
+    fromOptions(REALTIME_PRESENCE_TOKEN, (opts) => opts.presence)
   ]
 }
 
@@ -372,7 +372,7 @@ function buildResolver(
   instanceId: string,
   boundSseEndpoint: string,
   logger: Logger,
-  moduleName: string,
+  moduleName: string
 ): (raw: BymaxRealtimeModuleOptions | null | undefined, source: string) => ResolvedRealtimeOptions {
   return (raw, source) => {
     const { resolved, declaredEndpoint } = resolveAsyncOptions(
@@ -381,7 +381,7 @@ function buildResolver(
       instanceId,
       source,
       logger,
-      moduleName,
+      moduleName
     )
     if (asyncOptions.transport === 'websocket') return resolved
     return bindSseEndpoint(resolved, declaredEndpoint, boundSseEndpoint, moduleName)
@@ -401,7 +401,7 @@ const copied = (value: unknown): unknown =>
  * refused with the library's code and the host's error as its cause.
  */
 function readRegistration(
-  registration: BymaxRealtimeModuleAsyncOptions,
+  registration: BymaxRealtimeModuleAsyncOptions
 ): BymaxRealtimeModuleAsyncOptions {
   return guardHostReads('the registration', () => ({
     __proto__: null,
@@ -412,7 +412,7 @@ function readRegistration(
     useExisting: readHostKey(registration, 'useExisting'),
     inject: copied(readHostKey(registration, 'inject')),
     imports: copied(readHostKey(registration, 'imports')),
-    extraProviders: copied(readHostKey(registration, 'extraProviders')),
+    extraProviders: copied(readHostKey(registration, 'extraProviders'))
   })) as BymaxRealtimeModuleAsyncOptions
 }
 
@@ -431,7 +431,7 @@ export function composeForRootAsync(
   moduleClass: Type<unknown>,
   wiring: TransportWiring,
   logger: Logger,
-  asyncOptions: BymaxRealtimeModuleAsyncOptions,
+  asyncOptions: BymaxRealtimeModuleAsyncOptions
 ): DynamicModule {
   const moduleName = moduleClass.name
   assertOptionsObject(asyncOptions, moduleName)
@@ -453,7 +453,7 @@ export function composeForRootAsync(
 
   const { providers: transportProviders, controllers } = wiring.buildAsync({
     mode: registration.transport,
-    sseEndpoint: boundSseEndpoint,
+    sseEndpoint: boundSseEndpoint
   })
 
   return {
@@ -466,8 +466,8 @@ export function composeForRootAsync(
       ...buildOptionDerivedProviders(logger, instanceId),
       ...SHARED_SERVICES,
       ...transportProviders,
-      ...(registration.extraProviders ?? []),
+      ...(registration.extraProviders ?? [])
     ],
-    exports: EXPORTED_TOKENS,
+    exports: EXPORTED_TOKENS
   }
 }

@@ -12,7 +12,7 @@ import {
   ServiceUnavailableException,
   Logger,
   Optional,
-  UnauthorizedException,
+  UnauthorizedException
 } from '@nestjs/common'
 import type { MessageEvent } from '@nestjs/common'
 import { EMPTY, merge, Observable, of, Subject } from 'rxjs'
@@ -22,7 +22,7 @@ import { RealtimeMetricsTally } from '../../observability/realtime-metrics-tally
 import { RealtimeTracing } from '../../observability/realtime-tracing'
 import {
   OfflineQueueDeliveryService,
-  OfflineQueueTimeoutError,
+  OfflineQueueTimeoutError
 } from '../../offline-queue/offline-queue-delivery.service'
 import type { OfflineQueueRead } from '../../offline-queue/offline-queue-delivery.service'
 import type { OfflineQueuedEvent } from '../../interfaces/offline-queue-storage.interface'
@@ -31,11 +31,11 @@ import { RESERVED_EVENT_NAMES } from '../../constants/reserved-events.constants'
 import {
   DEFAULT_HEARTBEAT_MS,
   REALTIME_HOOKS_TOKEN,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '../../constants/injection-tokens.constants'
 import type {
   AuthenticationResult,
-  ConnectionAuthContext,
+  ConnectionAuthContext
 } from '../../interfaces/connection-authenticator.interface'
 import type { IConnectionLifecycleHooks } from '../../interfaces/connection-lifecycle-hooks.interface'
 import type { BymaxRealtimeModuleOptions } from '../../interfaces/realtime-module-options.interface'
@@ -117,7 +117,7 @@ function buildAuthContext(req: SseRequest): ConnectionAuthContext {
     ip: resolveClientAddress(req),
     remoteAddress: req.socket?.remoteAddress,
     userAgent: singleHeader(req.headers['user-agent']),
-    transport: 'sse',
+    transport: 'sse'
   }
 }
 
@@ -127,8 +127,8 @@ function buildEstablishedEvent(connectionId: string, auth: AuthenticationResult)
     type: RESERVED_EVENT_NAMES.CONNECTION_ESTABLISHED,
     data: {
       connectionId,
-      traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles },
-    },
+      traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles }
+    }
   }
 }
 
@@ -148,7 +148,7 @@ function buildMeta(record: ConnectionRecord) {
     transport: 'sse' as const,
     ip: record.ip,
     userAgent: record.userAgent,
-    connectedAt: record.connectedAt,
+    connectedAt: record.connectedAt
   }
 }
 
@@ -207,7 +207,7 @@ export class SseSubscriptionHandler {
     // Optional so the handler can be unit-constructed in isolation; the module always provides it.
     @Optional()
     @Inject(RealtimeTracing)
-    private readonly tracing?: RealtimeTracing,
+    private readonly tracing?: RealtimeTracing
   ) {}
 
   /**
@@ -246,7 +246,7 @@ export class SseSubscriptionHandler {
         'REALTIME_HANDSHAKE_FAILED',
         `SSE connection refused — responding 500`,
         {},
-        err,
+        err
       )
       throw new InternalServerErrorException()
     }
@@ -331,7 +331,7 @@ export class SseSubscriptionHandler {
     req: SseRequest,
     res: SseResponse,
     authenticated: AuthenticatedRequest,
-    gapEvents: OfflineQueuedEvent[],
+    gapEvents: OfflineQueuedEvent[]
   ): Observable<MessageEvent> {
     const { context, auth: resolvedAuth, ticket } = authenticated
 
@@ -350,7 +350,7 @@ export class SseSubscriptionHandler {
       ? this.transport.getReplayEvents(resolvedAuth.userId, lastEventId)
       : []
     const queueEvents = gapEvents.filter(
-      (queued) => !replayEvents.some((replayed) => replayed.id === queued.id),
+      (queued) => !replayEvents.some((replayed) => replayed.id === queued.id)
     )
     const replay$ = of(...replayEvents)
 
@@ -370,7 +370,7 @@ export class SseSubscriptionHandler {
       close$,
       established$,
       replay$,
-      queueEvents,
+      queueEvents
     })
   }
 
@@ -421,7 +421,7 @@ export class SseSubscriptionHandler {
 
   private async admitAndAuthenticate(
     req: SseRequest,
-    res?: SseResponse,
+    res?: SseResponse
   ): Promise<AuthenticatedRequest> {
     // Room for the connection is taken before the authenticator is asked, and given back when the
     // connection is registered or when the response closes, whichever comes first.
@@ -432,7 +432,7 @@ export class SseSubscriptionHandler {
         detach()
         held.release()
       },
-      renew: () => held.renew(),
+      renew: () => held.renew()
     }
     try {
       // The authorization header is stripped (not valid for SSE).
@@ -490,7 +490,7 @@ export class SseSubscriptionHandler {
    */
   private async readAppended(
     req: SseRequest,
-    authenticated: AuthenticatedRequest,
+    authenticated: AuthenticatedRequest
   ): Promise<OfflineQueuedEvent[]> {
     const lastEventId = lastEventIdOf(req)
     const { queueRead } = authenticated
@@ -501,7 +501,7 @@ export class SseSubscriptionHandler {
     }
     try {
       const appended = await shielded(
-        this.offlineDelivery.retrieveAppended(authenticated.auth.userId, lastEventId, queueRead),
+        this.offlineDelivery.retrieveAppended(authenticated.auth.userId, lastEventId, queueRead)
       )
       const gap = [...queueRead.events, ...appended]
       return returnable(gap)
@@ -560,8 +560,8 @@ export class SseSubscriptionHandler {
         catchError((error: unknown) => {
           this.fireHook(() =>
             callHostMethod(this.hooks, 'onError', [
-              { connectionId, error: error as Error, transport: 'sse' },
-            ]),
+              { connectionId, error: error as Error, transport: 'sse' }
+            ])
           )
           return EMPTY
         }),
@@ -569,7 +569,7 @@ export class SseSubscriptionHandler {
           // Stop keepalive synchronously to avoid a write-after-close race.
           this.heartbeat.stop(connectionId)
           void this.transport.unregisterConnection(connectionId)
-        }),
+        })
       )
       .subscribe(subscriber)
   }
@@ -600,8 +600,8 @@ export class SseSubscriptionHandler {
         close$,
         ip,
         userAgent,
-        outbound: probeOf(p.res),
-      }),
+        outbound: probeOf(p.res)
+      })
     )
     // The registry holds the connection from the call on, so the place would be counted twice for as
     // long as the rest of the registration takes.
@@ -617,8 +617,8 @@ export class SseSubscriptionHandler {
       } catch (err: unknown) {
         this.fireHook(() =>
           callHostMethod(this.hooks, 'onError', [
-            { connectionId, error: err as Error, transport: 'sse' },
-          ]),
+            { connectionId, error: err as Error, transport: 'sse' }
+          ])
         )
         subscriber.error(this.serverError(err, 'SSE registration failed'))
       }
@@ -645,12 +645,12 @@ export class SseSubscriptionHandler {
     if (record) {
       this.fireHook(
         () => callHostMethod(this.hooks, 'onConnect', [buildMeta(record)]),
-        this.options.onConnectFailure === 'close' ? () => subscriber.complete() : undefined,
+        this.options.onConnectFailure === 'close' ? () => subscriber.complete() : undefined
       )
     }
     const heartbeatMs = this.options.sse?.heartbeatMs ?? DEFAULT_HEARTBEAT_MS
     this.heartbeat.start(connectionId, res, heartbeatMs, () =>
-      this.transport.checkStall(connectionId),
+      this.transport.checkStall(connectionId)
     )
   }
 
@@ -670,7 +670,7 @@ export class SseSubscriptionHandler {
         'REALTIME_HOOK_FAILED',
         `Lifecycle hook failed`,
         {},
-        failed.error,
+        failed.error
       )
       onFailure?.()
     })

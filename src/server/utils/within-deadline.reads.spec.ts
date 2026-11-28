@@ -13,7 +13,7 @@ function countingThenable(value: unknown): { thenable: PromiseLike<unknown>; rea
     get then() {
       reads += 1
       return (resolve: (v: unknown) => void) => resolve(value)
-    },
+    }
   }
   return { thenable: thenable as unknown as PromiseLike<unknown>, reads: () => reads }
 }
@@ -27,7 +27,7 @@ function stubborn(): { promise: Promise<unknown>; reads: () => number } {
     get() {
       reads += 1
       return Promise
-    },
+    }
   })
   return { promise, reads: () => reads }
 }
@@ -51,12 +51,12 @@ describe('what a call is asked for, and how often', () => {
     ['absorbed', (t: PromiseLike<unknown>) => absorbed(t)],
     [
       'withinDeadline',
-      async (t: PromiseLike<unknown>) => unboxed(await withinDeadline(t, 1000, options)),
+      async (t: PromiseLike<unknown>) => unboxed(await withinDeadline(t, 1000, options))
     ],
     [
       'firstOf',
-      async (t: PromiseLike<unknown>) => unboxed(await firstOf(t, new Promise(() => undefined))),
-    ],
+      async (t: PromiseLike<unknown>) => unboxed(await firstOf(t, new Promise(() => undefined)))
+    ]
   ])('%s reads then of a thenable once', async (_name, run) => {
     const { thenable, reads } = countingThenable('ok')
 
@@ -71,8 +71,8 @@ describe('what a call is asked for, and how often', () => {
     ['started', (p: Promise<unknown>) => Promise.resolve(started(() => p))],
     [
       'withinDeadline',
-      async (p: Promise<unknown>) => unboxed(await withinDeadline(p, 1000, options)),
-    ],
+      async (p: Promise<unknown>) => unboxed(await withinDeadline(p, 1000, options))
+    ]
   ])(
     '%s reads the constructor of a stubborn promise at most once per await',
     async (_name, run) => {
@@ -81,6 +81,6 @@ describe('what a call is asked for, and how often', () => {
       await run(promise).catch(() => undefined)
 
       expect(reads()).toBeLessThanOrEqual(1)
-    },
+    }
   )
 })

@@ -22,7 +22,7 @@ const authenticator = {
   authenticate: async (ctx) => {
     const user = ctx.query.u
     return typeof user === 'string' && user !== '' ? { userId: user } : null
-  },
+  }
 }
 
 /** Epoch milliseconds with sub-millisecond precision, comparable across local processes. */
@@ -35,20 +35,20 @@ const imports =
         BymaxRealtimeModule.forRoot({
           transport: 'sse',
           authenticator,
-          ...(redis ? { pubsub: new RedisRealtimePubSub({ client: redis }) } : {}),
-        }),
+          ...(redis ? { pubsub: new RedisRealtimePubSub({ client: redis }) } : {})
+        })
       ]
     : [
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
           authenticator,
-          ...(redis ? { websocket: { redisAdapter: { pubClient: redis } } } : {}),
-        }),
+          ...(redis ? { websocket: { redisAdapter: { pubClient: redis } } } : {})
+        })
       ]
 
 const app = await NestFactory.create(
   { module: class BenchModule {}, imports },
-  { logger: ['error'] },
+  { logger: ['error'] }
 )
 if (transport === 'websocket') app.useWebSocketAdapter(new RealtimeIoAdapter(app))
 await app.listen(port, '127.0.0.1')

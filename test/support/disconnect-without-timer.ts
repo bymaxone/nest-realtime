@@ -12,7 +12,7 @@ import type Redis from 'ioredis'
  */
 export function disconnectWithoutTimer(redis: Redis): void {
   jest.useFakeTimers({
-    doNotFake: ['clearTimeout', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'],
+    doNotFake: ['clearTimeout', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask']
   })
   try {
     redis.disconnect()

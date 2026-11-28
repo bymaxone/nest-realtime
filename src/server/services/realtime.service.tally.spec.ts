@@ -25,7 +25,7 @@ describe('RealtimeService.disconnect', () => {
     const service = new RealtimeService(
       { disconnect: jest.fn().mockRejectedValue(new Error('down')) } as unknown as ITransport,
       undefined,
-      tally,
+      tally
     )
     await expect(service.disconnect('c1')).rejects.toThrow('down')
     expect(tally.snapshot().evicted.revoked).toBe(0)
@@ -34,7 +34,7 @@ describe('RealtimeService.disconnect', () => {
   // Scenario: no tally is wired. Expected: the call works.
   it('works without a tally', async () => {
     const service = new RealtimeService({
-      disconnect: jest.fn().mockResolvedValue(undefined),
+      disconnect: jest.fn().mockResolvedValue(undefined)
     } as unknown as ITransport)
     await expect(service.disconnect('c1')).resolves.toBeUndefined()
   })

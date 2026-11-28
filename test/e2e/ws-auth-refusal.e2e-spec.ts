@@ -65,7 +65,7 @@ describe.each([['websocket'], ['polling']])(
     /** Boot the application, connect once and collect what the client sees until it settles. */
     async function connectWith(authenticator: IConnectionAuthenticator): Promise<Outcome> {
       const moduleRef = await Test.createTestingModule({
-        imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })],
+        imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
       }).compile()
       app = moduleRef.createNestApplication()
       app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -74,7 +74,7 @@ describe.each([['websocket'], ['polling']])(
 
       const socket = ioClient(`http://127.0.0.1:${port}`, {
         transports: [transport],
-        reconnection: false,
+        reconnection: false
       })
       client = socket
       const events: string[] = []
@@ -99,7 +99,7 @@ describe.each([['websocket'], ['polling']])(
         authenticate: async () => {
           await doIo()
           return null
-        },
+        }
       })
 
       expect(outcome.events).toEqual(['connect_error'])
@@ -114,7 +114,7 @@ describe.each([['websocket'], ['polling']])(
         authenticate: async () => {
           await doIo()
           throw new Error('session store unreachable')
-        },
+        }
       })
 
       expect(outcome.events).toEqual(['connect_error'])
@@ -127,7 +127,7 @@ describe.each([['websocket'], ['polling']])(
         authenticate: async () => {
           await doIo()
           return { userId: '' }
-        },
+        }
       })
 
       expect(outcome.events).toEqual(['connect_error'])
@@ -146,5 +146,5 @@ describe.each([['websocket'], ['polling']])(
       expect(outcome.events).toEqual(['connect', 'connection:established'])
       expect(authenticate).toHaveBeenCalledTimes(1)
     })
-  },
+  }
 )

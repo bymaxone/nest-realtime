@@ -5,7 +5,7 @@
 import { Logger } from '@nestjs/common'
 import type {
   IOfflineQueueStorage,
-  OfflineQueuedEvent,
+  OfflineQueuedEvent
 } from '../interfaces/offline-queue-storage.interface'
 import { OfflineQueueDeliveryService } from './offline-queue-delivery.service'
 
@@ -20,7 +20,7 @@ function mkStorage(events: OfflineQueuedEvent[] = []): IOfflineQueueStorage {
   return {
     retrieveSince: jest.fn().mockResolvedValue(events),
     acknowledge: jest.fn().mockResolvedValue(undefined),
-    append: jest.fn().mockResolvedValue(undefined),
+    append: jest.fn().mockResolvedValue(undefined)
   }
 }
 
@@ -73,8 +73,8 @@ describe('OfflineQueueDeliveryService', () => {
           expect.objectContaining({
             event: 'REALTIME_OFFLINE_QUEUE_LIMIT',
             limit: 200,
-            message: expect.stringContaining('200-event limit'),
-          }),
+            message: expect.stringContaining('200-event limit')
+          })
         )
       } finally {
         warnSpy.mockRestore()
@@ -95,13 +95,13 @@ describe('OfflineQueueDeliveryService', () => {
         expect(warnSpy).toHaveBeenCalledWith(
           expect.objectContaining({
             message: 'Offline queue retrieve failed',
-            err: expect.objectContaining({ message: 'redis down' }),
-          }),
+            err: expect.objectContaining({ message: 'redis down' })
+          })
         )
         expect(onDeliveryFailure).toHaveBeenCalledWith({
           code: 'REALTIME_TRANSPORT_UNAVAILABLE',
           op: 'offlineRetrieve',
-          error: expect.objectContaining({ message: 'redis down' }),
+          error: expect.objectContaining({ message: 'redis down' })
         })
       } finally {
         warnSpy.mockRestore()
@@ -118,8 +118,8 @@ describe('OfflineQueueDeliveryService', () => {
         await service.retrieve('u1', 'last-1', new Set())
         expect(warnSpy).toHaveBeenCalledWith(
           expect.objectContaining({
-            err: expect.objectContaining({ message: expect.stringContaining('queue-down') }),
-          }),
+            err: expect.objectContaining({ message: expect.stringContaining('queue-down') })
+          })
         )
       } finally {
         warnSpy.mockRestore()
@@ -130,7 +130,7 @@ describe('OfflineQueueDeliveryService', () => {
     it('warns when retrieveSince returns exactly the retrieve limit', async () => {
       // Covers: the `=== RETRIEVE_LIMIT` branch that warns about a potential event gap.
       const events = Array.from<unknown, OfflineQueuedEvent>({ length: RETRIEVE_LIMIT }, (_, i) =>
-        mkEvent(String(i + 1)),
+        mkEvent(String(i + 1))
       )
       const storage = mkStorage(events)
       const service = new OfflineQueueDeliveryService(storage)
@@ -139,7 +139,7 @@ describe('OfflineQueueDeliveryService', () => {
         const result = await service.retrieve('u1', 'last-1', new Set())
         expect(result).toHaveLength(RETRIEVE_LIMIT)
         expect(warnSpy).toHaveBeenCalledWith(
-          expect.objectContaining({ message: expect.stringContaining('limit') }),
+          expect.objectContaining({ message: expect.stringContaining('limit') })
         )
       } finally {
         warnSpy.mockRestore()
@@ -189,8 +189,8 @@ describe('OfflineQueueDeliveryService', () => {
         expect(warnSpy).toHaveBeenCalledWith(
           expect.objectContaining({
             message: 'Offline queue acknowledge failed',
-            err: expect.objectContaining({ message: expect.stringContaining('ack-failure') }),
-          }),
+            err: expect.objectContaining({ message: expect.stringContaining('ack-failure') })
+          })
         )
       } finally {
         warnSpy.mockRestore()

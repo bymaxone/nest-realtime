@@ -7,12 +7,12 @@ export type {
   IConnectionAuthenticator,
   AuthenticationResult,
   ConnectionAuthContext,
-  AuthenticatorCallOptions,
+  AuthenticatorCallOptions
 } from './connection-authenticator.interface'
 export type {
   IConnectionLifecycleHooks,
   ConnectionEventMeta,
-  DeliveryFailure,
+  DeliveryFailure
 } from './connection-lifecycle-hooks.interface'
 export type { IRealtimePubSub, RealtimePubSubMessage } from './realtime-pubsub.interface'
 export type { IOfflineQueueStorage, OfflineQueuedEvent } from './offline-queue-storage.interface'
@@ -28,5 +28,5 @@ export type {
   SseRealtimeModuleOptions,
   WebSocketOptions,
   WebSocketRealtimeModuleAsyncOptions,
-  WebSocketRealtimeModuleOptions,
+  WebSocketRealtimeModuleOptions
 } from './realtime-module-options.interface'

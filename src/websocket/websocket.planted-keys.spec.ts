@@ -25,7 +25,7 @@ const viaForRoot: Make = (options) => BymaxRealtimeWebSocketModule.forRoot(optio
 const viaForRootAsync: Make = (options) =>
   BymaxRealtimeWebSocketModule.forRootAsync({
     transport: 'websocket',
-    useFactory: () => options as never,
+    useFactory: () => options as never
   })
 
 /** `key` planted on the root prototype while `run` runs; what it held under that name is put back when `run` settles. */
@@ -36,7 +36,7 @@ async function planted<T>(key: string, value: unknown, run: () => Promise<T>): P
     value,
     configurable: true,
     enumerable: true,
-    writable: true,
+    writable: true
   })
   try {
     return await run()
@@ -65,13 +65,13 @@ describe('a key planted on the root prototype, over a real handshake', () => {
     key: string,
     value: unknown,
     origin: string,
-    constructorValue?: unknown,
+    constructorValue?: unknown
   ): Promise<Record<string, unknown>> {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const build = (): Promise<TestingModule> =>
       Test.createTestingModule({ imports: [make(options)] }).compile()
     const module = await planted(key, value, () =>
-      constructorValue === undefined ? build() : planted('constructor', constructorValue, build),
+      constructorValue === undefined ? build() : planted('constructor', constructorValue, build)
     )
     app = module.createNestApplication()
     app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -87,13 +87,13 @@ describe('a key planted on the root prototype, over a real handshake', () => {
           await request(`http://127.0.0.1:${port}`)
             .get('/socket.io/?EIO=4&transport=polling')
             .set('Origin', origin)
-        ).headers,
+        ).headers
     )
   }
 
   const registrations: ReadonlyArray<readonly [string, Make]> = [
     ['forRoot', viaForRoot],
-    ['forRootAsync', viaForRootAsync],
+    ['forRootAsync', viaForRootAsync]
   ]
 
   describe.each(registrations)('through %s', (_name, make) => {
@@ -105,7 +105,7 @@ describe('a key planted on the root prototype, over a real handshake', () => {
         { transport: 'websocket', authenticator, websocket: {} },
         'cors',
         OPEN,
-        EVIL,
+        EVIL
       )
 
       expect(headers['access-control-allow-origin']).toBeUndefined()
@@ -120,7 +120,7 @@ describe('a key planted on the root prototype, over a real handshake', () => {
         { transport: 'websocket', authenticator },
         'websocket',
         { cors: OPEN },
-        EVIL,
+        EVIL
       )
 
       expect(headers['access-control-allow-origin']).toBeUndefined()
@@ -135,7 +135,7 @@ describe('a key planted on the root prototype, over a real handshake', () => {
         { transport: 'websocket', authenticator, websocket: { cors: { origin: [GOOD] } } },
         'credentials',
         true,
-        GOOD,
+        GOOD
       )
 
       expect(headers['access-control-allow-credentials']).toBeUndefined()

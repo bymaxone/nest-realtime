@@ -22,8 +22,8 @@ const options = (cors: Record<string, unknown> = {}): never =>
     authenticator,
     websocket: {
       namespace: undefined,
-      cors: { origin: 'https://a.example', credentials: true, maxAge: 600, ...cors },
-    },
+      cors: { origin: 'https://a.example', credentials: true, maxAge: 600, ...cors }
+    }
   }) as never
 
 /** What a call did with `target[key]` replaced by `stub`: its result, or the code of the error it threw. */
@@ -31,7 +31,7 @@ function withReplaced(
   target: object,
   key: PropertyKey,
   stub: unknown,
-  call: () => unknown,
+  call: () => unknown
 ): { result?: unknown; code?: unknown; failure?: unknown } {
   const holder = target as Record<PropertyKey, unknown>
   const original = Object.getOwnPropertyDescriptor(target, key) as PropertyDescriptor
@@ -56,7 +56,7 @@ const REPLACEMENTS: ReadonlyArray<readonly [string, object, PropertyKey, unknown
   ['the iterator of an array', Array.prototype, Symbol.iterator, throws],
   ['Set', globalThis, 'Set', throws],
   ['Array.prototype.includes', Array.prototype, 'includes', throws],
-  ['Array.prototype.some', Array.prototype, 'some', throws],
+  ['Array.prototype.some', Array.prototype, 'some', throws]
 ]
 
 describe('dropUnset does not use a built-in a host can replace', () => {
@@ -64,12 +64,12 @@ describe('dropUnset does not use a built-in a host can replace', () => {
   // it is written: no option of it is dropped, and the one that holds nothing is.
   it.each(REPLACEMENTS)('keeps the cors block when %s is replaced', (_name, target, key, stub) => {
     const outcome = withReplaced(target, key, stub, () =>
-      dropUnset(options({ methods: undefined })),
+      dropUnset(options({ methods: undefined }))
     )
 
     expect(outcome.failure).toBeUndefined()
     expect(structuredClone((outcome.result as { websocket: unknown }).websocket)).toStrictEqual({
-      cors: { origin: 'https://a.example', credentials: true, maxAge: 600 },
+      cors: { origin: 'https://a.example', credentials: true, maxAge: 600 }
     })
   })
 
@@ -80,7 +80,7 @@ describe('dropUnset does not use a built-in a host can replace', () => {
       Object,
       'freeze',
       (value: unknown) => value,
-      () => applyDefaults(options()),
+      () => applyDefaults(options())
     )
 
     expect(outcome.failure).toBeUndefined()
@@ -91,7 +91,7 @@ describe('dropUnset does not use a built-in a host can replace', () => {
 describe('maxAge of the cors block', () => {
   const refusal = (received: string): Error =>
     new Error(
-      `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.maxAge must be a non-negative integer, received ${received}`,
+      `[BymaxRealtimeModule] REALTIME_INVALID_OPTIONS: options.websocket.cors.maxAge must be a non-negative integer, received ${received}`
     )
 
   // Scenario: a maxAge that is not a count of seconds. Expected: refused at boot, naming the type and never the value.
@@ -103,7 +103,7 @@ describe('maxAge of the cors block', () => {
     ['600', 'a string'],
     [true, 'a boolean'],
     [{}, 'an object'],
-    [[600], 'an array'],
+    [[600], 'an array']
   ])('refuses %p', (maxAge, received) => {
     expect(() => validateOptions(options({ maxAge }))).toThrow(refusal(received))
   })
@@ -121,7 +121,7 @@ describe('extraProviders does not use a built-in a host can replace', () => {
       Array,
       'isArray',
       () => true,
-      () => assertExtraProviders({ x: 1 }),
+      () => assertExtraProviders({ x: 1 })
     )
 
     expect(outcome.code).toBe('REALTIME_INVALID_OPTIONS')
@@ -133,7 +133,7 @@ describe('extraProviders does not use a built-in a host can replace', () => {
       Array.prototype,
       'forEach',
       () => undefined,
-      () => assertExtraProviders([null]),
+      () => assertExtraProviders([null])
     )
 
     expect(outcome.code).toBe('REALTIME_INVALID_OPTIONS')

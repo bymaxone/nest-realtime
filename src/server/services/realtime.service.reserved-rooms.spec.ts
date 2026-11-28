@@ -20,7 +20,7 @@ function mockTransport(): jest.Mocked<ITransport> {
     broadcast: jest.fn().mockResolvedValue(undefined),
     joinRoom: jest.fn().mockResolvedValue(undefined),
     leaveRoom: jest.fn().mockResolvedValue(undefined),
-    disconnect: jest.fn().mockResolvedValue(undefined),
+    disconnect: jest.fn().mockResolvedValue(undefined)
   } as unknown as jest.Mocked<ITransport>
 }
 
@@ -30,7 +30,7 @@ const RESERVED = [
   'connection:c-1',
   'user:',
   'tenant:',
-  'connection:',
+  'connection:'
 ]
 const FREE = [
   'resource:invoice:1',
@@ -39,7 +39,7 @@ const FREE = [
   'users:1',
   'User:1',
   'x-user:1',
-  ' user:1',
+  ' user:1'
 ]
 
 describe('RealtimeService — reserved room names', () => {
@@ -52,12 +52,12 @@ describe('RealtimeService — reserved room names', () => {
 
       const failure = await service[operation]('c-1', room).then(
         () => undefined,
-        (error: unknown) => error as Error & { code?: string },
+        (error: unknown) => error as Error & { code?: string }
       )
 
       expect(failure?.code).toBe(REALTIME_ERROR_CODES.AUTH_FAILED)
       expect(failure?.message).toMatch(
-        new RegExp(`^\\[RealtimeService\\] REALTIME_AUTH_FAILED: ${operation}: `),
+        new RegExp(`^\\[RealtimeService\\] REALTIME_AUTH_FAILED: ${operation}: `)
       )
       expect(failure?.message).toContain('`roomId`')
       expect(failure?.message).toMatch(/reserved prefix "(user|tenant|connection):"/)

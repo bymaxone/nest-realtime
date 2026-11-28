@@ -10,7 +10,7 @@ import {
   mkConnections,
   mkOptions,
   mkRealtime,
-  mkRecord,
+  mkRecord
 } from '../../../test/fixtures/reauthentication/harness'
 
 const realNow = Date.now
@@ -33,13 +33,13 @@ describe('ReauthenticationService reads the clock it started with', () => {
       mkConnections([record]),
       mkRealtime(),
       mkAuth(revalidate),
-      mkOptions({ onFailure: 'disconnect', cacheTtlMs: 60_000 }),
+      mkOptions({ onFailure: 'disconnect', cacheTtlMs: 60_000 })
     )
     Date.now = () => record.revalidatedAt as number
 
     await expect(service.runCycle()).rejects.toMatchObject({
       code: 'REALTIME_TRANSPORT_UNAVAILABLE',
-      message: expect.stringContaining('Date.now was replaced after the library loaded'),
+      message: expect.stringContaining('Date.now was replaced after the library loaded')
     })
   })
 
@@ -53,7 +53,7 @@ describe('ReauthenticationService reads the clock it started with', () => {
       mkConnections([record]),
       realtime,
       mkAuth(revalidate),
-      mkOptions({ onFailure: 'disconnect', cacheTtlMs: 60_000 }),
+      mkOptions({ onFailure: 'disconnect', cacheTtlMs: 60_000 })
     )
 
     await service.runCycle()

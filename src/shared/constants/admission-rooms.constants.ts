@@ -17,5 +17,5 @@ export const ADMISSION_ROOM_LIMITS = {
   /** The most rooms one authentication result may carry. */
   MAX_ROOMS: 32,
   /** The longest room name, in UTF-16 code units (`String.prototype.length`). */
-  MAX_ROOM_NAME_LENGTH: 256,
+  MAX_ROOM_NAME_LENGTH: 256
 } as const

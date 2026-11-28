@@ -29,7 +29,7 @@ describe('awaitable', () => {
       getPrototypeOf(target) {
         reads.push('getPrototypeOf')
         return Reflect.getPrototypeOf(target)
-      },
+      }
     })
 
     expect(() => awaitable(proxy)).toThrow(expect.objectContaining(REFUSED) as Error)
@@ -41,13 +41,13 @@ describe('awaitable', () => {
     'passes %p through',
     (value) => {
       expect(awaitable(value as never)).toBe(value)
-    },
+    }
   )
 
   // Scenario: a Proxy over a function. Expected: refused as well.
   it('refuses a Proxy over a function', () => {
     expect(() => awaitable(new Proxy(() => 1, {}) as never)).toThrow(
-      expect.objectContaining(REFUSED) as Error,
+      expect.objectContaining(REFUSED) as Error
     )
   })
 })
@@ -71,7 +71,7 @@ describe('returnable', () => {
 
     expect(returnable(longest)).toBe(longest)
     expect(() => returnable(chainOf(64))).toThrow(
-      `${PREFIX}an object a decision returns has a prototype chain that is too deep`,
+      `${PREFIX}an object a decision returns has a prototype chain that is too deep`
     )
   })
 
@@ -87,17 +87,17 @@ describe('returnable', () => {
   // reason named.
   it.each([
     ['as the value', () => new Proxy({}, {})],
-    ['as the prototype', () => Object.create(new Proxy({}, {})) as object],
+    ['as the prototype', () => Object.create(new Proxy({}, {})) as object]
   ])('refuses a Proxy %s', (_where, make) => {
     expect(() => returnable(make())).toThrow(
-      `${PREFIX}an object a decision returns, or one it inherits from, is a Proxy`,
+      `${PREFIX}an object a decision returns, or one it inherits from, is a Proxy`
     )
   })
 
   // Scenario: a `then` on the value itself. Expected: refused with the reason named.
   it('refuses a then on the value, with the reason named', () => {
     expect(() => returnable({ then: () => 1 })).toThrow(
-      `${PREFIX}an object a decision returns, or one it inherits from, holds a then`,
+      `${PREFIX}an object a decision returns, or one it inherits from, holds a then`
     )
   })
 })
@@ -113,6 +113,6 @@ describe('unproxied', () => {
     'passes %p through',
     (value) => {
       expect(unproxied(value)).toBe(value)
-    },
+    }
   )
 })

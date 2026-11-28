@@ -31,9 +31,9 @@ describe('SSE handshake with a Promise built-in replaced after load', () => {
       imports: [
         BymaxRealtimeModule.forRoot({
           transport: 'sse',
-          authenticator: { authenticate: async () => null },
-        }),
-      ],
+          authenticator: { authenticate: async () => null }
+        })
+      ]
     }).compile()
     app = moduleRef.createNestApplication()
     await app.init()
@@ -67,13 +67,13 @@ describe('SSE handshake with a Promise built-in replaced after load', () => {
               (res) => {
                 resolve(res.statusCode ?? -1)
                 req.destroy()
-              },
+              }
             )
             req.on('error', () => resolve(-1))
-          }),
+          })
       )
 
       expect(status).toBe(401)
-    },
+    }
   )
 })

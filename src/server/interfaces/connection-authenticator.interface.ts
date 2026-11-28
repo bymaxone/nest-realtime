@@ -156,7 +156,7 @@ export interface IConnectionAuthenticator {
    */
   authenticate(
     context: ConnectionAuthContext,
-    options?: AuthenticatorCallOptions,
+    options?: AuthenticatorCallOptions
   ): Promise<AuthenticationResult | null>
 
   /**
@@ -173,6 +173,6 @@ export interface IConnectionAuthenticator {
   revalidate?(
     connectionId: string,
     originalAuth: AuthenticationResult,
-    options?: AuthenticatorCallOptions,
+    options?: AuthenticatorCallOptions
   ): Promise<boolean>
 }

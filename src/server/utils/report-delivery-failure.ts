@@ -5,7 +5,7 @@
 import type { Logger } from '@nestjs/common'
 import type {
   DeliveryFailure,
-  IConnectionLifecycleHooks,
+  IConnectionLifecycleHooks
 } from '../interfaces/connection-lifecycle-hooks.interface'
 import { describeError } from './describe-error'
 import { logEvent } from './log-event'
@@ -25,7 +25,7 @@ export function reportDeliveryFailure(
   logger: Logger,
   hooks: IConnectionLifecycleHooks | undefined,
   failure: Omit<DeliveryFailure, 'error'> & { readonly error: unknown },
-  what: string,
+  what: string
 ): void {
   logEvent(
     logger,
@@ -34,13 +34,13 @@ export function reportDeliveryFailure(
     `${what}`,
     {
       code: failure.code,
-      op: failure.op,
+      op: failure.op
     },
-    failure.error,
+    failure.error
   )
   const reported: DeliveryFailure = {
     ...failure,
-    error: failure.error instanceof Error ? failure.error : new Error(describeError(failure.error)),
+    error: failure.error instanceof Error ? failure.error : new Error(describeError(failure.error))
   }
   void Promise.resolve()
     .then(() => callHostMethod(hooks, 'onDeliveryFailure', [reported]))
@@ -51,9 +51,9 @@ export function reportDeliveryFailure(
         'REALTIME_HOOK_FAILED',
         `onDeliveryFailure hook failed`,
         {
-          hook: 'onDeliveryFailure',
+          hook: 'onDeliveryFailure'
         },
-        err,
+        err
       )
     })
 }

@@ -18,7 +18,7 @@ export function recordSpans(): { spans: RecordedSpan[]; stop: () => void } {
   const spans: RecordedSpan[] = []
   const make = (
     name: string,
-    options?: { attributes?: Record<string, unknown> },
+    options?: { attributes?: Record<string, unknown> }
   ): RecordedSpan & {
     setStatus(status: { code: number; message?: string }): void
     end(): void
@@ -42,7 +42,7 @@ export function recordSpans(): { spans: RecordedSpan[]; stop: () => void } {
         span.exceptions += 1
       },
       setAttribute() {},
-      spanContext: () => ({}),
+      spanContext: () => ({})
     }
     spans.push(span)
     return span
@@ -54,7 +54,7 @@ export function recordSpans(): { spans: RecordedSpan[]; stop: () => void } {
       const options = (rest.length > 1 ? rest[0] : undefined) as
         { attributes?: Record<string, unknown> } | undefined
       return fn(make(name, options))
-    },
+    }
   }
   trace.setGlobalTracerProvider({ getTracer: () => tracer } as never)
   return { spans, stop: () => trace.disable() }

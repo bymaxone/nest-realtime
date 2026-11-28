@@ -10,7 +10,7 @@ import type { Request, Response } from 'express'
 import { SseSubscriptionHandler } from '../../src/server/transports/sse/sse-subscription.handler'
 import type {
   SseTransport,
-  RegisterSseConnectionParams,
+  RegisterSseConnectionParams
 } from '../../src/server/transports/sse/sse.transport'
 import type { HeartbeatService } from '../../src/server/transports/sse/heartbeat.service'
 import type { BymaxRealtimeModuleOptions } from '../../src/server/interfaces/realtime-module-options.interface'
@@ -18,7 +18,7 @@ import type { IConnectionLifecycleHooks } from '../../src/server/interfaces/conn
 import type { ConnectionRecord } from '../../src/server/services/connection-registry.service'
 import type {
   AuthenticationResult,
-  IConnectionAuthenticator,
+  IConnectionAuthenticator
 } from '../../src/server/interfaces/connection-authenticator.interface'
 
 const FIXED_AUTH: AuthenticationResult = { userId: 'u1', tenantId: 't1', roles: ['user'] }
@@ -34,7 +34,7 @@ function mkRecord(id = randomUUID(), userId = 'u1'): ConnectionRecord {
     connectedAt: new Date(),
     subject: new Subject<MessageEvent>(),
     close$: new Subject<void>(),
-    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined },
+    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined }
   }
 }
 
@@ -60,7 +60,7 @@ function mkTransport(auth: AuthenticationResult | null, record: ConnectionRecord
     getReplayEvents: jest.fn().mockReturnValue([]),
     connectionsForUser: jest.fn().mockReturnValue([]),
     getConnection: jest.fn().mockReturnValue(record),
-    emitConnectionEvent: true,
+    emitConnectionEvent: true
   } as unknown as SseTransport & { _subject?: Subject<MessageEvent>; _close$?: Subject<void> }
 
   return {
@@ -72,7 +72,7 @@ function mkTransport(auth: AuthenticationResult | null, record: ConnectionRecord
     /** Returns the close$ after handle() resolves. */
     get close$(): Subject<void> {
       return capturedClose$!
-    },
+    }
   }
 }
 
@@ -111,8 +111,8 @@ describe('Connection lifecycle hooks — integration', () => {
         connectionId: record.connectionId,
         userId: 'u1',
         tenantId: 't1',
-        transport: 'sse',
-      }),
+        transport: 'sse'
+      })
     )
   })
 
@@ -145,7 +145,7 @@ describe('Connection lifecycle hooks — integration', () => {
     stream$.subscribe({
       complete: () => {
         completed = true
-      },
+      }
     })
     // Error the subject created inside handle (captured via registerConnection mock).
     ref.subject.error(new Error('upstream-error'))
@@ -156,8 +156,8 @@ describe('Connection lifecycle hooks — integration', () => {
     expect(onError).toHaveBeenCalledWith(
       expect.objectContaining({
         error: expect.objectContaining({ message: 'upstream-error' }),
-        transport: 'sse',
-      }),
+        transport: 'sse'
+      })
     )
   })
 

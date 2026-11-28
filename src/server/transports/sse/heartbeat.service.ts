@@ -47,12 +47,12 @@ export class HeartbeatService {
     connectionId: string,
     res: HeartbeatWritable,
     intervalMs: number,
-    onTick?: () => void,
+    onTick?: () => void
   ): void {
     if (intervalMs < HEARTBEAT_MIN_MS || intervalMs > HEARTBEAT_MAX_MS) {
       throw realtimeError(
         REALTIME_ERROR_CODES.INVALID_OPTIONS,
-        `heartbeatMs must be between ${HEARTBEAT_MIN_MS} and ${HEARTBEAT_MAX_MS} ms, received ${describeReceived(intervalMs)}`,
+        `heartbeatMs must be between ${HEARTBEAT_MIN_MS} and ${HEARTBEAT_MAX_MS} ms, received ${describeReceived(intervalMs)}`
       )
     }
     this.stop(connectionId)

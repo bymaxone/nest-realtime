@@ -5,7 +5,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   REALTIME_PUBSUB_TOKEN,
-  REALTIME_TRANSPORT_TOKEN,
+  REALTIME_TRANSPORT_TOKEN
 } from '../constants/injection-tokens.constants'
 import type { IRealtimePubSub } from '../interfaces/realtime-pubsub.interface'
 import type { ITransport } from '../interfaces/transport.interface'
@@ -28,7 +28,7 @@ export class RealtimeService {
     @Inject(REALTIME_TRANSPORT_TOKEN) private readonly transport: ITransport,
     @Optional() @Inject(REALTIME_PUBSUB_TOKEN) private readonly pubsub?: IRealtimePubSub,
     // Optional so the service can be unit-constructed in isolation; the module always provides it.
-    @Optional() @Inject(RealtimeMetricsTally) private readonly tally?: RealtimeMetricsTally,
+    @Optional() @Inject(RealtimeMetricsTally) private readonly tally?: RealtimeMetricsTally
   ) {}
 
   /**

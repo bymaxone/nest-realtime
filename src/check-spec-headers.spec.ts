@@ -47,7 +47,7 @@ function run(root: string, baselineText: string, ...args: string[]): Result {
   const result = spawnSync(
     process.execPath,
     [SCRIPT, '--root', root, '--baseline', join(root, 'baseline.json'), ...args],
-    { encoding: 'utf8' },
+    { encoding: 'utf8' }
   )
   return { status: result.status, output: `${result.stdout}${result.stderr}` }
 }
@@ -71,7 +71,7 @@ describe('check-spec-headers', () => {
     it('accepts a purpose with any layer word, in either form, behind a byte-order mark', () => {
       expect(problemOf(GOOD)).toBeNull()
       expect(
-        problemOf('﻿/**\n * What the widget spec covers in detail. Layer: application.\n */\n'),
+        problemOf('﻿/**\n * What the widget spec covers in detail. Layer: application.\n */\n')
       ).toBeNull()
       for (const layer of [
         'transport',
@@ -79,10 +79,10 @@ describe('check-spec-headers', () => {
         'utils',
         'e2e',
         'test-fixture',
-        'react',
+        'react'
       ]) {
         expect(
-          problemOf(`/**\n * Specs of the widget and what it accepts.\n * @layer ${layer}\n */\n`),
+          problemOf(`/**\n * Specs of the widget and what it accepts.\n * @layer ${layer}\n */\n`)
         ).toBeNull()
       }
     })
@@ -93,17 +93,17 @@ describe('check-spec-headers', () => {
     it('refuses a spec that does not open with a /** */ block comment', () => {
       expect(problemOf(HEADERLESS)).toContain('does not open with a /** */ block comment')
       expect(problemOf('// Specs of the widget\nimport x from "x"\n')).toContain(
-        'does not open with a /** */ block comment',
+        'does not open with a /** */ block comment'
       )
       expect(problemOf('/* Specs of the widget @layer transport */\n')).toContain(
-        'does not open with a /** */ block comment',
+        'does not open with a /** */ block comment'
       )
     })
 
     // Scenario: a header that states a purpose and no layer. Expected: it fails, naming the marker.
     it('refuses a header without a layer marker', () => {
       expect(problemOf('/**\n * Specs of the widget and what it accepts.\n */\n')).toContain(
-        'header has no layer marker',
+        'header has no layer marker'
       )
     })
 
@@ -112,7 +112,7 @@ describe('check-spec-headers', () => {
     // what it covers.
     it('refuses a header that states a layer but not what the file tests', () => {
       expect(problemOf('/**\n * @fileoverview Widget.\n * @layer transport\n */\n')).toContain(
-        'header states a layer but not what the file tests',
+        'header states a layer but not what the file tests'
       )
     })
   })
@@ -126,7 +126,7 @@ describe('check-spec-headers', () => {
         'src/a.spec.ts': HEADERLESS,
         'src/react/b.spec.tsx': HEADERLESS,
         'test/e2e/c-spec.ts': HEADERLESS,
-        'src/helper.ts': HEADERLESS,
+        'src/helper.ts': HEADERLESS
       })
 
       const result = run(root, '{"files":[]}')
@@ -170,7 +170,7 @@ describe('check-spec-headers', () => {
 
       expect(fixed.status).toBe(1)
       expect(fixed.output).toContain(
-        'src/fixed.spec.ts is on the baseline but now has a valid header',
+        'src/fixed.spec.ts is on the baseline but now has a valid header'
       )
       expect(fixed.output).toContain('Remove its entry.')
       expect(gone.status).toBe(1)
@@ -198,14 +198,14 @@ describe('check-spec-headers', () => {
       writeFileSync(join(root, 'baseline.json'), '{"files":[]}')
       execFileSync('git', ['add', '-A'], { cwd: root })
       execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base'], {
-        cwd: root,
+        cwd: root
       })
 
       const widened = run(root, '{"files":["src/old.spec.ts"]}', '--base', 'HEAD')
 
       expect(widened.status).toBe(1)
       expect(widened.output).toContain(
-        'src/old.spec.ts is on the baseline but the base revision does not have it',
+        'src/old.spec.ts is on the baseline but the base revision does not have it'
       )
       writeFileSync(join(root, 'baseline.json'), '{"files":["src/old.spec.ts"]}')
       execFileSync('git', ['add', '-A'], { cwd: root })
@@ -213,8 +213,8 @@ describe('check-spec-headers', () => {
         'git',
         ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'listed'],
         {
-          cwd: root,
-        },
+          cwd: root
+        }
       )
       expect(run(root, '{"files":["src/old.spec.ts"]}', '--base', 'HEAD').status).toBe(0)
     })

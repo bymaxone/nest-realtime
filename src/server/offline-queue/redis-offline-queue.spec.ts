@@ -14,7 +14,7 @@ function makeFakePipeline(execResult: [Error | null, unknown][] | null) {
     zadd: jest.fn(),
     zremrangebyrank: jest.fn(),
     expire: jest.fn(),
-    exec: jest.fn().mockResolvedValue(execResult),
+    exec: jest.fn().mockResolvedValue(execResult)
   }
 }
 
@@ -22,7 +22,7 @@ function makeFakePipeline(execResult: [Error | null, unknown][] | null) {
 function fakeClientWithPipeline(execResult: [Error | null, unknown][] | null): Redis {
   const pipeline = makeFakePipeline(execResult)
   return {
-    pipeline: jest.fn().mockReturnValue(pipeline),
+    pipeline: jest.fn().mockReturnValue(pipeline)
   } as unknown as Redis
 }
 
@@ -204,8 +204,8 @@ describe('RedisOfflineQueue', () => {
       client: fakeClientWithPipeline([
         [boom, null],
         [null, 1],
-        [null, 1],
-      ]),
+        [null, 1]
+      ])
     })
     await expect(queue.append('u1', mkEvent('1-0'))).rejects.toThrow('boom')
   })

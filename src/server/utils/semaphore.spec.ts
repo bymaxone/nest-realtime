@@ -16,7 +16,7 @@ function held(): { task: () => Promise<string>; release: () => void; started: ()
       return 'done'
     },
     release,
-    started: () => started,
+    started: () => started
   }
 }
 
@@ -65,7 +65,7 @@ describe('Semaphore', () => {
     const running = [
       semaphore.run(first.task),
       semaphore.run(async () => void order.push(2)),
-      semaphore.run(async () => void order.push(3)),
+      semaphore.run(async () => void order.push(3))
     ]
 
     first.release()

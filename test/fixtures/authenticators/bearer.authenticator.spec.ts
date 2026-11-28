@@ -4,7 +4,7 @@
  */
 import type {
   AuthenticationResult,
-  ConnectionAuthContext,
+  ConnectionAuthContext
 } from '../../../src/server/interfaces/connection-authenticator.interface'
 import { BearerAuthenticator } from './bearer.authenticator'
 
@@ -18,7 +18,7 @@ function mkCtx(authorization?: string): ConnectionAuthContext {
     query: {},
     ip: '127.0.0.1',
     userAgent: 'jest',
-    transport: 'websocket',
+    transport: 'websocket'
   }
 }
 

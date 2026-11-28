@@ -13,7 +13,7 @@ import type { HeartbeatService } from '../../src/server/transports/sse/heartbeat
 import type { BymaxRealtimeModuleOptions } from '../../src/server/interfaces/realtime-module-options.interface'
 import type {
   AuthenticationResult,
-  IConnectionAuthenticator,
+  IConnectionAuthenticator
 } from '../../src/server/interfaces/connection-authenticator.interface'
 import type { ConnectionRecord } from '../../src/server/services/connection-registry.service'
 
@@ -30,7 +30,7 @@ function mkRecord(userId = 'replay-u1'): ConnectionRecord {
     connectedAt: new Date(),
     subject: new Subject<MessageEvent>(),
     close$: new Subject<void>(),
-    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined },
+    originalAuth: { userId, tenantId: 't1', roles: undefined, metadata: undefined }
   }
 }
 
@@ -38,7 +38,7 @@ function mkTransport(
   auth: AuthenticationResult | null,
   record: ConnectionRecord,
   replayEvents: MessageEvent[],
-  emitConnectionEvent = false,
+  emitConnectionEvent = false
 ) {
   return {
     admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
@@ -49,7 +49,7 @@ function mkTransport(
     getReplayEvents: jest.fn().mockReturnValue(replayEvents),
     connectionsForUser: jest.fn().mockReturnValue([]),
     getConnection: jest.fn().mockReturnValue(record),
-    emitConnectionEvent,
+    emitConnectionEvent
   } as unknown as SseTransport
 }
 
@@ -61,7 +61,7 @@ function mkReq(lastEventId?: string): Request {
   return {
     headers: lastEventId !== undefined ? { 'last-event-id': lastEventId } : {},
     query: {},
-    ip: '127.0.0.1',
+    ip: '127.0.0.1'
   } as unknown as Request
 }
 
@@ -73,7 +73,7 @@ function mkOptions(): BymaxRealtimeModuleOptions {
   return {
     transport: 'sse',
     authenticator: {} as IConnectionAuthenticator,
-    sse: { emitConnectionEvent: false },
+    sse: { emitConnectionEvent: false }
   }
 }
 
@@ -90,7 +90,7 @@ describe('Last-Event-ID replay — integration', () => {
   it('emits replay events before live events when Last-Event-ID is set', async () => {
     const replay: MessageEvent[] = [
       { id: '2', type: 'chat', data: { text: 'hello' } },
-      { id: '3', type: 'chat', data: { text: 'world' } },
+      { id: '3', type: 'chat', data: { text: 'world' } }
     ]
     const record = mkRecord()
     const transport = mkTransport(FIXED_AUTH, record, replay)
@@ -139,7 +139,7 @@ describe('Last-Event-ID replay — integration', () => {
     const replay: MessageEvent[] = [
       { id: 'a', type: 'order', data: { position: 1 } },
       { id: 'b', type: 'order', data: { position: 2 } },
-      { id: 'c', type: 'order', data: { position: 3 } },
+      { id: 'c', type: 'order', data: { position: 3 } }
     ]
     const record = mkRecord()
     const transport = mkTransport(FIXED_AUTH, record, replay)

@@ -27,14 +27,14 @@ const LISTED = 'https://app.example'
 /** Boots a real HTTP server with the adapter's Socket.IO server attached, from the options given. */
 async function boot(
   websocket: NonNullable<BymaxRealtimeModuleOptions['websocket']>,
-  serverOptions: Record<string, unknown> = {},
+  serverOptions: Record<string, unknown> = {}
 ): Promise<Booted> {
   const http: HttpServer = createServer()
   await new Promise<void>((done) => http.listen(0, '127.0.0.1', done))
   // Nest's adapter takes anything that is not an application as the HTTP server to attach to, and this adapter reads
   // its options from `get`, so the server carries both.
   const app = Object.assign(http, {
-    get: (token: symbol) => (token === REALTIME_OPTIONS_TOKEN ? { websocket } : undefined),
+    get: (token: symbol) => (token === REALTIME_OPTIONS_TOKEN ? { websocket } : undefined)
   })
   let server: { close: () => Promise<void>; engine: { opts: { transports: unknown } } }
   try {
@@ -49,7 +49,7 @@ async function boot(
     close: async () => {
       await server.close()
       if (http.listening) await new Promise<void>((done) => http.close(() => done()))
-    },
+    }
   }
 }
 
@@ -76,7 +76,7 @@ function status(
   port: number,
   path: string,
   headers: Record<string, string | string[]> = {},
-  upgrade = true,
+  upgrade = true
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const req = httpRequest({
@@ -89,11 +89,11 @@ function status(
               Connection: 'Upgrade',
               Upgrade: 'websocket',
               'Sec-WebSocket-Version': '13',
-              'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
+              'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ=='
             }
           : {}),
-        ...headers,
-      },
+        ...headers
+      }
     })
     req.on('upgrade', (_res, socket) => {
       socket.destroy()
@@ -133,7 +133,7 @@ describe('the origin policy on a real engine.io server', () => {
     const client = connect(`http://127.0.0.1:${port}`, {
       transports: ['websocket'],
       reconnection: false,
-      extraHeaders: origin === undefined ? {} : { Origin: origin },
+      extraHeaders: origin === undefined ? {} : { Origin: origin }
     })
     clients.push(client)
     return new Promise((resolve) => {
@@ -154,7 +154,7 @@ describe('the origin policy on a real engine.io server', () => {
     ['the listed origin in another case', 'https://APP.example'],
     ['the listed origin with a trailing slash', `${LISTED}/`],
     ['the string null', 'null'],
-    ['two origins joined by a comma', `${LISTED}, https://evil.example`],
+    ['two origins joined by a comma', `${LISTED}, https://evil.example`]
   ])('refuses %s ', async (_name, origin) => {
     booted = await boot({ allowedOrigins: [LISTED] })
     expect(await status(booted.port, WS, { Origin: origin })).toBe(FORBIDDEN)
@@ -175,7 +175,7 @@ describe('the origin policy on a real engine.io server', () => {
   // Scenario: polling, including JSONP, from the listed origin. Expected: refused before allowRequest, as an unknown transport.
   it.each([
     ['polling', POLLING],
-    ['JSONP polling', `${POLLING}&j=0`],
+    ['JSONP polling', `${POLLING}&j=0`]
   ])('refuses %s from a listed origin', async (_name, path) => {
     booted = await boot({ allowedOrigins: [LISTED] })
     expect(await status(booted.port, path, { Origin: LISTED }, false)).toBe(UNKNOWN_TRANSPORT)
@@ -187,13 +187,13 @@ describe('the origin policy on a real engine.io server', () => {
     ['one sid', (id: string) => `${WS}&sid=${id}`],
     ['a repeated sid', (id: string) => `${WS}&sid=a&sid=${id}`],
     ['an encoded key', (id: string) => `${WS}&%73id=${id}`],
-    ['an empty sid', () => `${WS}&sid=`],
+    ['an empty sid', () => `${WS}&sid=`]
   ])('refuses a request with %s', async (_name, path) => {
     booted = await boot({ allowedOrigins: [LISTED] })
     const live = await open(booted.port, LISTED)
     const id = (live as ClientSocket).io.engine.id as string
     expect(await status(booted.port, path(id), { Origin: 'https://evil.example' })).toBe(
-      BAD_REQUEST,
+      BAD_REQUEST
     )
     expect((live as ClientSocket).connected).toBe(true)
   })
@@ -229,8 +229,8 @@ describe('the origin policy on a real engine.io server', () => {
           allowRequest: (_req: unknown, cb: (m: null, ok: boolean) => void) => {
             calls.push('host')
             cb(null, false)
-          },
-        },
+          }
+        }
       )
       expect(await status(booted.port, WS, { Origin: LISTED })).toBe(HOST_FORBIDDEN)
       expect(await status(booted.port, POLLING, { Origin: LISTED }, false)).toBe(UNKNOWN_TRANSPORT)
@@ -249,8 +249,8 @@ describe('the origin policy on a real engine.io server', () => {
         { allowedOrigins: [LISTED] },
         {
           allowRequest: (_req: unknown, cb: (m: null, ok: boolean) => void) =>
-            setTimeout(() => cb(null, true), 5),
-        },
+            setTimeout(() => cb(null, true), 5)
+        }
       )
       expect(await status(booted.port, WS, { Origin: LISTED })).toBe('101')
     })
@@ -261,8 +261,8 @@ describe('the origin policy on a real engine.io server', () => {
         {
           allowRequest: () => {
             throw new Error('boom')
-          },
-        },
+          }
+        }
       )
       expect(await status(booted.port, WS, { Origin: LISTED })).toBe(FORBIDDEN)
     })
@@ -274,8 +274,8 @@ describe('the origin policy on a real engine.io server', () => {
           allowRequest: (_req: unknown, cb: (m: null, ok: boolean) => void) => {
             cb(null, false)
             cb(null, true)
-          },
-        },
+          }
+        }
       )
       expect(await status(booted.port, WS, { Origin: LISTED })).toBe(HOST_FORBIDDEN)
     })
@@ -286,7 +286,7 @@ describe('the origin policy on a real engine.io server', () => {
   it('keeps websocket as the only transport whatever the host lists', async () => {
     booted = await boot(
       { allowedOrigins: [LISTED] },
-      { transports: ['webtransport', 'polling', 'websocket'] },
+      { transports: ['webtransport', 'polling', 'websocket'] }
     )
     expect(booted.engineTransports).toStrictEqual(['websocket'])
   })
@@ -298,7 +298,7 @@ describe('the origin policy on a real engine.io server', () => {
     await new Promise<void>((done) => http.listen(0, '127.0.0.1', done))
     const app = Object.assign(http, {
       get: (token: symbol) =>
-        token === REALTIME_OPTIONS_TOKEN ? { websocket: { allowedOrigins: [LISTED] } } : undefined,
+        token === REALTIME_OPTIONS_TOKEN ? { websocket: { allowedOrigins: [LISTED] } } : undefined
     })
     const namespace = new RealtimeIoAdapter(app as never).create(0, { namespace: '/chat' } as never)
     const port = (http.address() as AddressInfo).port
@@ -314,7 +314,7 @@ describe('the origin policy on a real engine.io server', () => {
     // An application context with no HTTP server of its own, so the adapter listens on the port it is given.
     const context = Object.assign(Object.create(NestApplicationContext.prototype), {
       get: (token: symbol) =>
-        token === REALTIME_OPTIONS_TOKEN ? { websocket: { allowedOrigins: [LISTED] } } : undefined,
+        token === REALTIME_OPTIONS_TOKEN ? { websocket: { allowedOrigins: [LISTED] } } : undefined
     })
     const probe = createServer()
     await new Promise<void>((done) => probe.listen(0, '127.0.0.1', done))
@@ -326,7 +326,7 @@ describe('the origin policy on a real engine.io server', () => {
     }
     try {
       await new Promise<void>((done) =>
-        server.httpServer.listening ? done() : server.httpServer.once('listening', () => done()),
+        server.httpServer.listening ? done() : server.httpServer.once('listening', () => done())
       )
       expect(await status(free, WS, { Origin: 'https://evil.example' })).toBe(FORBIDDEN)
       expect(await status(free, WS, { Origin: LISTED })).toBe('101')
@@ -338,7 +338,7 @@ describe('the origin policy on a real engine.io server', () => {
   // Scenario: the options cannot be applied together. Expected: the server is refused at boot.
   it('refuses a cors origin beside allowedOrigins', async () => {
     await expect(
-      boot({ allowedOrigins: [LISTED], cors: { origin: 'https://other.example' } }),
+      boot({ allowedOrigins: [LISTED], cors: { origin: 'https://other.example' } })
     ).rejects.toThrow(/allowedOrigins cannot be set together/)
   })
 
@@ -349,7 +349,7 @@ describe('the origin policy on a real engine.io server', () => {
 
   it('refuses a gateway cors origin beside allowedOrigins', async () => {
     await expect(boot({ allowedOrigins: [LISTED] }, { cors: { origin: '*' } })).rejects.toThrow(
-      /allowedOrigins cannot be set together/,
+      /allowedOrigins cannot be set together/
     )
   })
 
@@ -368,13 +368,13 @@ describe('the origin policy on a real engine.io server', () => {
   // Scenario: a list beside a cors.origin the gateway gave. Expected: the message leads with the adapter.
   it('names the adapter when it refuses a list beside a cors origin', async () => {
     await expect(boot({ allowedOrigins: [LISTED] }, { cors: { origin: '*' } })).rejects.toThrow(
-      /^\[RealtimeIoAdapter\] REALTIME_INVALID_OPTIONS: /,
+      /^\[RealtimeIoAdapter\] REALTIME_INVALID_OPTIONS: /
     )
   })
 
   it('refuses an allowRequest that is not a function', async () => {
     await expect(boot({ websocketOnly: true }, { allowRequest: 'yes' })).rejects.toThrow(
-      /allowRequest must be a function/,
+      /allowRequest must be a function/
     )
   })
 })

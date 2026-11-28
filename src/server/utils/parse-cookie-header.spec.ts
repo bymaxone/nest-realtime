@@ -14,7 +14,7 @@ describe('parseCookieHeader', () => {
   it('parses multiple cookies', () => {
     expect(parseCookieHeader('access_token=eyJ; theme=dark')).toEqual({
       access_token: 'eyJ',
-      theme: 'dark',
+      theme: 'dark'
     })
   })
 
@@ -61,7 +61,7 @@ describe('parseCookieHeader, with a symbol-keyed method planted on String.protot
     Object.defineProperty(String.prototype, Symbol.split, {
       value: () => ['session=FORGED'],
       configurable: true,
-      writable: true,
+      writable: true
     })
     let parsed: unknown
     let code: unknown

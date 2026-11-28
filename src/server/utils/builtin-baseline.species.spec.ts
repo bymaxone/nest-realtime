@@ -21,7 +21,7 @@ describe('the species getter of Promise', () => {
       get: () =>
         function Fake() {
           return undefined
-        },
+        }
     })
     try {
       count = replacedBuiltinCount()
@@ -35,7 +35,7 @@ describe('the species getter of Promise', () => {
     }
 
     expect(BUILTIN_SLOTS.some((slot) => slot[0] === Promise && slot[1] === Symbol.species)).toBe(
-      true,
+      true
     )
     expect(count).toBe(1)
     expect(code).toBe('REALTIME_TRANSPORT_UNAVAILABLE')

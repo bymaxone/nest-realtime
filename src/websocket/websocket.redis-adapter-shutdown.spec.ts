@@ -35,7 +35,7 @@ function subscriptionReplies(kind: string, channels: readonly string[], counts: 
   return channels
     .map(
       (channel, index) =>
-        `*3\r\n$${kind.length}\r\n${kind}\r\n$${channel.length}\r\n${channel}\r\n:${counts[index]}\r\n`,
+        `*3\r\n$${kind.length}\r\n${kind}\r\n$${channel.length}\r\n${channel}\r\n:${counts[index]}\r\n`
     )
     .join('')
 }
@@ -87,7 +87,7 @@ async function turnsUntil(what: string, condition: () => boolean): Promise<void>
  */
 async function bootOn(
   fake: FakeRespServer,
-  transport: 'websocket' | 'both' = 'websocket',
+  transport: 'websocket' | 'both' = 'websocket'
 ): Promise<INestApplication> {
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
   const pubClient = new Redis({ host: '127.0.0.1', port: fake.port, retryStrategy: () => 40 })
@@ -99,9 +99,9 @@ async function bootOn(
         transport,
         authenticator: { authenticate: async () => ({ userId: 'u1' }) },
         websocket: { redisAdapter: { pubClient } },
-        ...(transport === 'both' ? { pubsub: new RedisRealtimePubSub({ client: pubClient }) } : {}),
-      }),
-    ],
+        ...(transport === 'both' ? { pubsub: new RedisRealtimePubSub({ client: pubClient }) } : {})
+      })
+    ]
   }).compile()
   const app = module.createNestApplication()
   app.useWebSocketAdapter(new RealtimeIoAdapter(app))
@@ -110,7 +110,7 @@ async function bootOn(
   await turnsUntil(
     'the subscribers to connect and subscribe',
     () =>
-      fake.sockets.size === connections && fake.seen.some((command) => command[0] === 'PSUBSCRIBE'),
+      fake.sockets.size === connections && fake.seen.some((command) => command[0] === 'PSUBSCRIBE')
   )
   return app
 }
@@ -142,8 +142,8 @@ describe('closing an application with the Socket.IO Redis adapter', () => {
         'nextTick',
         'queueMicrotask',
         'Date',
-        'performance',
-      ],
+        'performance'
+      ]
     })
     try {
       let closed = false
@@ -151,7 +151,7 @@ describe('closing an application with the Socket.IO Redis adapter', () => {
         closed = true
       })
       await turnsUntil('the QUIT reaching the server', () =>
-        fake.seen.some((command) => command[0] === 'QUIT'),
+        fake.seen.some((command) => command[0] === 'QUIT')
       )
 
       await jest.advanceTimersByTimeAsync(QUIT_WAIT_MS - 1)
@@ -179,8 +179,8 @@ describe('closing an application with the Socket.IO Redis adapter', () => {
         'nextTick',
         'queueMicrotask',
         'Date',
-        'performance',
-      ],
+        'performance'
+      ]
     })
     const quits = (): number => fake.seen.filter((command) => command[0] === 'QUIT').length
     try {
@@ -214,9 +214,9 @@ describe('closing an application with the Socket.IO Redis adapter', () => {
       imports: [
         BymaxRealtimeWebSocketModule.forRoot({
           transport: 'websocket',
-          authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-        }),
-      ],
+          authenticator: { authenticate: async () => ({ userId: 'u1' }) }
+        })
+      ]
     }).compile()
     const app = module.createNestApplication()
     const adapter = new RealtimeIoAdapter(app)

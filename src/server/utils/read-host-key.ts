@@ -52,7 +52,7 @@ export function hasHostKey(source: object, key: string): boolean {
  */
 export function hostMethod(
   owner: object | null | undefined,
-  name: string,
+  name: string
 ): ((...args: never[]) => unknown) | undefined {
   if (owner === null || owner === undefined) return undefined
   const method = readHostKey(owner, name)
@@ -70,7 +70,7 @@ export function hostMethod(
 export function callHostMethod<Result = void | Promise<void>>(
   owner: object | null | undefined,
   name: string,
-  args: readonly unknown[],
+  args: readonly unknown[]
 ): Result | undefined {
   const method = hostMethod(owner, name)
   return method === undefined ? undefined : (apply(method, owner, args) as Result)

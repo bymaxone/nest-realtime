@@ -19,7 +19,7 @@ const TTL_CEILING = 2_147_483_647
 
 const CASES = [
   { name: 'maxPerUser', least: 1, most: MAX_PER_USER_CEILING },
-  { name: 'ttlSeconds', least: 1, most: TTL_CEILING },
+  { name: 'ttlSeconds', least: 1, most: TTL_CEILING }
 ] as const
 
 const DEFAULT_MAX_PER_USER = 500
@@ -42,7 +42,7 @@ const REFUSED: ReadonlyArray<readonly [unknown, string]> = [
   [{ toString: () => SENTINEL }, 'an object'],
   [Object.create(null), 'an object'],
   [[SENTINEL], 'an array'],
-  [true, 'a boolean'],
+  [true, 'a boolean']
 ]
 
 describe.each(CASES)('RedisOfflineQueue $name', ({ name, least, most }) => {
@@ -63,10 +63,10 @@ describe.each(CASES)('RedisOfflineQueue $name', ({ name, least, most }) => {
       }
 
       expect(message).toBe(
-        `[RedisOfflineQueue] REALTIME_INVALID_OPTIONS: options.${name} must be an integer >= ${least} and <= ${most}, received ${received}`,
+        `[RedisOfflineQueue] REALTIME_INVALID_OPTIONS: options.${name} must be an integer >= ${least} and <= ${most}, received ${received}`
       )
       expect(message).not.toContain(SENTINEL)
-    },
+    }
   )
 
   // Scenario: the values the option exists for, and leaving it unset. Expected: accepted.
@@ -81,11 +81,11 @@ describe.each(CASES)('RedisOfflineQueue $name', ({ name, least, most }) => {
       zadd: jest.fn(),
       zremrangebyrank: jest.fn(),
       expire: jest.fn(),
-      exec: jest.fn().mockResolvedValue([]),
+      exec: jest.fn().mockResolvedValue([])
     }
     const queue = new RedisOfflineQueue({
       client: { pipeline: jest.fn().mockReturnValue(pipeline) } as unknown as Redis,
-      [name]: value,
+      [name]: value
     } as never)
 
     await queue.append('u', { id: '100-0', event: 'e', data: {}, emittedAt: new Date(0) })
@@ -94,7 +94,7 @@ describe.each(CASES)('RedisOfflineQueue $name', ({ name, least, most }) => {
       expect(pipeline.zremrangebyrank).toHaveBeenCalledWith(
         'bymax:oq:u',
         0,
-        -(DEFAULT_MAX_PER_USER + 1),
+        -(DEFAULT_MAX_PER_USER + 1)
       )
     } else {
       expect(pipeline.expire).toHaveBeenCalledWith('bymax:oq:u', DEFAULT_TTL_SECONDS)

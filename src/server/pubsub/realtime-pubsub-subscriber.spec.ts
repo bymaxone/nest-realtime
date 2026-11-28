@@ -20,7 +20,7 @@ function buildPubSub() {
   return {
     pubsub: { subscribe, publish },
     unsubscribe,
-    getHandler: () => capturedHandler,
+    getHandler: () => capturedHandler
   }
 }
 
@@ -30,7 +30,7 @@ function buildSse() {
     emitToTenantLocal: jest.fn(),
     emitToRoomLocal: jest.fn(),
     broadcastLocal: jest.fn(),
-    disconnectLocal: jest.fn().mockResolvedValue(undefined),
+    disconnectLocal: jest.fn().mockResolvedValue(undefined)
   } as unknown as SseTransport
 }
 
@@ -81,7 +81,7 @@ describe('RealtimePubSubSubscriber', () => {
     getHandler()!({
       op: 'emitToUser',
       args: { userId: 'u1', event: 'foo', data: { x: 1 }, id: 'id-1' },
-      origin: 'remote',
+      origin: 'remote'
     })
     expect(sse.emitToUserLocal).toHaveBeenCalledWith('u1', 'foo', { x: 1 }, 'id-1')
   })
@@ -93,7 +93,7 @@ describe('RealtimePubSubSubscriber', () => {
     getHandler()!({
       op: 'emitToTenant',
       args: { tenantId: 't1', event: 'foo', data: {}, id: 'id-2' },
-      origin: 'remote',
+      origin: 'remote'
     })
     expect(sse.emitToTenantLocal).toHaveBeenCalledWith('t1', 'foo', {}, 'id-2')
   })
@@ -105,7 +105,7 @@ describe('RealtimePubSubSubscriber', () => {
     getHandler()!({
       op: 'emitToRoom',
       args: { roomId: 'room:a', event: 'foo', data: {}, id: 'id-3' },
-      origin: 'remote',
+      origin: 'remote'
     })
     expect(sse.emitToRoomLocal).toHaveBeenCalledWith('room:a', 'foo', {}, 'id-3')
   })
@@ -117,7 +117,7 @@ describe('RealtimePubSubSubscriber', () => {
     getHandler()!({
       op: 'broadcast',
       args: { event: 'foo', data: {}, id: 'id-4' },
-      origin: 'remote',
+      origin: 'remote'
     })
     expect(sse.broadcastLocal).toHaveBeenCalledWith('foo', {}, 'id-4')
   })
@@ -129,7 +129,7 @@ describe('RealtimePubSubSubscriber', () => {
     getHandler()!({
       op: 'disconnect',
       args: { connectionId: 'c1', reason: 'revoked' },
-      origin: 'remote',
+      origin: 'remote'
     })
     await Promise.resolve()
     expect(sse.disconnectLocal).toHaveBeenCalledWith('c1', 'revoked')
@@ -151,8 +151,8 @@ describe('RealtimePubSubSubscriber', () => {
           event: 'REALTIME_DISCONNECT_FAILED',
           connectionId: 'c1',
           message: 'Remote disconnect failed',
-          err: expect.objectContaining({ message: 'close boom' }),
-        }),
+          err: expect.objectContaining({ message: 'close boom' })
+        })
       )
       expect(unhandled).not.toHaveBeenCalled()
     } finally {
@@ -166,7 +166,7 @@ describe('RealtimePubSubSubscriber', () => {
     const { subscriber, getHandler } = build()
     await subscriber.onModuleInit()
     expect(() =>
-      getHandler()!({ op: 'unknown' as never, args: {}, origin: 'remote' }),
+      getHandler()!({ op: 'unknown' as never, args: {}, origin: 'remote' })
     ).not.toThrow()
   })
 
@@ -178,7 +178,7 @@ describe('RealtimePubSubSubscriber', () => {
     })
     await subscriber.onModuleInit()
     expect(() =>
-      getHandler()!({ op: 'broadcast', args: { event: 'x', data: {}, id: '1' }, origin: 'remote' }),
+      getHandler()!({ op: 'broadcast', args: { event: 'x', data: {}, id: '1' }, origin: 'remote' })
     ).not.toThrow()
   })
 
@@ -212,8 +212,8 @@ describe('RealtimePubSubSubscriber', () => {
       expect(warnSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           message: 'Pub/sub unsubscribe failed',
-          err: expect.objectContaining({ message: expect.stringContaining('network error') }),
-        }),
+          err: expect.objectContaining({ message: expect.stringContaining('network error') })
+        })
       )
     } finally {
       warnSpy.mockRestore()
@@ -232,10 +232,10 @@ describe('RealtimePubSubSubscriber', () => {
     try {
       getHandler()!({ op: 'broadcast', args: { event: 'x', data: {}, id: '1' }, origin: 'remote' })
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('(last: RangeError)') }),
+        expect.objectContaining({ message: expect.stringContaining('(last: RangeError)') })
       )
       expect(warnSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('dispatch-boom') }),
+        expect.objectContaining({ message: expect.stringContaining('dispatch-boom') })
       )
     } finally {
       warnSpy.mockRestore()
@@ -250,10 +250,10 @@ describe('RealtimePubSubSubscriber', () => {
     try {
       getHandler()!({ op: 'badOp' as never, args: {}, origin: 'remote' })
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('(last: unknown op)') }),
+        expect.objectContaining({ message: expect.stringContaining('(last: unknown op)') })
       )
       expect(warnSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('badOp') }),
+        expect.objectContaining({ message: expect.stringContaining('badOp') })
       )
     } finally {
       warnSpy.mockRestore()

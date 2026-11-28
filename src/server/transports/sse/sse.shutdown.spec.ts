@@ -32,7 +32,7 @@ function openStream(port: number): Promise<OpenStream> {
         port,
         path: '/realtime/sse',
         headers: { accept: 'text/event-stream' },
-        agent: false,
+        agent: false
       },
       (res) => {
         let text = ''
@@ -45,7 +45,7 @@ function openStream(port: number): Promise<OpenStream> {
           text += chunk
           if (text.includes('connection:established')) resolve({ req, res, ended })
         })
-      },
+      }
     )
     req.on('error', reject)
   })
@@ -60,9 +60,9 @@ function requestStream(port: number): Promise<{ status: number | undefined; req:
         port,
         path: '/realtime/sse',
         headers: { accept: 'text/event-stream' },
-        agent: false,
+        agent: false
       },
-      (res) => resolve({ status: res.statusCode, req }),
+      (res) => resolve({ status: res.statusCode, req })
     )
     req.on('error', reject)
   })
@@ -92,9 +92,9 @@ describe('closing an application with SSE connections', () => {
       imports: [
         BymaxRealtimeModule.forRoot({
           transport: 'sse',
-          authenticator: { authenticate: async () => ({ userId: 'u1' }) },
-        }),
-      ],
+          authenticator: { authenticate: async () => ({ userId: 'u1' }) }
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     await app.listen(0)
@@ -160,13 +160,13 @@ describe.each(['the realtime module', "the host's root module"] as const)(
       // in parallel, so the transport's hook finishes while this one is still held.
       const realtime = BymaxRealtimeModule.forRoot({
         transport: 'sse',
-        authenticator: { authenticate: async () => ({ userId: 'u1' }) },
+        authenticator: { authenticate: async () => ({ userId: 'u1' }) }
       })
       const inRealtime = placement === 'the realtime module'
       if (inRealtime) realtime.providers = [...(realtime.providers ?? []), SlowToShutDown]
       const module: TestingModule = await Test.createTestingModule({
         imports: [realtime],
-        providers: inRealtime ? [] : [SlowToShutDown],
+        providers: inRealtime ? [] : [SlowToShutDown]
       }).compile()
       app = module.createNestApplication()
       await app.listen(0)
@@ -191,8 +191,8 @@ describe.each(['the realtime module', "the host's root module"] as const)(
 
       expect(refusal.status).toBe(503)
       await expect(
-        closeWithin({ close: () => closing } as INestApplication, CLOSE_WITHIN_MS),
+        closeWithin({ close: () => closing } as INestApplication, CLOSE_WITHIN_MS)
       ).resolves.toBeUndefined()
     })
-  },
+  }
 )

@@ -26,7 +26,7 @@ export function probeOf(res: SseResponse): OutboundProbe | undefined {
   if (typeof res.socket?.bytesWritten !== 'number') return undefined
   return {
     written: () => (res.socket?.bytesWritten ?? 0) - (res.socket?.writableLength ?? 0),
-    buffered: () => Math.max(res.writableLength ?? 0, res.socket?.writableLength ?? 0),
+    buffered: () => Math.max(res.writableLength ?? 0, res.socket?.writableLength ?? 0)
   }
 }
 
@@ -59,7 +59,7 @@ export class OutboundBacklog {
 
   constructor(
     private readonly limits: BacklogLimits,
-    private readonly probe: OutboundProbe,
+    private readonly probe: OutboundProbe
   ) {
     this.baseline = probe.written()
   }

@@ -12,7 +12,7 @@ import { join } from 'node:path'
 const ROOT = join(__dirname, '..')
 const readme = readFileSync(join(ROOT, 'README.md'), 'utf8')
 const surface = JSON.parse(
-  readFileSync(join(ROOT, 'test/types/public-surface.json'), 'utf8'),
+  readFileSync(join(ROOT, 'test/types/public-surface.json'), 'utf8')
 ) as Record<string, string[]>
 
 /** The contract members the README must name, because an implementor of the contract writes them. */
@@ -28,7 +28,7 @@ const CONTRACT_MEMBERS = [
   'setOffline',
   'listOnlineByTenant',
   'countOnline',
-  'isSubscribed',
+  'isSubscribed'
 ]
 
 const mentionsIn = (text: string, name: string): boolean =>
@@ -46,20 +46,20 @@ const internalParagraph = lineStartingWith('These names from `./internal`, none 
 const publicNames = new Set(
   Object.entries(surface)
     .filter(([subpath]) => subpath !== './internal')
-    .flatMap(([, names]) => names),
+    .flatMap(([, names]) => names)
 )
 
 /** The names `src/internal/index.ts` exports explicitly that no public subpath exports: not API, but named so a reader of the declarations finds them. */
 const internalNames = [
   ...readFileSync(join(ROOT, 'src/internal/index.ts'), 'utf8').matchAll(
-    /export (?:type )?\{([^}]*)\}/g,
-  ),
+    /export (?:type )?\{([^}]*)\}/g
+  )
 ].flatMap((match) =>
   match[1]!
     .split(',')
     .map((name) => name.trim().split(' as ').pop()!.trim())
     .filter(Boolean)
-    .filter((name) => !publicNames.has(name)),
+    .filter((name) => !publicNames.has(name))
 )
 
 describe('the README documents what the package exports', () => {
@@ -69,7 +69,7 @@ describe('the README documents what the package exports', () => {
     '%s exports %s, which the README names',
     (_subpath, name) => {
       expect(mentions(name)).toBe(true)
-    },
+    }
   )
 
   it.each(CONTRACT_MEMBERS)('the README names the contract member %s', (member) => {
@@ -81,7 +81,7 @@ describe('the README documents what the package exports', () => {
     (name) => {
       expect(internalParagraph).not.toBe('')
       expect(mentionsIn(internalParagraph, name)).toBe(true)
-    },
+    }
   )
 
   it('describes `kind` on the ITransport line', () => {
@@ -92,7 +92,7 @@ describe('the README documents what the package exports', () => {
   // have to say so; the paragraph also says what the library keeps and what stays shared.
   it.each([
     ['the options table row', '| **tenantResolver**'],
-    ['the paragraph that says it cannot clear a tenant', '`tenantResolver` cannot clear a tenant.'],
+    ['the paragraph that says it cannot clear a tenant', '`tenantResolver` cannot clear a tenant.']
   ])('says in %s that the resolver receives the authenticator own result', (_name, prefix) => {
     const line = lineStartingWith(prefix)
     expect(line).not.toBe('')
@@ -109,7 +109,7 @@ describe('the README documents what the package exports', () => {
   // An object that throws when its type is read is refused as one that could not be read, whatever it would be.
   it('says that an object whose type cannot be read is refused as one that could not be read', () => {
     expect(lineStartingWith('The options are typed per entry point:')).toContain(
-      'an object that could not be read',
+      'an object that could not be read'
     )
   })
 })

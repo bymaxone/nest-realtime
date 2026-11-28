@@ -13,7 +13,7 @@ describe('realtimeError', () => {
   // and building both from one value is what keeps them from disagreeing.
   it('carries the code as a property and leads the message with it, after the raiser', () => {
     const error = realtimeError(REALTIME_ERROR_CODES.INVALID_OPTIONS, 'transport is wrong', {
-      who: 'BymaxRealtimeModule',
+      who: 'BymaxRealtimeModule'
     })
 
     expect(error).toBeInstanceOf(Error)
@@ -36,10 +36,10 @@ describe('realtimeError', () => {
   it.each([
     ['an error', new Error('redis down')],
     ['a string', 'plain reason'],
-    ['undefined', undefined],
+    ['undefined', undefined]
   ])('keeps %s as the cause', (_label, cause) => {
     const error = realtimeError(REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE, 'could not publish', {
-      cause,
+      cause
     })
 
     expect(error.cause).toBe(cause)

@@ -58,7 +58,7 @@ describe('applyDefaults', () => {
     const options: BymaxRealtimeModuleOptions = {
       transport: 'sse',
       authenticator,
-      sse: { heartbeatMs: 5_000, endpoint: '/stream' },
+      sse: { heartbeatMs: 5_000, endpoint: '/stream' }
     }
     const resolved = applyDefaults(options)
     expect(resolved.sse.heartbeatMs).toBe(5_000)
@@ -89,8 +89,8 @@ describe('applyDefaults', () => {
         heartbeatMs: 10_000,
         replayBufferSize: 50,
         maxConnectionsPerUser: 3,
-        emitConnectionEvent: false,
-      },
+        emitConnectionEvent: false
+      }
     })
     expect(resolved.sse.endpoint).toBe('/custom')
     expect(resolved.sse.heartbeatMs).toBe(10_000)

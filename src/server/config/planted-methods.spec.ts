@@ -13,7 +13,7 @@ import { Logger } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import {
   REALTIME_HOOKS_TOKEN,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '../constants/injection-tokens.constants'
 import { BymaxRealtimeModule } from '../realtime.module'
 import { admitRooms } from '../utils/admit-rooms'
@@ -67,7 +67,7 @@ describe('hostMethod and callHostMethod', () => {
   it.each([
     ['a literal', (): object => ({})],
     ['a class instance', (): object => new (class Hooks {})()],
-    ['an object with no prototype', (): object => Object.create(null) as object],
+    ['an object with no prototype', (): object => Object.create(null) as object]
   ])('does not find a planted method on %s', (_name, build) => {
     const calls: unknown[] = []
     const owner = build()
@@ -75,7 +75,7 @@ describe('hostMethod and callHostMethod', () => {
     const found = planted(
       'onConnect',
       () => calls.push('planted'),
-      () => [hostMethod(owner, 'onConnect'), callHostMethod(owner, 'onConnect', [1])],
+      () => [hostMethod(owner, 'onConnect'), callHostMethod(owner, 'onConnect', [1])]
     )
 
     expect(found).toStrictEqual([undefined, undefined])
@@ -91,8 +91,8 @@ describe('hostMethod and callHostMethod', () => {
         onConnect(this: unknown, value: number) {
           calls.push([this, value])
           return 'own'
-        },
-      }),
+        }
+      })
     ],
     [
       'its class',
@@ -102,8 +102,8 @@ describe('hostMethod and callHostMethod', () => {
             calls.push([this, value])
             return 'own'
           }
-        })(),
-    ],
+        })()
+    ]
   ])('calls %s method, not the planted one', (_name, build) => {
     const calls: unknown[] = []
     const owner = build(calls)
@@ -111,7 +111,7 @@ describe('hostMethod and callHostMethod', () => {
     const result = planted(
       'onConnect',
       () => 'planted',
-      () => callHostMethod(owner, 'onConnect', [7]),
+      () => callHostMethod(owner, 'onConnect', [7])
     )
 
     expect(result).toBe('own')
@@ -135,7 +135,7 @@ describe('the required methods of the options', () => {
   // not implement it.
   it('refuse an authenticator whose authenticate is only a planted one', () => {
     expect(
-      planted('authenticate', authenticate, () => codeOf({ transport: 'sse', authenticator: {} })),
+      planted('authenticate', authenticate, () => codeOf({ transport: 'sse', authenticator: {} }))
     ).toBe('REALTIME_NO_AUTHENTICATOR')
   })
 
@@ -146,11 +146,11 @@ describe('the required methods of the options', () => {
       'its class',
       new (class Authenticator {
         authenticate = authenticate
-      })(),
-    ],
+      })()
+    ]
   ])('accept an authenticator with %s authenticate', (_name, authenticator) => {
     expect(
-      planted('authenticate', authenticate, () => codeOf({ transport: 'sse', authenticator })),
+      planted('authenticate', authenticate, () => codeOf({ transport: 'sse', authenticator }))
     ).toBe('accepted')
   })
 
@@ -158,7 +158,7 @@ describe('the required methods of the options', () => {
   it.each([
     ['pubsub', ['publish', 'subscribe']],
     ['offlineQueue', ['append', 'retrieveSince', 'acknowledge']],
-    ['presence', ['setOnline', 'setOffline', 'isOnline', 'listOnlineByTenant', 'countOnline']],
+    ['presence', ['setOnline', 'setOffline', 'isOnline', 'listOnlineByTenant', 'countOnline']]
   ])('refuse a %s whose functions are only planted ones', (piece, names) => {
     const plant = (rest: readonly string[], call: () => string): string =>
       rest.length === 0
@@ -166,9 +166,7 @@ describe('the required methods of the options', () => {
         : planted(rest[0] as string, authenticate, () => plant(rest.slice(1), call))
 
     expect(
-      plant(names, () =>
-        codeOf({ transport: 'sse', authenticator: { authenticate }, [piece]: {} }),
-      ),
+      plant(names, () => codeOf({ transport: 'sse', authenticator: { authenticate }, [piece]: {} }))
     ).toBe('REALTIME_INVALID_OPTIONS')
   })
 })
@@ -187,7 +185,7 @@ describe('the optional methods the library calls', () => {
       async () => {
         reportDeliveryFailure(new Logger('test'), {}, { error: new Error('x') } as never, 'deliver')
         await new Promise((resolve) => setImmediate(resolve))
-      },
+      }
     )
 
     expect(calls).toStrictEqual([])
@@ -206,10 +204,10 @@ describe('the optional methods the library calls', () => {
           new Logger('test'),
           { onDeliveryFailure: () => void calls.push('own') },
           { error: new Error('x') } as never,
-          'deliver',
+          'deliver'
         )
         await new Promise((resolve) => setImmediate(resolve))
-      },
+      }
     )
 
     expect(calls).toStrictEqual(['own'])
@@ -221,18 +219,18 @@ describe('the optional methods the library calls', () => {
     const calls: unknown[] = []
     const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const service = new ReauthenticationService({} as never, {} as never, { authenticate }, {
-      transport: 'sse',
+      transport: 'sse'
     } as never)
 
     planted(
       'revalidate',
       () => calls.push('planted'),
-      () => service.onModuleInit(),
+      () => service.onModuleInit()
     )
     service.onApplicationShutdown()
 
     expect(log).toHaveBeenCalledWith(
-      'Authenticator does not implement revalidate() — reauthentication disabled',
+      'Authenticator does not implement revalidate() — reauthentication disabled'
     )
     expect(calls).toStrictEqual([])
   })
@@ -244,14 +242,14 @@ describe('the optional methods the library calls', () => {
       {} as never,
       {} as never,
       { authenticate, revalidate: async () => true },
-      { transport: 'sse' } as never,
+      { transport: 'sse' } as never
     )
 
     service.onModuleInit()
     service.onApplicationShutdown()
 
     expect(log).not.toHaveBeenCalledWith(
-      'Authenticator does not implement revalidate() — reauthentication disabled',
+      'Authenticator does not implement revalidate() — reauthentication disabled'
     )
   })
 })
@@ -263,16 +261,16 @@ describe('the hook table of a host that gave none', () => {
     [
       'forRoot',
       () =>
-        BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator: { authenticate } } as never),
+        BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator: { authenticate } } as never)
     ],
     [
       'forRootAsync',
       () =>
         BymaxRealtimeModule.forRootAsync({
           transport: 'sse',
-          useFactory: () => ({ transport: 'sse', authenticator: { authenticate } }) as never,
-        }),
-    ],
+          useFactory: () => ({ transport: 'sse', authenticator: { authenticate } }) as never
+        })
+    ]
   ])('has no prototype through %s', async (_name, make) => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     const module = await Test.createTestingModule({ imports: [make()] }).compile()
@@ -288,13 +286,13 @@ describe('the hook table of a host that gave none', () => {
 async function resolvedWith(
   registration: object,
   key: string,
-  value: unknown,
+  value: unknown
 ): Promise<Record<string, unknown>> {
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
   const module = await plantedAsync(key, value, () =>
     Test.createTestingModule({
-      imports: [BymaxRealtimeModule.forRootAsync(registration as never)],
-    }).compile(),
+      imports: [BymaxRealtimeModule.forRootAsync(registration as never)]
+    }).compile()
   )
   const options = module.get<Record<string, unknown>>(REALTIME_OPTIONS_TOKEN, { strict: false })
   await module.close()
@@ -314,10 +312,10 @@ describe('the options a forRootAsync registration resolves to', () => {
       'useFactory',
       () => ({
         transport: 'sse',
-        useFactory: () => ({ transport: 'sse', authenticator: { authenticate } }),
-      }),
+        useFactory: () => ({ transport: 'sse', authenticator: { authenticate } })
+      })
     ],
-    ['useClass', () => ({ transport: 'sse', useClass: Provider })],
+    ['useClass', () => ({ transport: 'sse', useClass: Provider })]
   ]
   const KEYS = [
     'tenantResolver',
@@ -328,7 +326,7 @@ describe('the options a forRootAsync registration resolves to', () => {
     'maxConnections',
     'reauthenticationPolicy',
     'onConnectFailure',
-    'hookTimeoutMs',
+    'hookTimeoutMs'
   ]
 
   // Scenario: a key of every option the module reads is planted while the module is built, and the host left it out.
@@ -356,17 +354,17 @@ describe('the options a forRootAsync registration resolves to', () => {
         async () => {
           try {
             await Test.createTestingModule({
-              imports: [BymaxRealtimeModule.forRootAsync(registration as never)],
+              imports: [BymaxRealtimeModule.forRootAsync(registration as never)]
             }).compile()
             return 'built'
           } catch (error) {
             return (error as { code?: string }).code
           }
-        },
+        }
       )
 
       expect(code).toBe('REALTIME_INVALID_OPTIONS')
-    },
+    }
   )
 })
 
@@ -376,14 +374,14 @@ describe('the result of the authenticator', () => {
     ['roles', ['admin']],
     ['rooms', ['resource:evil:1']],
     ['metadata', { evil: true }],
-    ['userId', 'evil-user'],
+    ['userId', 'evil-user']
   ]
 
   // Scenario: a field of the result is planted and the authenticator's result lacks it. Expected: the record the
   // library keeps does not have it, before and after rooms are admitted.
   it.each(FIELDS)('does not take a planted %s', (field, value) => {
     const kept = planted(field, value, () =>
-      admitRooms(resolveAuthTenant({}, { userId: 'u1' } as never)),
+      admitRooms(resolveAuthTenant({}, { userId: 'u1' } as never))
     ) as unknown as Record<string, unknown>
 
     expect(kept.userId).toBe('u1')
@@ -401,7 +399,7 @@ describe('the result of the authenticator', () => {
     const result = Object.assign(new Result(), { userId: 'u1', roles: ['r1'] })
 
     const kept = planted('roles', ['admin'], () =>
-      admitRooms(resolveAuthTenant({}, result as never)),
+      admitRooms(resolveAuthTenant({}, result as never))
     )
 
     expect(kept.tenantId).toBe('t1')

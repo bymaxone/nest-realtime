@@ -142,10 +142,10 @@ const BUDGETS = [
   {
     name: 'observability (metrics contributor)',
     path: 'dist/observability/index.mjs',
-    brotli: 1_195,
+    brotli: 1_195
   },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 520 },
-  { name: 'react (hooks + provider, SSE-only base)', path: 'dist/react/index.mjs', brotli: 3_023 },
+  { name: 'react (hooks + provider, SSE-only base)', path: 'dist/react/index.mjs', brotli: 3_023 }
 ]
 
 // The Socket.IO stack must not be reachable from anything an SSE application
@@ -155,7 +155,7 @@ const SSE_ONLY_BUNDLES = [
   'dist/server/index.mjs',
   'dist/server/index.cjs',
   'dist/internal/index.mjs',
-  'dist/internal/index.cjs',
+  'dist/internal/index.cjs'
 ]
 const SOCKET_IO_TOKENS = ['@nestjs/websockets', '@nestjs/platform-socket.io', 'socket.io']
 // The optional peers only the observability entry may name: an application that publishes no metrics does
@@ -165,8 +165,8 @@ const OBSERVABILITY_PEER_TOKENS = ['@bymax-one/nest-core', 'prom-client', '@open
 const FORBIDDEN_STATIC = [
   { path: 'dist/react/index.mjs', token: 'socket.io-client' },
   ...SSE_ONLY_BUNDLES.flatMap((path) =>
-    [...SOCKET_IO_TOKENS, ...OBSERVABILITY_PEER_TOKENS].map((token) => ({ path, token })),
-  ),
+    [...SOCKET_IO_TOKENS, ...OBSERVABILITY_PEER_TOKENS].map((token) => ({ path, token }))
+  )
 ]
 
 // The mirror image: the entry points must *reach* the shared runtime rather than
@@ -180,12 +180,12 @@ const REQUIRED_STATIC = [
   'dist/websocket/index.mjs',
   'dist/websocket/index.cjs',
   'dist/observability/index.mjs',
-  'dist/observability/index.cjs',
+  'dist/observability/index.cjs'
 ].map((path) => ({ path, token: '@bymax-one/nest-realtime/internal' }))
 
 function brotliSize(buffer) {
   return brotliCompressSync(buffer, {
-    params: { [zlibConstants.BROTLI_PARAM_QUALITY]: zlibConstants.BROTLI_MAX_QUALITY },
+    params: { [zlibConstants.BROTLI_PARAM_QUALITY]: zlibConstants.BROTLI_MAX_QUALITY }
   }).length
 }
 
@@ -206,7 +206,7 @@ for (const budget of BUDGETS) {
   const within = size <= budget.brotli
   const status = within ? '✓ OK    ' : '✗ OVER  '
   console.log(
-    `${status} ${budget.name}: ${formatBytes(size)} brotli (budget ${formatBytes(budget.brotli)})`,
+    `${status} ${budget.name}: ${formatBytes(size)} brotli (budget ${formatBytes(budget.brotli)})`
   )
   if (!within) failed = true
 }
@@ -225,7 +225,7 @@ for (const rule of FORBIDDEN_STATIC) {
   const contents = readFileSync(absolute, 'utf8')
   if (staticImportRegex(rule.token).test(contents)) {
     console.error(
-      `✗ STATIC IMPORT  ${rule.path} statically references "${rule.token}" — it must be a dynamic import only`,
+      `✗ STATIC IMPORT  ${rule.path} statically references "${rule.token}" — it must be a dynamic import only`
     )
     failed = true
   } else {
@@ -241,7 +241,7 @@ for (const rule of REQUIRED_STATIC) {
     console.log(`✓ OK     ${rule.path} imports "${rule.token}" instead of inlining it`)
   } else {
     console.error(
-      `✗ INLINED  ${rule.path} does not import "${rule.token}" — the shared runtime was copied into this bundle, giving its classes and \`Symbol\`s a second identity`,
+      `✗ INLINED  ${rule.path} does not import "${rule.token}" — the shared runtime was copied into this bundle, giving its classes and \`Symbol\`s a second identity`
     )
     failed = true
   }
@@ -258,7 +258,7 @@ for (const name of esmFiles) {
   const contents = readFileSync(join(rootDir, 'dist', name), 'utf8')
   if (/__require\(/.test(contents) && !/createRequire\(import\.meta\.url\b/.test(contents)) {
     console.error(
-      `✗ DYNAMIC REQUIRE  dist/${name} calls \`__require(\` without declaring a \`require\`: in ESM it throws`,
+      `✗ DYNAMIC REQUIRE  dist/${name} calls \`__require(\` without declaring a \`require\`: in ESM it throws`
     )
     failed = true
     undeclaredRequire = true
