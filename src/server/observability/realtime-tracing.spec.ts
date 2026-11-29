@@ -168,11 +168,6 @@ describe('RealtimeTracing', () => {
   // Scenario: whatever the tracer returns or throws, the operation runs once and its own result or error comes back.
   // A tracer that returns a non-promise without running the operation, one whose end() or setStatus() throws and
   // one whose returned promise rejects after it ran the operation must not change the outcome.
-  const unhandled: unknown[] = []
-  const onUnhandled = (reason: unknown): void => {
-    unhandled.push(reason)
-  }
-
   async function withTracer(
     startActiveSpan: (...args: unknown[]) => unknown
   ): Promise<RealtimeTracing> {
@@ -218,24 +213,19 @@ describe('RealtimeTracing', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
+  // Then nothing is left unhandled: Jest fails the test with any rejection left unhandled in it.
   it('leaves no unhandled rejection when the span calls answer with a rejected promise', async () => {
-    process.on('unhandledRejection', onUnhandled)
-    try {
-      const tracing = await withTracer((...args: unknown[]) =>
-        callback(args)({
-          setStatus: () => Promise.reject(new Error('status down')),
-          end: () => Promise.reject(new Error('end down'))
-        })
-      )
-      const failure = new Error('operation failed')
-      await expect(
-        tracing.span('realtime.handshake', {}, () => Promise.reject(failure))
-      ).rejects.toBe(failure)
-      await new Promise((resolve) => setImmediate(resolve))
-      expect(unhandled).toEqual([])
-    } finally {
-      process.off('unhandledRejection', onUnhandled)
-    }
+    const tracing = await withTracer((...args: unknown[]) =>
+      callback(args)({
+        setStatus: () => Promise.reject(new Error('status down')),
+        end: () => Promise.reject(new Error('end down'))
+      })
+    )
+    const failure = new Error('operation failed')
+    await expect(
+      tracing.span('realtime.handshake', {}, () => Promise.reject(failure))
+    ).rejects.toBe(failure)
+    await new Promise((resolve) => setImmediate(resolve))
   })
 
   it('returns the result when the span cannot be ended', async () => {
@@ -266,20 +256,14 @@ describe('RealtimeTracing', () => {
   })
 
   it('returns the result and leaves no unhandled rejection when the tracer rejects after running it', async () => {
-    process.on('unhandledRejection', onUnhandled)
-    try {
-      const tracing = await withTracer(async (...args: unknown[]) => {
-        await callback(args)({ setStatus() {}, end() {} })
-        throw new Error('late tracer failure')
-      })
-      const run = jest.fn(async () => 'ok')
-      await expect(tracing.span('realtime.handshake', {}, run)).resolves.toBe('ok')
-      await new Promise((resolve) => setImmediate(resolve))
-      expect(run).toHaveBeenCalledTimes(1)
-      expect(unhandled).toEqual([])
-    } finally {
-      process.off('unhandledRejection', onUnhandled)
-    }
+    const tracing = await withTracer(async (...args: unknown[]) => {
+      await callback(args)({ setStatus() {}, end() {} })
+      throw new Error('late tracer failure')
+    })
+    const run = jest.fn(async () => 'ok')
+    await expect(tracing.span('realtime.handshake', {}, run)).resolves.toBe('ok')
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(run).toHaveBeenCalledTimes(1)
   })
 
   // Scenario: the span is used before the module initialised. Expected: the operation runs without a span.

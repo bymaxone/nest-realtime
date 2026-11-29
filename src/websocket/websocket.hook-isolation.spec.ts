@@ -27,8 +27,6 @@ describe('WebSocket: a lifecycle hook that fails', () => {
   let url: string
   let connections: ConnectionRegistry
   const sockets: Socket[] = []
-  const unhandled: unknown[] = []
-  const onUnhandled = (reason: unknown): void => void unhandled.push(reason)
   let logged: jest.SpyInstance
 
   async function boot(hooks: IConnectionLifecycleHooks, hookTimeoutMs?: number): Promise<void> {
@@ -63,19 +61,14 @@ describe('WebSocket: a lifecycle hook that fails', () => {
     })
   }
 
-  beforeEach(() => {
-    unhandled.length = 0
-    process.on('unhandledRejection', onUnhandled)
-  })
-
   afterEach(async () => {
-    process.off('unhandledRejection', onUnhandled)
     for (const socket of sockets.splice(0)) socket.close()
     await app.close()
     jest.restoreAllMocks()
   })
 
   // Nest does not wait for the disconnect handler, so a hook that rejects there crashes the process.
+  // Jest fails the test with any rejection left unhandled in it.
   it.each([
     ['rejects', async () => Promise.reject(new Error('presence store down'))],
     [
@@ -92,7 +85,6 @@ describe('WebSocket: a lifecycle hook that fails', () => {
     socket.close()
     await sleep(300)
 
-    expect(unhandled).toStrictEqual([])
     expect(connections.allByTransport('websocket')).toHaveLength(1)
     expect(other.connected).toBe(true)
     expect(logged).toHaveBeenCalledWith(

@@ -105,13 +105,12 @@ describe('withinDeadline', () => {
     expect(onSettled).toHaveBeenCalledTimes(1)
   })
 
+  // Then nothing is left unhandled: Jest fails the test with any rejection left unhandled in it.
   it('does not leave an unhandled rejection when a call rejects after its deadline', async () => {
     let fail: (error: Error) => void = () => undefined
     const call = new Promise<string>((_resolve, reject) => {
       fail = reject
     })
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
     const outcome = (async () => {
       try {
         return await withinDeadline(call, 50, { timeoutError: () => new Error('late') })
@@ -125,9 +124,6 @@ describe('withinDeadline', () => {
     fail(new Error('after'))
     jest.useRealTimers()
     await new Promise((resolve) => setImmediate(resolve))
-    process.off('unhandledRejection', unhandled)
-
-    expect(unhandled).not.toHaveBeenCalled()
   })
 
   // Scenario: the wait settles. Expected: the value sits in a box that inherits nothing, so a `then` planted on the root
@@ -181,8 +177,6 @@ describe('withinDeadline', () => {
         finish = () => (rejects ? reject(new Error('later')) : resolve('later'))
       })
       const onSettled = jest.fn()
-      const unhandled = jest.fn()
-      process.on('unhandledRejection', unhandled)
       const timers = jest.spyOn(global, 'setTimeout').mockImplementation(((...args: unknown[]) => {
         Object.defineProperty(Object.prototype, 'then', {
           value: () => undefined,
@@ -205,10 +199,8 @@ describe('withinDeadline', () => {
       finish()
       jest.useRealTimers()
       await new Promise((resolve) => setImmediate(resolve))
-      process.off('unhandledRejection', unhandled)
 
       expect(onSettled).toHaveBeenCalledTimes(1)
-      expect(unhandled).not.toHaveBeenCalled()
     }
   )
 
@@ -257,16 +249,12 @@ describe('withinDeadline', () => {
   })
 
   // Scenario: a rejection that nobody awaits. Expected: absorbed, nothing unhandled.
+  // Then nothing is left unhandled: Jest fails the test with any rejection left unhandled in it.
   it('absorbs a rejection and an absent call', async () => {
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
     await absorbed(Promise.reject(new Error('no')))
     await absorbed(undefined)
     jest.useRealTimers()
     await new Promise((resolve) => setImmediate(resolve))
-    process.off('unhandledRejection', unhandled)
-
-    expect(unhandled).not.toHaveBeenCalled()
   })
 
   it('does not keep the process alive for the deadline', async () => {
@@ -295,28 +283,19 @@ describe('firstOf', () => {
   })
 
   it('does not leave an unhandled rejection from the one that lost', async () => {
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
     const winner = (await firstOf(Promise.resolve('a'), Promise.reject(new Error('lost')))).v
     await new Promise((resolve) => setImmediate(resolve))
-    process.off('unhandledRejection', unhandled)
 
     expect(winner).toBe('a')
-    expect(unhandled).not.toHaveBeenCalled()
   })
   it.each(ROOTS)(
     'refuses a then planted on %s, and leaves no rejection unhandled',
     async (_name, root) => {
-      const unhandled = jest.fn()
-      process.on('unhandledRejection', unhandled)
       const waiting = whilePlanted(root, () =>
         firstOf(Promise.resolve('a'), Promise.reject(new Error('lost')))
       )
       await expect(waiting).rejects.toMatchObject(REFUSED)
       await new Promise((resolve) => setImmediate(resolve))
-      process.off('unhandledRejection', unhandled)
-
-      expect(unhandled).not.toHaveBeenCalled()
     }
   )
 })

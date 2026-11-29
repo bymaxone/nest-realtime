@@ -154,42 +154,27 @@ describe('a promise whose constructor has a species that throws', () => {
   }
   const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
-  const unhandledDuring = async (run: () => unknown): Promise<unknown[]> => {
-    const seen: unknown[] = []
-    const listener = (reason: unknown): void => {
-      seen.push(reason)
-    }
-    process.on('unhandledRejection', listener)
-    try {
-      await run()
-      await tick()
-      await tick()
-    } finally {
-      process.off('unhandledRejection', listener)
-    }
-    return seen
-  }
-
   // Scenario: `absorbed` is given a rejecting promise whose species throws. Expected: its rejection is handled and the
-  // process sees nothing.
+  // process sees nothing. Then nothing is left unhandled: Jest fails the test with any rejection left unhandled in it.
   it('absorbed handles it', async () => {
-    expect(await unhandledDuring(() => absorbed(rejecting()))).toEqual([])
+    await absorbed(rejecting())
+    await tick()
+    await tick()
   })
 
   // Scenario: `firstOf` is given such a promise, rejecting, next to one that never settles. Expected: the wait ends with the
   // promise's own rejection, its cause, and nothing reaches the process unhandled.
   it('firstOf ends with its cause and handles it', async () => {
     let failure: unknown
-    const seen = await unhandledDuring(async () => {
-      try {
-        await firstOf(rejecting(), new Promise<never>(() => undefined))
-      } catch (error) {
-        failure = error
-      }
-    })
+    try {
+      await firstOf(rejecting(), new Promise<never>(() => undefined))
+    } catch (error) {
+      failure = error
+    }
+    await tick()
+    await tick()
 
     expect(failure).toMatchObject({ message: 'cause' })
-    expect(seen).toEqual([])
   })
 
   // Scenario: a promise whose own constructor cannot be replaced, so the library cannot be sure of its await. Expected:

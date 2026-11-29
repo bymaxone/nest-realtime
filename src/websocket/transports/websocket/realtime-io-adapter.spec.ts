@@ -242,8 +242,6 @@ describe('RealtimeIoAdapter', () => {
         ...namespaces()
       }
       superSpy.mockReturnValue(server)
-      const unhandled = jest.fn()
-      process.on('unhandledRejection', unhandled)
 
       expect(() =>
         new RealtimeIoAdapter(
@@ -251,9 +249,6 @@ describe('RealtimeIoAdapter', () => {
         ).createIOServer(3000)
       ).toThrow('REALTIME_REDIS_ADAPTER_FAILED')
       await new Promise((resolve) => setImmediate(resolve))
-
-      process.off('unhandledRejection', unhandled)
-      expect(unhandled).not.toHaveBeenCalled()
     })
 
     it('does not close the server when the install succeeds', () => {

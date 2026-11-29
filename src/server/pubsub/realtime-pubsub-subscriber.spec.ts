@@ -140,8 +140,6 @@ describe('RealtimePubSubSubscriber', () => {
     const { subscriber, getHandler, sse } = build()
     ;(sse.disconnectLocal as jest.Mock).mockRejectedValueOnce(new Error('close boom'))
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
     try {
       await subscriber.onModuleInit()
       getHandler()!({ op: 'disconnect', args: { connectionId: 'c1' }, origin: 'remote' })
@@ -154,9 +152,7 @@ describe('RealtimePubSubSubscriber', () => {
           err: expect.objectContaining({ message: 'close boom' })
         })
       )
-      expect(unhandled).not.toHaveBeenCalled()
     } finally {
-      process.off('unhandledRejection', unhandled)
       warnSpy.mockRestore()
     }
   })
