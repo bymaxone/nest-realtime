@@ -52,7 +52,7 @@ describe('Semaphore', () => {
     const semaphore = new Semaphore(1)
     const failure = new Error('down')
 
-    const failed = semaphore.run(() => Promise.reject(failure))
+    const failed = handledAtCreation(semaphore.run(() => Promise.reject(failure)))
     const after = semaphore.run(async () => 'next')
 
     await expect(failed).rejects.toBe(failure)
