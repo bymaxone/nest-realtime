@@ -4,8 +4,8 @@
 
 | Version          | Supported                                     |
 | ---------------- | --------------------------------------------- |
-| `1.2.x` (latest) | ✅ Receives security fixes                    |
-| Older lines      | ❌ Unsupported; upgrade to the latest `1.2.x` |
+| `1.3.x` (latest) | ✅ Receives security fixes                    |
+| Older lines      | ❌ Unsupported; upgrade to the latest `1.3.x` |
 
 Only the latest minor line receives security fixes. If you run an older version, upgrade first, then report.
 
