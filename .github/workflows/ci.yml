@@ -16,8 +16,10 @@ on:
   pull_request:
     branches: [main]
 
+# A newer push to a pull request cancels the older run. Every other run has a group of its own, so a
+# later push to main does not cancel the secret scan of an earlier range.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -216,7 +218,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # A dispatch or scheduled run has no commit range: a depth of 1 makes it scan the checked-out
+          # tree. A push or pull request fetches the history its range needs.
+          fetch-depth: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 1 || 0 }}
           persist-credentials: false
       - name: Scan for secrets
         uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
