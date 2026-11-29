@@ -17,6 +17,7 @@ import { RESERVED_EVENT_NAMES } from '../../shared/constants/reserved-events.con
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { describeError } from '../utils/describe-error'
 import { unavailableError } from '../utils/unavailable-error'
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import type { ConnectionRecord } from './connection-registry.service'
 
 /** The second argument every call carries: the signal a call can stop its work on. */
@@ -215,16 +216,18 @@ describe('ReauthenticationService', () => {
   // failed, a bare Socket.IO error), throw before it returns a promise, or never settle. In each the
   // connection is still disconnected in the same cycle and the failure hook still fires; a failure
   // of the emit is logged and is not mistaken for a failed revocation that waits for the next cycle.
-  const compositeFailure = unavailableError(
-    REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
-    'CompositeTransport',
-    'emitToUser failed on both transports',
-    new AggregateError([new Error('sse fail'), new Error('ws fail')], 'sse fail; ws fail')
-  )
+  // Built inside the case, not while the file is collected, so a failure to build it fails that case.
+  const compositeFailure = (): Error =>
+    unavailableError(
+      REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
+      'CompositeTransport',
+      'emitToUser failed on both transports',
+      new AggregateError([new Error('sse fail'), new Error('ws fail')], 'sse fail; ws fail')
+    )
   describe.each([
     ['sse', 'SSE has no delivery path', () => new Error('REALTIME_TRANSPORT_UNAVAILABLE: no path')],
     ['websocket', 'a websocket emit threw', () => new Error('socket.io error')],
-    ['sse', 'the composite failed on both transports', () => compositeFailure]
+    ['sse', 'the composite failed on both transports', compositeFailure]
   ] as const)(
     'when the failure event for a %s connection is rejected (%s)',
     (transport, _label, failure) => {
@@ -319,7 +322,7 @@ describe('ReauthenticationService', () => {
       mkOptions({ intervalSeconds: 60, onFailure: 'event' })
     )
 
-    const cycle = svc.runCycle()
+    const cycle = handledAtCreation(svc.runCycle())
     await flush()
 
     expect(order).toEqual(['emit', 'disconnect'])

@@ -14,6 +14,7 @@ import type { IOfflineQueueStorage } from '../../interfaces/offline-queue-storag
 import type { IRealtimePubSub } from '../../interfaces/realtime-pubsub.interface'
 import { InMemoryPubSub } from '../../pubsub/in-memory-pubsub'
 import { expectGenericServiceUnavailable } from '../../../../test/fixtures/service-unavailable'
+import { handledAtCreation } from '../../../../test/support/handled-at-creation'
 import { HeartbeatService } from './heartbeat.service'
 import { EventReplayBuffer } from './event-replay-buffer'
 import { SseTransport } from './sse.transport'
@@ -140,9 +141,11 @@ describe('SseTransport delivery failures', () => {
     } as unknown as IOfflineQueueStorage
     const { transport } = build({ offlineQueue })
     let resolved = false
-    const emit = transport.emitToUser('u1', 'foo', {}).then(() => {
-      resolved = true
-    })
+    const emit = handledAtCreation(
+      transport.emitToUser('u1', 'foo', {}).then(() => {
+        resolved = true
+      })
+    )
     await new Promise((resolve) => setImmediate(resolve))
     expect(append).toHaveBeenCalledTimes(1)
     expect(resolved).toBe(false)

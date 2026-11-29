@@ -7,6 +7,7 @@ import { Logger } from '@nestjs/common'
 import type { MessageEvent } from '@nestjs/common'
 import { Subject } from 'rxjs'
 import { build } from '../../../../test/fixtures/sse/transport-harness'
+import { handledAtCreation } from '../../../../test/support/handled-at-creation'
 import type { SseTransport } from './sse.transport'
 
 type Built = ReturnType<typeof build>
@@ -101,7 +102,7 @@ describe('SseTransport: closing a connection', () => {
     const built = build({ hookTimeoutMs: 50, hooks: { onDisconnect: never } })
     await register(built.transport, 'c1', calls)
 
-    const closing = built.transport.disconnectLocal('c1')
+    const closing = handledAtCreation(built.transport.disconnectLocal('c1'))
     await jest.advanceTimersByTimeAsync(0)
     expect(calls).toStrictEqual(['c1:close.next', 'c1:close.complete'])
     await jest.advanceTimersByTimeAsync(50)
@@ -131,7 +132,7 @@ describe('SseTransport: closing a connection', () => {
     const built = build({ hooks: { onDisconnect: never } })
     await register(built.transport, 'c1', [])
 
-    const closing = built.transport.disconnectLocal('c1')
+    const closing = handledAtCreation(built.transport.disconnectLocal('c1'))
     await jest.advanceTimersByTimeAsync(4_999)
     expect(error).not.toHaveBeenCalled()
     await jest.advanceTimersByTimeAsync(1)
@@ -187,7 +188,9 @@ describe('SseTransport: shutdown', () => {
     for (let i = 0; i < 20; i++) await register(built.transport, `c${i}`, [], `u${i}`)
     let done = false
 
-    const shutting = built.transport.beforeApplicationShutdown().then(() => (done = true))
+    const shutting = handledAtCreation(
+      built.transport.beforeApplicationShutdown().then(() => (done = true))
+    )
     await jest.advanceTimersByTimeAsync(999)
     expect(done).toBe(false)
     await jest.advanceTimersByTimeAsync(1)

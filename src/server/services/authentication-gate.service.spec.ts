@@ -5,6 +5,7 @@
 import { Logger } from '@nestjs/common'
 import { lineOf } from '../../../test/support/log-lines'
 import type { ConnectionAuthContext } from '../interfaces/connection-authenticator.interface'
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import { AuthenticationGate, AuthenticationUnavailableError } from './authentication-gate.service'
 
 const context: ConnectionAuthContext = {
@@ -201,7 +202,7 @@ describe('AuthenticationGate', () => {
 
       calls[0]?.settle(null)
       await jest.advanceTimersByTimeAsync(0)
-      const admitted = gate.authenticate(context)
+      const admitted = handledAtCreation(gate.authenticate(context))
       await jest.advanceTimersByTimeAsync(0)
       expect(authenticator.authenticate).toHaveBeenCalledTimes(4)
       calls[3]?.settle(null)

@@ -7,6 +7,7 @@ import { Logger } from '@nestjs/common'
 import { build, addConn } from '../../../test/fixtures/sse/transport-harness'
 import { RealtimePubSubSubscriber } from '../pubsub/realtime-pubsub-subscriber'
 import { RealtimeMetricsTally } from '../observability/realtime-metrics-tally'
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import { RealtimeService } from './realtime.service'
 
 describe('RealtimeService.disconnectUser', () => {
@@ -70,7 +71,7 @@ describe('RealtimeService.disconnectUser', () => {
     addConn(connections, { connectionId: 'c1', userId: 'u1' })
     let resolved = false
 
-    const call = transport.disconnectUser('u1').then(() => (resolved = true))
+    const call = handledAtCreation(transport.disconnectUser('u1').then(() => (resolved = true)))
     await new Promise((resolve) => setImmediate(resolve))
 
     expect(publish).toHaveBeenCalledTimes(1)

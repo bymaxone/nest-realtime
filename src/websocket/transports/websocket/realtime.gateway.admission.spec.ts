@@ -14,6 +14,7 @@ import {
   REALTIME_OPTIONS_TOKEN
 } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions } from '@bymax-one/nest-realtime/internal'
+import { handledAtCreation } from '../../../../test/support/handled-at-creation'
 import { RealtimeGateway } from './realtime.gateway'
 import { WebSocketTransport } from './websocket.transport'
 
@@ -87,7 +88,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
     )
     const { admission, middleware } = await setup(authenticate)
     const { socket, close } = makeSocket()
-    const pending = middleware(socket, jest.fn())
+    const pending = handledAtCreation(middleware(socket, jest.fn()))
     expect(() => admission.admit()).toThrow(ConnectionLimitError)
 
     close()
@@ -165,7 +166,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
     )
     const { admission, gateway } = await setup(authenticate)
     const { socket, close } = makeSocket()
-    const pending = gateway.handleConnection(socket as never)
+    const pending = handledAtCreation(gateway.handleConnection(socket as never))
     expect(() => admission.admit()).toThrow(ConnectionLimitError)
 
     close()
@@ -265,7 +266,7 @@ describe('RealtimeGateway: the place held for a socket', () => {
         1_000
       )
       const next = jest.fn()
-      const pending = middleware(makeSocket().socket, next)
+      const pending = handledAtCreation(middleware(makeSocket().socket, next))
 
       jest.advanceTimersByTime(999)
       expect(() => admission.admit()).toThrow(ConnectionLimitError)

@@ -2,6 +2,7 @@
  * @fileoverview Unit tests for the semaphore that caps revalidations in flight.
  * @layer utils
  */
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import { Semaphore } from './semaphore'
 
 /** A task that holds its slot until `release` is called. */
@@ -28,7 +29,7 @@ describe('Semaphore', () => {
   it('starts at most `size` tasks at once and starts the next as a slot frees', async () => {
     const semaphore = new Semaphore(2)
     const tasks = [held(), held(), held(), held()]
-    const running = tasks.map((t) => semaphore.run(t.task))
+    const running = tasks.map((t) => handledAtCreation(semaphore.run(t.task)))
     await Promise.resolve()
 
     expect(tasks.map((t) => t.started())).toStrictEqual([true, true, false, false])
@@ -51,7 +52,7 @@ describe('Semaphore', () => {
     const semaphore = new Semaphore(1)
     const failure = new Error('down')
 
-    const failed = semaphore.run(() => Promise.reject(failure))
+    const failed = handledAtCreation(semaphore.run(() => Promise.reject(failure)))
     const after = semaphore.run(async () => 'next')
 
     await expect(failed).rejects.toBe(failure)
@@ -79,7 +80,7 @@ describe('Semaphore', () => {
     await semaphore.run(async () => undefined)
     const next = held()
 
-    const running = semaphore.run(next.task)
+    const running = handledAtCreation(semaphore.run(next.task))
     await Promise.resolve()
 
     expect(next.started()).toBe(true)

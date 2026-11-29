@@ -148,7 +148,11 @@ describe('logEvent and the names a logger adds to a line itself', () => {
 })
 
 describe('the event catalog', () => {
-  const sources = shipped(SRC).map((path) => readFileSync(path, 'utf8'))
+  // Read in a hook, not while the file is collected, so a failure to read fails the cases that need them.
+  let sources: string[] = []
+  beforeAll(() => {
+    sources = shipped(SRC).map((path) => readFileSync(path, 'utf8'))
+  })
 
   // Scenario: a code is in the table. Expected: some call site writes it, so the table lists no dead code, and
   // the README documents it, so an operator can find what it means.
@@ -241,7 +245,11 @@ describe('what a warn or error line carries', () => {
 })
 
 describe('what a log message may carry', () => {
-  const sources = shipped(SRC).map((path) => ({ path, text: readFileSync(path, 'utf8') }))
+  // Read in a hook, not while the file is collected, so a failure to read fails the cases that need them.
+  let sources: { path: string; text: string }[] = []
+  beforeAll(() => {
+    sources = shipped(SRC).map((path) => ({ path, text: readFileSync(path, 'utf8') }))
+  })
 
   /** The arguments of each `logEvent(` call in a file, split at the top level. */
   function calls(text: string): string[][] {

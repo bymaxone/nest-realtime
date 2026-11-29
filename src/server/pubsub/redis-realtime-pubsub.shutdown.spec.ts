@@ -10,6 +10,7 @@ import { Test } from '@nestjs/testing'
 import Redis from 'ioredis'
 import { FakeRespServer } from '../../../test/fixtures/fake-resp-server'
 import { BymaxRealtimeModule } from '../realtime.module'
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 
 jest.setTimeout(8_000)
@@ -100,9 +101,11 @@ describe('closing an application whose Redis goes silent', () => {
     })
     try {
       let closed = false
-      const closing = app.close().then(() => {
-        closed = true
-      })
+      const closing = handledAtCreation(
+        app.close().then(() => {
+          closed = true
+        })
+      )
       await turnsUntil('the QUIT reaching the server', quitSeen)
 
       await jest.advanceTimersByTimeAsync(QUIT_WAIT_MS - 1)

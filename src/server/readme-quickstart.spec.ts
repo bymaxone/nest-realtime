@@ -18,7 +18,7 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { compileFunction } from 'node:vm'
 import { Logger } from '@nestjs/common'
-import type { INestApplication, Type } from '@nestjs/common'
+import type { INestApplication, NestApplicationOptions, Type } from '@nestjs/common'
 import * as nestCommon from '@nestjs/common'
 import * as nestCore from '@nestjs/core'
 import { Test } from '@nestjs/testing'
@@ -278,14 +278,24 @@ describe('README Quick Start — SSE', () => {
 
 /**
  * Run the README's `app.module.ts` and `main.ts` blocks as printed. `NestFactory.create` is wrapped
- * only to hand the application to `onCreate` and to turn `listen(3000)` into a free port; the
- * promise resolves with that port once the application is listening.
+ * only to hand the application to `onCreate`, to turn `listen(3000)` into a free port and to pass
+ * `abortOnError: false`; the promise resolves with that port once the application is listening.
+ * Nest's default answer to a failed bootstrap is `process.exit(1)`, which would end the test worker
+ * instead of failing this test, so the failure is kept and thrown here instead. The block's own
+ * `bootstrap()` is never awaited, so its promise is left pending rather than rejected.
  */
 async function startMainTs(onCreate: (app: INestApplication) => void): Promise<number> {
   let started: INestApplication | undefined
+  let failed: { readonly error: unknown } | undefined
   const nestFactory = {
-    create: async (...args: Parameters<typeof nestCore.NestFactory.create>) => {
-      const app = await nestCore.NestFactory.create(...args)
+    create: async (module: Type, options?: NestApplicationOptions) => {
+      let app: INestApplication
+      try {
+        app = await nestCore.NestFactory.create(module, { ...options, abortOnError: false })
+      } catch (error) {
+        failed = { error }
+        return new Promise<never>(() => undefined)
+      }
       started = app
       onCreate(app)
       const listenOn = app.listen.bind(app)
@@ -304,6 +314,7 @@ async function startMainTs(onCreate: (app: INestApplication) => void): Promise<n
     './app.module': moduleExports
   })
   for (let attempt = 0; attempt < 100; attempt++) {
+    if (failed) throw failed.error
     const address = started?.getHttpServer().address() as AddressInfo | null | undefined
     if (address) return address.port
     await new Promise((resolve) => setTimeout(resolve, 20))
