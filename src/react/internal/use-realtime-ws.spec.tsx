@@ -115,6 +115,7 @@ describe('useRealtimeWs', () => {
     // Connection errors must surface via the error property.
     const { result } = renderHook(() => useRealtimeWs({ url: 'ws://localhost' }))
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
+    expect(socketHandlers.get('error')).toHaveLength(1)
     act(() => trigger('error', new Error('socket failure')))
     expect(result.current.error).toBeInstanceOf(Error)
     expect(result.current.error?.message).toBe('socket failure')
@@ -124,6 +125,7 @@ describe('useRealtimeWs', () => {
     // Non-Error thrown values must be wrapped so the error property is always an Error.
     const { result } = renderHook(() => useRealtimeWs({ url: 'ws://localhost' }))
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
+    expect(socketHandlers.get('error')).toHaveLength(1)
     act(() => trigger('error', 'string error'))
     expect(result.current.error).toBeInstanceOf(Error)
     expect(result.current.error?.message).toBe('string error')
@@ -176,6 +178,7 @@ describe('useRealtimeWs', () => {
     // After reconnect, a successful connect must clear the error field.
     const { result } = renderHook(() => useRealtimeWs({ url: 'ws://localhost' }))
     await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
+    expect(socketHandlers.get('error')).toHaveLength(1)
     act(() => trigger('error', new Error('temporary')))
     expect(result.current.error).toBeDefined()
     act(() => trigger('connect'))

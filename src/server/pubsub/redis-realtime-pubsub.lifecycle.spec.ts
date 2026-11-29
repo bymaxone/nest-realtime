@@ -63,6 +63,10 @@ const linesAbout = (warn: jest.SpyInstance, token: string): string[] =>
 const clients: Redis[] = []
 const unsubscribers: Array<() => Promise<void>> = []
 const servers: FakeRespServer[] = []
+/** Every subscriber the library duplicated in this test. */
+const subscribers: Redis[] = []
+/** The trace's own `error` listener, told apart from the library's when the test ends. */
+const traceError = (error: Error): void => mark(`subscriber error ${error.name}: ${error.message}`)
 
 function client(port: number, extra: Record<string, unknown> = {}): Redis {
   const redis = new Redis({
@@ -80,7 +84,8 @@ function client(port: number, extra: Record<string, unknown> = {}): Redis {
     for (const event of ['connect', 'ready', 'close', 'end', 'reconnecting']) {
       sub.on(event, () => mark(`subscriber ${event}`))
     }
-    sub.on('error', (error: Error) => mark(`subscriber error ${error.name}: ${error.message}`))
+    sub.on('error', traceError)
+    subscribers.push(sub)
     return sub
   }
   clients.push(redis)
@@ -151,6 +156,11 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  // The trace listens for `error` on every subscriber, so without this check a subscriber the
+  // library left without its own listener would still not crash on a connection error.
+  for (const sub of subscribers.splice(0)) {
+    expect(sub.listeners('error').filter((listener) => listener !== traceError)).toHaveLength(1)
+  }
   for (const unsubscribe of unsubscribers.splice(0)) await unsubscribe()
   for (const redis of clients.splice(0)) redis.disconnect()
   for (const fake of servers.splice(0)) await fake.stop()

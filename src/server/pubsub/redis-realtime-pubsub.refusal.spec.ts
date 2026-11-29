@@ -43,6 +43,9 @@ describe('a refusal of the SUBSCRIBE', () => {
     const pub = { duplicate: jest.fn().mockReturnValue(sub), status: 'ready' }
     const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
     const booted = pubsub.subscribe(jest.fn())
+    expect(sub.on.mock.calls.filter(([event]) => event === 'error')).toEqual([
+      ['error', expect.any(Function)]
+    ])
     handlers['error']!(Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }))
     return { handlers, sub, pubsub, booted, answerQueued: release }
   }
@@ -150,6 +153,9 @@ describe('a refusal of the SUBSCRIBE', () => {
       // The new subscriber finds Redis unreachable, so nothing has marked it up since the refusal.
       second.subscribe.mockReturnValueOnce(new Promise(() => undefined))
       const resubscribing = pubsub.subscribe(jest.fn())
+      expect(second.on.mock.calls.filter(([event]) => event === 'error')).toEqual([
+        ['error', expect.any(Function)]
+      ])
       handlers[1]!['error']!(
         Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })
       )

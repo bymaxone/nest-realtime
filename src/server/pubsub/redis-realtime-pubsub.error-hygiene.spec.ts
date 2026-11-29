@@ -344,6 +344,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     const bus = busOver(fakeClient(), sub)
     const boot = handledAtCreation(bus.subscribe(jest.fn()))
     await turn()
+    expect(sub.listenerCount('error')).toBe(1)
     expect(() => sub.emit('error', hostile())).not.toThrow()
     const close = await boot
     expectNoValues(warn.mock.calls)

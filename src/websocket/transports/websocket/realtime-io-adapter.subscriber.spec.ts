@@ -128,6 +128,7 @@ describe('RealtimeIoAdapter subscriber connection', () => {
       const sub = Object.assign(new EventEmitter(), refused)
       adapterOver(callerClient(sub)).createIOServer(0)
 
+      expect(sub.listenerCount('error')).toBe(1)
       sub.emit('error', new TypeError('lost'))
       await expect(sub.subscribe('channel')).rejects.toThrow('NOPERM')
 
