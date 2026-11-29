@@ -36,11 +36,19 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const ts = require('typescript')
@@ -435,6 +443,12 @@ function main() {
   return 1
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Both sides are real paths: a symlinked spelling would otherwise skip the run and exit 0.
+const entry = process.argv[1]
+if (
+  entry !== undefined &&
+  existsSync(entry) &&
+  realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))
+) {
   process.exit(main())
 }

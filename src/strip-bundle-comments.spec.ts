@@ -7,9 +7,9 @@
  * its exit code are what the cases assert.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const SCRIPT = resolve(__dirname, '..', 'scripts', 'strip-bundle-comments.mjs')
@@ -65,6 +65,18 @@ describe('strip-bundle-comments', () => {
     expect(run(dist).status).toBe(0)
 
     expect(read(dist, 'index.mjs')).toBe('export const a = 1\nexport const b = 2\n')
+  })
+
+  // A symlinked spelling of the script path must still run it: a skipped run also exits 0.
+  it('runs when its path goes through a symlink', () => {
+    const dist = layout({ 'index.mjs': 'export const a = 1 // trailing\n' })
+    const linked = join(dist, '..', 'linked')
+    symlinkSync(dirname(SCRIPT), linked, 'dir')
+
+    const result = spawnSync(process.execPath, [join(linked, 'strip-bundle-comments.mjs'), dist])
+
+    expect(result.status).toBe(0)
+    expect(read(dist, 'index.mjs')).toBe('export const a = 1\n')
   })
 
   it('removes several comments that share one line', () => {

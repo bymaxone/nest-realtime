@@ -12,7 +12,7 @@
  * @layer scripts
  */
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -30,13 +30,13 @@ const isContent = (line) => line.trim() !== '' && !line.trimStart().startsWith('
  * first line above that is indented less than the keys must be that dash; otherwise the step is returned empty.
  */
 export function stepLines(lines, at) {
-  const column = lines[at].search(/uses:/i)
+  const column = lines.at(at).search(/uses:/i)
   const outside = (line) => isContent(line) && indentOf(line) < column
   let start = at
-  while (start > 0 && !outside(lines[start])) start -= 1
-  if (!/^ *-(\s|$)/.test(lines[start])) return { column, step: [] }
+  while (start > 0 && !outside(lines.at(start))) start -= 1
+  if (!/^ *-(\s|$)/.test(lines.at(start))) return { column, step: [] }
   let end = at + 1
-  while (end < lines.length && !outside(lines[end])) end += 1
+  while (end < lines.length && !outside(lines.at(end))) end += 1
   const step = lines.slice(start, end)
   step[0] = step[0].replace('-', ' ')
   return { column, step: step.filter(isContent) }
@@ -50,7 +50,7 @@ export function versionInput(step, column) {
   if (withAt === -1) return undefined
   let childIndent
   for (let at = withAt + 1; at < step.length; at += 1) {
-    const line = step[at]
+    const line = step.at(at)
     if (indentOf(line) <= column) break
     childIndent ??= indentOf(line)
     const match =
@@ -132,7 +132,20 @@ export function checkRepository(root) {
   return { ok: true, messages: [`${steps} TruffleHog step(s) run the release their pin names.`] }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/**
+ * Whether Node was started on this file. Both sides are resolved to real paths: a symlinked
+ * spelling that compared unequal would skip the run and still exit 0.
+ */
+function isEntryPoint() {
+  const entry = process.argv[1]
+  return (
+    entry !== undefined &&
+    existsSync(entry) &&
+    realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))
+  )
+}
+
+if (isEntryPoint()) {
   const { ok, messages } = checkRepository(resolve(process.argv[2] ?? '.'))
   for (const message of messages) (ok ? console.log : console.error)(message)
   process.exitCode = ok ? 0 : 1

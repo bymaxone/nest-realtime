@@ -7,10 +7,6 @@ src/check-function-length.spec.ts
 src/check-function-length.baseline.spec.ts
 src/check-function-length.key.spec.ts
 
-# The suppressions-baseline check's test is the family template's file, kept byte-identical for
-# the same reason.
-scripts/check-suppressions-baseline.test.mjs
-
 # The dist-freshness check and its test, the same way.
 scripts/check-dist-fresh.mjs
 scripts/check-dist-fresh.test.mjs
