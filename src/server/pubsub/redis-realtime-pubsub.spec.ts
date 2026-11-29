@@ -9,6 +9,7 @@ import RedisMock from 'ioredis-mock'
 import type { Redis } from 'ioredis'
 import { expectGenericServiceUnavailable } from '../../../test/fixtures/service-unavailable'
 import type { RealtimePubSubMessage } from '../interfaces/realtime-pubsub.interface'
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 
 const msg: RealtimePubSubMessage = { op: 'broadcast', args: { event: 'x' }, origin: 'inst-1' }
@@ -445,8 +446,8 @@ describe('RedisRealtimePubSub', () => {
         })
       }
       pub.duplicate.mockReturnValue(sub)
-      const subscribing = new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(
-        jest.fn()
+      const subscribing = handledAtCreation(
+        new RedisRealtimePubSub({ client: pub as unknown as Redis }).subscribe(jest.fn())
       )
       await new Promise((resolve) => setImmediate(resolve))
       expect(sub.subscribe).toHaveBeenCalledTimes(1)

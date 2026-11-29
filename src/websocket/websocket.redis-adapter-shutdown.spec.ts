@@ -10,6 +10,7 @@ import { Test } from '@nestjs/testing'
 import Redis from 'ioredis'
 import { FakeRespServer, healthyRedis } from '../../test/fixtures/fake-resp-server'
 import { RedisRealtimePubSub } from '../server/pubsub/redis-realtime-pubsub'
+import { handledAtCreation } from '../../test/support/handled-at-creation'
 import { BymaxRealtimeWebSocketModule } from './realtime-websocket.module'
 import { RealtimeIoAdapter } from './transports/websocket/realtime-io-adapter'
 
@@ -147,9 +148,11 @@ describe('closing an application with the Socket.IO Redis adapter', () => {
     })
     try {
       let closed = false
-      const closing = app.close().then(() => {
-        closed = true
-      })
+      const closing = handledAtCreation(
+        app.close().then(() => {
+          closed = true
+        })
+      )
       await turnsUntil('the QUIT reaching the server', () =>
         fake.seen.some((command) => command[0] === 'QUIT')
       )
@@ -185,9 +188,11 @@ describe('closing an application with the Socket.IO Redis adapter', () => {
     const quits = (): number => fake.seen.filter((command) => command[0] === 'QUIT').length
     try {
       let closed = false
-      const closing = app.close().then(() => {
-        closed = true
-      })
+      const closing = handledAtCreation(
+        app.close().then(() => {
+          closed = true
+        })
+      )
       await turnsUntil('the adapter subscriber QUIT', () => quits() === 1)
 
       await jest.advanceTimersByTimeAsync(QUIT_WAIT_MS)

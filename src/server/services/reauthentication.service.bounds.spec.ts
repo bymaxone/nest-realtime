@@ -13,6 +13,7 @@ import {
   build,
   withFakeClock
 } from '../../../test/fixtures/reauthentication/harness'
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 
 const REVOKED = 'REALTIME_REAUTHENTICATION_FAILED'
 
@@ -172,7 +173,7 @@ describe('ReauthenticationService: the cycle is bounded', () => {
       mkOptions({ intervalSeconds: 60, revalidateTimeoutMs: 1_000 })
     )
 
-    const cycle = svc.runCycle()
+    const cycle = handledAtCreation(svc.runCycle())
     await jest.advanceTimersByTimeAsync(0)
     expect(signals[0]?.aborted).toBe(false)
     await jest.advanceTimersByTimeAsync(1_000)

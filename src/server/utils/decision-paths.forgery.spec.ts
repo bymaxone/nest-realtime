@@ -29,6 +29,7 @@ import {
 import { OfflineQueueDeliveryService } from '../offline-queue/offline-queue-delivery.service'
 import { AuthenticationGate } from '../services/authentication-gate.service'
 import type { ConnectionAuthContext } from '../interfaces/connection-authenticator.interface'
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import { assertBuiltinsIntact } from './builtin-baseline'
 
 const CONTEXT: ConnectionAuthContext = {
@@ -480,11 +481,13 @@ describe('with a then that erases itself, planted on a root prototype before the
     const queue = new OfflineQueueDeliveryService(
       {
         retrieveSince: () =>
-          new Promise((_resolve, reject) =>
-            setImmediate(() => {
-              plantSelfErasingThen(Object.prototype, { events: INJECTED, degraded: false })
-              reject(new Error('store down'))
-            })
+          handledAtCreation(
+            new Promise((_resolve, reject) =>
+              setImmediate(() => {
+                plantSelfErasingThen(Object.prototype, { events: INJECTED, degraded: false })
+                reject(new Error('store down'))
+              })
+            )
           )
       } as never,
       undefined,

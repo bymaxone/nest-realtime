@@ -7,6 +7,7 @@ import type { MessageEvent } from '@nestjs/common'
 import { Subject } from 'rxjs'
 import { build, addConn } from '../../../../test/fixtures/sse/transport-harness'
 import type { IOfflineQueueStorage } from '../../interfaces/offline-queue-storage.interface'
+import { handledAtCreation } from '../../../../test/support/handled-at-creation'
 
 /** What the transport logs when a host error is the cause: the error itself, under `err`. */
 const causedBy = (text: string): unknown =>
@@ -392,7 +393,7 @@ describe('SseTransport', () => {
     addConn(connections, { connectionId: 'c1', userId: 'u1' })
     expect(transport.shuttingDown).toBe(false)
 
-    const tearingDown = transport.beforeApplicationShutdown()
+    const tearingDown = handledAtCreation(transport.beforeApplicationShutdown())
 
     expect(transport.shuttingDown).toBe(true)
     await tearingDown

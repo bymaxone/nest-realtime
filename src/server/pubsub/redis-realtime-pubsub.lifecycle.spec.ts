@@ -17,6 +17,7 @@ import type { RespHandler } from '../../../test/fixtures/fake-resp-server'
 import { expectGenericServiceUnavailable } from '../../../test/fixtures/service-unavailable'
 import { lineWithError } from '../../../test/support/log-lines'
 import type { RealtimePubSubMessage } from '../interfaces/realtime-pubsub.interface'
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 
 // A mutant that leaves the instance stuck must fail here, well inside the mutation runner's own
@@ -270,7 +271,7 @@ describe('RedisRealtimePubSub subscriber lifecycle', () => {
       const pubsub = new RedisRealtimePubSub({ client: client(fake.port) })
       const first = await subscribe(pubsub)
       // The unsubscribe is waiting for QUIT to be answered when a new handler subscribes.
-      const unsubscribing = first()
+      const unsubscribing = handledAtCreation(first())
       await until('QUIT to reach the server', () => retired !== null)
       await subscribe(pubsub)
       expect(pubsub.isSubscribed()).toBe(true)

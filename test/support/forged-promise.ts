@@ -23,6 +23,11 @@ export async function withPromiseForged<T>(
   forged: unknown,
   run: () => Promise<T>
 ): Promise<T> {
+  // Plant only after the caller's synchronous code has run. An async test that awaits this call
+  // returns its own promise to Jest at that await, and Jest subscribes to it with `.then` at once:
+  // with `then` already forged, Jest would take the forged value as the test's outcome, and the
+  // test's real failure would surface later as an unhandled rejection that crashes the worker.
+  await Promise.resolve()
   const originalResolve = Promise.resolve
   const realResolve = originalResolve.bind(Promise)
   const realRace = Promise.race

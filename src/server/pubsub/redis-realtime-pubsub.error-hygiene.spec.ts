@@ -9,6 +9,7 @@ import { Logger } from '@nestjs/common'
 import { Redis } from 'ioredis'
 import { FakeRespServer, healthyRedis } from '../../../test/fixtures/fake-resp-server'
 import type { RespHandler } from '../../../test/fixtures/fake-resp-server'
+import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import { redisFailure } from './redis-failure'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 import { PROBE_INTERVAL_MS, watchLiveness } from './watch-liveness'
@@ -341,7 +342,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
   it('takes a hostile error event without throwing', async () => {
     const sub = fakeClient({ subscribe: jest.fn(() => new Promise(() => undefined)) })
     const bus = busOver(fakeClient(), sub)
-    const boot = bus.subscribe(jest.fn())
+    const boot = handledAtCreation(bus.subscribe(jest.fn()))
     await turn()
     expect(() => sub.emit('error', hostile())).not.toThrow()
     const close = await boot
