@@ -7,6 +7,11 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+### Changed
+
+- **`@types/react` peer range.** The optional peer is now `^19.0.0`, the line of the `react` peer; before, any version was admitted.
+  - **Apply to a derived backend:** a project that has `@types/react` installed needs it on 19, whether or not it uses `@bymax-one/nest-realtime/react`. A project without it has nothing to change.
+
 ### Documentation
 
 - **ioredis 6.1.0.** The README now covers this version, which the `ioredis` peer range admits: type-checking with `skipLibCheck: false` needs `@types/redis-errors`, and a Redis maintenance window raises a `commandTimeout` or `socketTimeout` set on your client to at least 10,000 ms.
