@@ -7,6 +7,8 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-29
+
 ### Changed
 
 - **`@types/react` peer range.** The optional peer is now `^19.0.0`, the line of the `react` peer; before, any version was admitted.
@@ -1622,7 +1624,8 @@ First published release.
   rather than by the manual sweep that raised the NestJS floors — that sweep
   asked about NestJS and never put the same question to the other ten peers.
 
-[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.2.40...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/bymaxone/nest-realtime/compare/v1.2.40...v1.3.0
 [1.2.40]: https://github.com/bymaxone/nest-realtime/compare/v1.2.39...v1.2.40
 [1.2.39]: https://github.com/bymaxone/nest-realtime/compare/v1.2.38...v1.2.39
 [1.2.38]: https://github.com/bymaxone/nest-realtime/compare/v1.2.37...v1.2.38
