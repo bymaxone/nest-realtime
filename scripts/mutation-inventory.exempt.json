@@ -86,5 +86,9 @@
   {
     "file": "src/release-workflow.spec.ts",
     "reason": "Reads .github/workflows/release.yml and package.json to pin the release steps. It imports no mutated source."
+  },
+  {
+    "file": "src/jest-unhandled-attribution.spec.ts",
+    "reason": "Runs Jest in a child process over fixture files to pin how Jest attributes an unhandled rejection. It is a check on the test runner, imports only node: modules and no mutated source, so no mutant can be attributed to it."
   }
 ]
