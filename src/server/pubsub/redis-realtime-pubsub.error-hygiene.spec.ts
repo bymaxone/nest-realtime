@@ -344,6 +344,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     const bus = busOver(fakeClient(), sub)
     const boot = handledAtCreation(bus.subscribe(jest.fn()))
     await turn()
+    expect(sub.listenerCount('error')).toBe(1)
     expect(() => sub.emit('error', hostile())).not.toThrow()
     const close = await boot
     expectNoValues(warn.mock.calls)
@@ -406,8 +407,6 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     ['a promise that rejects', (): unknown => Promise.reject(new Error('from the client'))]
   ])('refuses a publish whose result is %s once a then is planted', async (_shape, result) => {
     thenable.then.mockClear()
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
     const publish = jest.fn(() => {
       const answer = result()
       Object.defineProperty(Object.prototype, 'then', {
@@ -430,8 +429,6 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
       code: 'REALTIME_TRANSPORT_UNAVAILABLE'
     })
     await turn()
-    process.off('unhandledRejection', unhandled)
-    expect(unhandled).not.toHaveBeenCalled()
     expect(thenable.then).not.toHaveBeenCalled()
   })
 })

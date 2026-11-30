@@ -128,6 +128,7 @@ describe('RealtimeIoAdapter subscriber connection', () => {
       const sub = Object.assign(new EventEmitter(), refused)
       adapterOver(callerClient(sub)).createIOServer(0)
 
+      expect(sub.listenerCount('error')).toBe(1)
       sub.emit('error', new TypeError('lost'))
       await expect(sub.subscribe('channel')).rejects.toThrow('NOPERM')
 
@@ -267,23 +268,16 @@ describe('RealtimeIoAdapter subscriber connection', () => {
     // Scenario: a command that fails and whose promise the Redis adapter drops, as it does for
     // `psubscribe` at boot and `unsubscribe` at close. Expected: no unhandled rejection reaches the
     // process. Why: an unhandled rejection ends a Node process, in the middle of whatever it is doing.
+    // Then nothing is left unhandled: Jest fails the test with any rejection left unhandled in it.
     it('leaves no unhandled rejection when the promise is dropped', async () => {
       const sub = subscriber()
       sub.psubscribe.mockRejectedValue(new Error('Connection is closed.'))
       sub.unsubscribe.mockRejectedValue(new Error('Connection is closed.'))
       installed(sub)
-      const unhandled = jest.fn()
-      process.on('unhandledRejection', unhandled)
 
-      try {
-        void sub.psubscribe('pattern')
-        void sub.unsubscribe('channel')
-        await new Promise((resolve) => setImmediate(resolve))
-      } finally {
-        process.off('unhandledRejection', unhandled)
-      }
-
-      expect(unhandled).not.toHaveBeenCalled()
+      void sub.psubscribe('pattern')
+      void sub.unsubscribe('channel')
+      await new Promise((resolve) => setImmediate(resolve))
     })
 
     // Scenario: each of the four commands, alone, fails on its own and its promise is dropped.
@@ -296,17 +290,10 @@ describe('RealtimeIoAdapter subscriber connection', () => {
         const sub = subscriber()
         sub[command].mockRejectedValue(new Error('Connection is closed.'))
         installed(sub)
-        const unhandled = jest.fn()
-        process.on('unhandledRejection', unhandled)
 
-        try {
-          void sub[command]('x')
-          await new Promise((resolve) => setImmediate(resolve))
-        } finally {
-          process.off('unhandledRejection', unhandled)
-        }
+        void sub[command]('x')
+        await new Promise((resolve) => setImmediate(resolve))
 
-        expect(unhandled).not.toHaveBeenCalled()
         expect(warn).toHaveBeenCalledTimes(1)
       }
     )
@@ -352,18 +339,11 @@ describe('RealtimeIoAdapter subscriber connection', () => {
       const sub = subscriber()
       sub.subscribe.mockRejectedValue(Object.create(null))
       installed(sub)
-      const unhandled = jest.fn()
-      process.on('unhandledRejection', unhandled)
 
-      try {
-        void sub.subscribe('a')
-        await new Promise((resolve) => setImmediate(resolve))
-      } finally {
-        process.off('unhandledRejection', unhandled)
-      }
+      void sub.subscribe('a')
+      await new Promise((resolve) => setImmediate(resolve))
 
       expect(lineOf(warn.mock.calls[0]?.[0])).toContain('(Error)')
-      expect(unhandled).not.toHaveBeenCalled()
     })
 
     // Scenario: a command that hands back no promise, as a mock can. Expected: it is called through

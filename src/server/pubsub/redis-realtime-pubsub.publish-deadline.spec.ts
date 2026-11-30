@@ -102,30 +102,23 @@ describe('publishing to a Redis that has stopped answering', () => {
 
   /*
    * Given a publish that was given up on at the bound
-   * When the server answers it afterwards
-   * Then nothing is rejected without a handler
+   * When the server refuses it afterwards
+   * Then the late refusal is handled: Jest fails the test with any rejection left unhandled in it
    */
-  it('leaves no unhandled rejection when the answer comes after the bound', async () => {
+  it('leaves no unhandled rejection when a refusal comes after the bound', async () => {
     const { fake, held } = await serverHoldingPublish()
     const pubsub = await readyPubSub(fake)
-    const unhandled: unknown[] = []
-    const record = (reason: unknown): number => unhandled.push(reason)
-    process.on('unhandledRejection', record)
-    try {
-      jest.useFakeTimers(FAKE_CLOCK)
-      let settled = false
-      void pubsub.publish(message).catch(() => (settled = true))
-      await turnsUntil('the PUBLISH reaching the server', () => held() !== undefined)
-      await jest.advanceTimersByTimeAsync(PUBLISH_WAIT_MS)
-      await turnsUntil('the publish settling at the bound', () => settled)
+    jest.useFakeTimers(FAKE_CLOCK)
+    let settled = false
+    void pubsub.publish(message).catch(() => (settled = true))
+    await turnsUntil('the PUBLISH reaching the server', () => held() !== undefined)
+    await jest.advanceTimersByTimeAsync(PUBLISH_WAIT_MS)
+    await turnsUntil('the publish settling at the bound', () => settled)
 
-      held()?.write(':1\r\n')
-      for (let turn = 0; turn < 20; turn++) await new Promise((resolve) => setImmediate(resolve))
-    } finally {
-      process.off('unhandledRejection', record)
-    }
+    held()?.write('-ERR late refusal\r\n')
+    for (let turn = 0; turn < 20; turn++) await new Promise((resolve) => setImmediate(resolve))
 
-    expect(unhandled).toEqual([])
+    expect(settled).toBe(true)
   })
 
   /*

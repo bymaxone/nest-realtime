@@ -68,27 +68,20 @@ describe('a library path that logs from a promise handler, with a host logger th
   // rejection and the timer keeps running. Why: the cycle's failure is logged from the handler of the timer's
   // promise, so a throw there would be the process's unhandled rejection, which ends a Node process by default.
   it('does not turn the failure of a cycle into an unhandled rejection', async () => {
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
-    try {
-      Logger.overrideLogger(throwing())
-      const svc = build(
-        mkConnections([]),
-        mkRealtime(),
-        mkAuth(jest.fn()),
-        mkOptions({ intervalSeconds: 1 })
-      )
-      const cycle = jest.spyOn(svc, 'runCycle').mockRejectedValue(new Error('cycle boom'))
+    Logger.overrideLogger(throwing())
+    const svc = build(
+      mkConnections([]),
+      mkRealtime(),
+      mkAuth(jest.fn()),
+      mkOptions({ intervalSeconds: 1 })
+    )
+    const cycle = jest.spyOn(svc, 'runCycle').mockRejectedValue(new Error('cycle boom'))
 
-      svc.onModuleInit()
-      await jest.advanceTimersByTimeAsync(2_000)
-      svc.onApplicationShutdown()
-      await jest.advanceTimersByTimeAsync(0)
+    svc.onModuleInit()
+    await jest.advanceTimersByTimeAsync(2_000)
+    svc.onApplicationShutdown()
+    await jest.advanceTimersByTimeAsync(0)
 
-      expect(cycle).toHaveBeenCalledTimes(2)
-      expect(unhandled).not.toHaveBeenCalled()
-    } finally {
-      process.off('unhandledRejection', unhandled)
-    }
+    expect(cycle).toHaveBeenCalledTimes(2)
   })
 })

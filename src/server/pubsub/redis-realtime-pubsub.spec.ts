@@ -185,6 +185,9 @@ describe('RedisRealtimePubSub', () => {
       const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
       const subscribing = pubsub.subscribe(jest.fn())
       const raised = Object.assign(new Error(fields.message), fields)
+      expect(sub.on.mock.calls.filter(([event]) => event === 'error')).toEqual([
+        ['error', expect.any(Function)]
+      ])
       handlers['error']!(raised)
       await subscribing
       expect(warn).toHaveBeenCalledWith({

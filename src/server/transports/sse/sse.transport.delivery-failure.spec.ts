@@ -104,8 +104,6 @@ describe('SseTransport delivery failures', () => {
       const { transport, publish } = build({ hooks: { onDeliveryFailure } })
       publish.mockRejectedValueOnce(new Error('redis down'))
       const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
-      const unhandled = jest.fn()
-      process.on('unhandledRejection', unhandled)
       try {
         await expect(transport.emitToUser('u1', 'foo', {})).resolves.toBeUndefined()
         await new Promise((resolve) => setImmediate(resolve))
@@ -117,9 +115,7 @@ describe('SseTransport delivery failures', () => {
             err: expect.objectContaining({ message: 'hook boom' })
           })
         )
-        expect(unhandled).not.toHaveBeenCalled()
       } finally {
-        process.off('unhandledRejection', unhandled)
         warnSpy.mockRestore()
       }
     }

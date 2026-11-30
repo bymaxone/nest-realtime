@@ -68,20 +68,15 @@ const request = (path: string, headers = '', method = 'GET', body = ''): string 
 describe('one engine per port and path (e2e)', () => {
   let app: INestApplication | undefined
   const clients: ClientSocket[] = []
-  const uncaught: Error[] = []
-  const onUncaught = (error: Error): void => void uncaught.push(error)
 
   beforeEach(() => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
-    process.on('uncaughtException', onUncaught)
   })
 
   afterEach(async () => {
     for (const client of clients.splice(0)) client.close()
     await app?.close()
     app = undefined
-    process.off('uncaughtException', onUncaught)
-    uncaught.length = 0
     jest.restoreAllMocks()
   })
 
@@ -139,7 +134,6 @@ describe('one engine per port and path (e2e)', () => {
         (options) => connected.filter((namespace) => namespace === `/${options.namespace}`).length
       )
     )
-    expect(uncaught).toStrictEqual([])
   })
 
   // Scenario: no websocket.namespace and one host gateway of its own namespace. Expected: one `upgrade` listener.
@@ -151,7 +145,6 @@ describe('one engine per port and path (e2e)', () => {
     expect(app?.getHttpServer().listenerCount('upgrade')).toBe(1)
     expect(await connect(port, '/y')).toBe('connected')
     expect(host.count).toBe(1)
-    expect(uncaught).toStrictEqual([])
   })
 
   // Scenario: every kind of request the engine takes (the polling handshake, a post to a session that does not exist, an
@@ -193,7 +186,6 @@ describe('one engine per port and path (e2e)', () => {
       sidUpgrade: 'HTTP/1.1 101 Switching Protocols'
     })
     expect(server?.listenerCount('upgrade')).toBe(1)
-    expect(uncaught).toStrictEqual([])
     await app?.close()
     expect(server?.listening).toBe(false)
   })

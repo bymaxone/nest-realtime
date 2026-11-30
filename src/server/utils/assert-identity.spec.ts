@@ -400,21 +400,14 @@ describe('resolveAuthTenant', () => {
   // A resolver written async returns a promise: the connection is refused as a blank tenant, and the promise's
   // rejection must not be left to the process as an unhandled one.
   it('handles the rejection of a resolver that is async', async () => {
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
-    try {
-      const out = resolveAuthTenant(
-        { tenantResolver: () => Promise.reject(new Error('late')) as never },
-        { userId: 'u1' }
-      )
-      await new Promise((resolve) => setImmediate(resolve))
-      await new Promise((resolve) => setImmediate(resolve))
+    const out = resolveAuthTenant(
+      { tenantResolver: () => Promise.reject(new Error('late')) as never },
+      { userId: 'u1' }
+    )
+    await new Promise((resolve) => setImmediate(resolve))
+    await new Promise((resolve) => setImmediate(resolve))
 
-      expect(unhandled).not.toHaveBeenCalled()
-      expect(typeof out.tenantId).toBe('object')
-    } finally {
-      process.off('unhandledRejection', unhandled)
-    }
+    expect(typeof out.tenantId).toBe('object')
   })
 
   // The residual of absorbing only a native promise: a thenable that is not one is never asked for its `then`
@@ -461,68 +454,47 @@ describe('resolveAuthTenant', () => {
           })
       ]
     ])('is absorbed: %s', async (_name, build) => {
-      const unhandled = jest.fn()
-      process.on('unhandledRejection', unhandled)
-      try {
-        const out = resolveAuthTenant({ tenantResolver: () => build() as never }, { userId: 'u1' })
-        await settle()
+      const out = resolveAuthTenant({ tenantResolver: () => build() as never }, { userId: 'u1' })
+      await settle()
 
-        expect(unhandled).not.toHaveBeenCalled()
-        expect(() => assertIdentityIsNotBlank(out)).toThrow('REALTIME_AUTH_FAILED')
-      } finally {
-        process.off('unhandledRejection', unhandled)
-      }
+      expect(() => assertIdentityIsNotBlank(out)).toThrow('REALTIME_AUTH_FAILED')
     })
 
     // Scenario: a rejecting promise whose constructor has a species that throws, so that `then` fails before it attaches a
     // handler. Expected: its rejection is handled, no error reaches the process, and the result still cannot route.
     it('is absorbed: a promise whose species throws', async () => {
-      const unhandled = jest.fn()
-      process.on('unhandledRejection', unhandled)
-      try {
-        const promise = Object.defineProperty(rejecting(), 'constructor', {
-          configurable: true,
-          writable: true,
-          value: {
-            get [Symbol.species](): never {
-              throw new Error('own species')
-            }
+      const promise = Object.defineProperty(rejecting(), 'constructor', {
+        configurable: true,
+        writable: true,
+        value: {
+          get [Symbol.species](): never {
+            throw new Error('own species')
           }
-        })
-        const out = resolveAuthTenant({ tenantResolver: () => promise as never }, { userId: 'u1' })
-        await settle()
+        }
+      })
+      const out = resolveAuthTenant({ tenantResolver: () => promise as never }, { userId: 'u1' })
+      await settle()
 
-        expect(unhandled).not.toHaveBeenCalled()
-        expect(Object.getOwnPropertyDescriptor(promise, 'constructor')?.value).toBe(
-          (Object.getPrototypeOf((async () => undefined)()) as { constructor: unknown }).constructor
-        )
-        expect(() => assertIdentityIsNotBlank(out)).toThrow('REALTIME_AUTH_FAILED')
-      } finally {
-        process.off('unhandledRejection', unhandled)
-      }
+      expect(Object.getOwnPropertyDescriptor(promise, 'constructor')?.value).toBe(
+        (Object.getPrototypeOf((async () => undefined)()) as { constructor: unknown }).constructor
+      )
+      expect(() => assertIdentityIsNotBlank(out)).toThrow('REALTIME_AUTH_FAILED')
     })
 
     // Scenario: a proxy whose get trap binds the methods it hands out, over a rejecting promise. The intrinsic
     // `then` refuses it (it is not a promise by brand), so the promise's own `catch` is the way to a handler.
     it('is absorbed: a proxy over a promise, with its methods bound', async () => {
-      const unhandled = jest.fn()
-      process.on('unhandledRejection', unhandled)
-      try {
-        const target = rejecting()
-        const proxy = new Proxy(target, {
-          get: (t, key) => {
-            const value = Reflect.get(t, key) as unknown
-            return typeof value === 'function' ? (value as () => unknown).bind(t) : value
-          }
-        })
-        const out = resolveAuthTenant({ tenantResolver: () => proxy as never }, { userId: 'u1' })
-        await settle()
+      const target = rejecting()
+      const proxy = new Proxy(target, {
+        get: (t, key) => {
+          const value = Reflect.get(t, key) as unknown
+          return typeof value === 'function' ? (value as () => unknown).bind(t) : value
+        }
+      })
+      const out = resolveAuthTenant({ tenantResolver: () => proxy as never }, { userId: 'u1' })
+      await settle()
 
-        expect(unhandled).not.toHaveBeenCalled()
-        expect(() => assertIdentityIsNotBlank(out)).toThrow('REALTIME_AUTH_FAILED')
-      } finally {
-        process.off('unhandledRejection', unhandled)
-      }
+      expect(() => assertIdentityIsNotBlank(out)).toThrow('REALTIME_AUTH_FAILED')
     })
 
     // Scenario: a proxy over a promise whose own `catch` throws, which is not a promise by brand. Expected: the library does

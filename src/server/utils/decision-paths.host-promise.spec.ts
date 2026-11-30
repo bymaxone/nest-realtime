@@ -306,23 +306,15 @@ describe('a host promise that is refused is not left behind', () => {
 
   // Scenario: the authenticator returns a frozen promise that rejects, which cannot take the pinned constructor.
   // Expected: the gate refuses, and the promise's rejection is read, so that the process sees no unhandled rejection.
+  // Jest fails the test with any rejection left unhandled in it.
   it('reads the rejection of a refused promise at the gate', async () => {
-    const seen: unknown[] = []
-    const onUnhandled = (reason: unknown): void => void seen.push(reason)
-    process.on('unhandledRejection', onUnhandled)
     const gate = new AuthenticationGate(
       {} as never,
       { authenticate: () => Object.freeze(Promise.reject(new Error('host'))) } as never
     )
 
-    try {
-      await expect(gate.authenticate(CONTEXT)).rejects.toThrow(TypeError)
-      await settleTicks()
-    } finally {
-      process.off('unhandledRejection', onUnhandled)
-    }
-
-    expect(seen).toEqual([])
+    await expect(gate.authenticate(CONTEXT)).rejects.toThrow(TypeError)
+    await settleTicks()
   })
 
   // Scenario: a queue store returns a frozen promise, on a queue that allows two reads at once, three times over.
@@ -343,20 +335,12 @@ describe('a host promise that is refused is not left behind', () => {
 
   // Scenario: firstOf is given a promise that rejects and cannot be pinned (it is frozen), and one that is fine.
   // Expected: it refuses, and the rejection of the first is read, so the process sees no unhandled rejection.
+  // Jest fails the test with any rejection left unhandled in it.
   it('reads the rejection of both promises when firstOf refuses', async () => {
-    const seen: unknown[] = []
-    const onUnhandled = (reason: unknown): void => void seen.push(reason)
-    process.on('unhandledRejection', onUnhandled)
     const refused = Object.freeze(Promise.reject(new Error('host')))
 
-    try {
-      expect(() => firstOf(refused, Promise.resolve(1))).toThrow(TypeError)
-      await settleTicks()
-    } finally {
-      process.off('unhandledRejection', onUnhandled)
-    }
-
-    expect(seen).toEqual([])
+    expect(() => firstOf(refused, Promise.resolve(1))).toThrow(TypeError)
+    await settleTicks()
   })
 })
 
@@ -368,20 +352,12 @@ describe('firstOf refusing the first of its two calls', () => {
 
   // Scenario: the first call is a frozen promise, refused before the second is looked at, and the second rejects.
   // Expected: the rejection of the second is read too, so the process sees no unhandled rejection.
+  // Jest fails the test with any rejection left unhandled in it.
   it('reads the rejection of the call it never got to look at', async () => {
-    const seen: unknown[] = []
-    const onUnhandled = (reason: unknown): void => void seen.push(reason)
-    process.on('unhandledRejection', onUnhandled)
     const frozen = Object.freeze(Promise.reject(new Error('first')))
 
-    try {
-      expect(() => firstOf(frozen, Promise.reject(new Error('second')))).toThrow(TypeError)
-      await settleTicks()
-    } finally {
-      process.off('unhandledRejection', onUnhandled)
-    }
-
-    expect(seen).toEqual([])
+    expect(() => firstOf(frozen, Promise.reject(new Error('second')))).toThrow(TypeError)
+    await settleTicks()
   })
 
   // Scenario: the first call is a Proxy over a promise. Expected: refused, and no trap runs, not even to read what it

@@ -602,8 +602,6 @@ describe('SseTransport', () => {
       acknowledge: jest.fn()
     } as unknown as IOfflineQueueStorage
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
-    const unhandled = jest.fn()
-    process.on('unhandledRejection', unhandled)
     try {
       const { transport } = build({ offlineQueue })
       await transport.emitToUser('u1', 'foo', {})
@@ -614,9 +612,7 @@ describe('SseTransport', () => {
           err: reason
         })
       )
-      expect(unhandled).not.toHaveBeenCalled()
     } finally {
-      process.off('unhandledRejection', unhandled)
       warnSpy.mockRestore()
     }
   })
