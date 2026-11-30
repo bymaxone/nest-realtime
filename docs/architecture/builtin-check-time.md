@@ -13,10 +13,10 @@ follows a check, with no host code in between, cannot be affected that way.
 
 ## What v1 reads at load
 
-Every static the guard lists (members of `Object`, `Array`, `Number`, `Math` and `Reflect`) is taken when its module
+Every static the guard lists is taken when its module
 loads, and the server and WebSocket code calls that copy. A static replaced after the import therefore changes no
-decision those transports make. `JSON.stringify` is read the same way. `Date.now` is the deliberate exception: it is read
-on each use, so a test can control time.
+decision those transports make. `JSON.stringify` is read the same way. `Date.now` is the deliberate exception: the scan
+below leaves it out, since a host replaces it on purpose to control time.
 
 A source scan (`src/server/utils/captured-builtins.scan.spec.ts`) fails when one of those statics is read by name inside
 a function in `src/server` or `src/websocket`. The React and shared entries are not scanned: they run in the browser, or
@@ -27,12 +27,12 @@ hold only types and constants, and no check of the built-ins runs there.
 These reads go through a name or a prototype at the moment of use. Closing them changes the code style of most files, so
 it is planned for the next major version rather than a patch.
 
-| Class | What is read on use | Approximate count |
-| --- | --- | --- |
-| Name only | A member read through a guarded global name, whose own slot is not compared: constructors (`new Error`, `new Map`, `new Set`), conversions (`Number()`, `String()`), `Math.max`, numeric constants, `Reflect.get` | about 60 reads |
-| `Promise` statics | `Promise.resolve`, `all`, `race`, `allSettled` and `new Promise`. These look up `then` on each call, and `Promise.prototype.then` is left out of the comparison on purpose | about 18 reads |
-| Not compared | Globals the guard does not record: `Buffer.byteLength`, `JSON.parse`, `new Date` | 8 reads |
-| Prototype dispatch | Iteration (`for...of`, spread, destructuring) and method calls whose name a compared prototype slot also has | about 85 iteration sites; up to 241 calls, many of them on host objects |
+| Class | What is read on use |
+| --- | --- |
+| Name only | A member read through a guarded global name, whose own slot is not compared: constructors (`new Error`, `new Map`, `new Set`), conversions (`Number()`, `String()`), `Math.max`, numeric constants, `Reflect.get` |
+| `Promise` statics | `Promise.resolve`, `all`, `race`, `allSettled` and `new Promise`. These look up `then` on each call, and `Promise.prototype.then` is left out of the comparison on purpose |
+| Not compared | Globals the guard does not record: `Buffer.byteLength`, `JSON.parse`, `new Date` |
+| Prototype dispatch | Iteration (`for...of`, spread, destructuring) and method calls whose name a compared prototype slot also has, many of them on host objects |
 
 | Version | Plan |
 | --- | --- |
