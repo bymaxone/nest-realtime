@@ -10,6 +10,7 @@ import { Redis } from 'ioredis'
 import { FakeRespServer, healthyRedis } from '../../../test/fixtures/fake-resp-server'
 import type { RespHandler } from '../../../test/fixtures/fake-resp-server'
 import { handledAtCreation } from '../../../test/support/handled-at-creation'
+import { untilEnded } from '../../../test/support/until-ended'
 import { redisFailure } from './redis-failure'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 import { PROBE_INTERVAL_MS, watchLiveness } from './watch-liveness'
@@ -60,6 +61,9 @@ describe('RedisRealtimePubSub error hygiene', () => {
   let warn: jest.SpyInstance
   // Closed after each case: a subscriber left open keeps reconnecting and jest never exits.
   let close: (() => Promise<void>) | undefined
+  // The library's subscribers, duplicates of `client`: closed here too, so a case that failed before
+  // it assigned `close` does not leave one reconnecting to a port a later spec's server is given.
+  const subscribers: Redis[] = []
 
   beforeEach(async () => {
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -69,11 +73,16 @@ describe('RedisRealtimePubSub error hygiene', () => {
   })
 
   afterEach(async () => {
-    await close?.()
-    close = undefined
-    client.disconnect()
-    await server.stop()
-    jest.restoreAllMocks()
+    try {
+      await close?.()
+    } finally {
+      close = undefined
+      const closed = [...subscribers.splice(0), client]
+      for (const redis of closed) redis.disconnect()
+      await server.stop()
+      await untilEnded(closed)
+      jest.restoreAllMocks()
+    }
   })
 
   function connect(): RedisRealtimePubSub {
@@ -84,6 +93,12 @@ describe('RedisRealtimePubSub error hygiene', () => {
       retryStrategy: () => 50
     })
     client.on('error', () => undefined)
+    const duplicate = client.duplicate.bind(client)
+    client.duplicate = (override) => {
+      const sub = duplicate(override)
+      subscribers.push(sub)
+      return sub
+    }
     pubsub = new RedisRealtimePubSub({ client })
     return pubsub
   }

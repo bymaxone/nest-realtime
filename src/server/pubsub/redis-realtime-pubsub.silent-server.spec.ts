@@ -41,6 +41,14 @@ async function holding(holds: (command: readonly string[]) => boolean) {
 function bus(port: number, extra: { commandTimeout?: number } = {}): RedisRealtimePubSub {
   const redis = new Redis(port, '127.0.0.1', { retryStrategy: () => 40, ...extra })
   redis.on('error', () => undefined)
+  // The library's subscriber is a duplicate of this client: tracked too, so the teardown closes it
+  // even when the test failed before it unsubscribed.
+  const duplicate = redis.duplicate.bind(redis)
+  redis.duplicate = (override) => {
+    const sub = duplicate(override)
+    clients.push(sub)
+    return sub
+  }
   clients.push(redis)
   return new RedisRealtimePubSub({ client: redis })
 }
