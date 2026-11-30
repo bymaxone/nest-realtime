@@ -227,6 +227,9 @@ describe('RealtimeGateway', () => {
         expect(app.getHttpServer().listening).toBe(false)
       } finally {
         await app.close()
+        // Nest calls afterInit from an rxjs subscriber, and rxjs re-throws an error from there on a
+        // later timer. Wait for that timer here, so a throw fails this test instead of the process.
+        await new Promise((resolve) => setTimeout(resolve, 0))
       }
     })
 
