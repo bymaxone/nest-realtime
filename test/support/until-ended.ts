@@ -10,7 +10,8 @@ import type Redis from 'ioredis'
  * each command still queued. Node reads a socket's data before its `close`, and ioredis rejects the
  * queue there, so once a client has ended both have happened, inside the hook that awaited this, and
  * not after the file has finished, where nothing owns them and the process is the one that fails.
- * The wait turns the loop on `setImmediate`, which a test's fake clock leaves alone.
+ * The wait turns the loop on `setImmediate` and reads `Date.now()`, so it needs real timers: under
+ * Jest's default fake clock it neither turns nor reaches its deadline.
  *
  * @param clients - The clients the hook disconnected.
  * @param limitMs - How long to wait for the last of them.

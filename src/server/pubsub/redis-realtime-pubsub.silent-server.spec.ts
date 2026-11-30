@@ -125,6 +125,10 @@ describe('RedisRealtimePubSub: a server that does not answer', () => {
     const { fake, answer } = await holding((command) => command[0] === 'SUBSCRIBE')
     const pubsub = bus(fake.port)
     const unsubscribe = await pubsub.subscribe(jest.fn())
+    // The boot gave up on the held SUBSCRIBE, so its answer is still on its way.
+    expect(warnings()).toEqual([
+      expect.stringMatching(/^not subscribed\. .*no answer to SUBSCRIBE within 2000 ms/)
+    ])
 
     answer()
     await unsubscribe()
@@ -169,6 +173,10 @@ describe('RedisRealtimePubSub: a server that does not answer', () => {
     const { fake } = await holding((command) => command[0] === 'SUBSCRIBE')
     const pubsub = bus(fake.port, { commandTimeout: 300 })
     unsubscribers.push(await pubsub.subscribe(jest.fn()))
+    // The boot read the rejected SUBSCRIBE as a failing connection and went on unready.
+    expect(warnings()).toEqual([
+      expect.stringMatching(/^not subscribed\. .*the Redis client failed/)
+    ])
 
     await new Promise((resolve) => setTimeout(resolve, 800))
 
@@ -214,6 +222,10 @@ describe('RedisRealtimePubSub: a server that does not answer', () => {
     })
 
     unsubscribers.push(await pubsub.subscribe(jest.fn()))
+    // The silent handshake failed the first SUBSCRIBE, and the boot went on unready.
+    expect(warnings()).toEqual([
+      expect.stringMatching(/^not subscribed\. .*the Redis client failed/)
+    ])
 
     await until('the subscription', () => pubsub.isSubscribed())
   })

@@ -46,7 +46,8 @@ async function closeClients(): Promise<void> {
       return closed
     })
   )
-  // ioredis emits `end` before it rejects the queue, so the rejection is reported a turn later.
+  // ioredis rejects the queue before it emits `end`, which it defers to the next tick. This turn is
+  // where Node reports a rejection nothing handled, while this test still owns it.
   await new Promise((resolve) => setImmediate(resolve))
 }
 
