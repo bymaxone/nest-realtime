@@ -32,6 +32,24 @@ afterEach(async () => {
   for (const fake of servers.splice(0)) await fake.stop()
 })
 
+/**
+ * Disconnects every client this test opened and settles once each has closed for good. Closing rejects any command
+ * still queued, and Jest charges that rejection to the test that opened the client: a test holding a publish closes its
+ * clients before it ends, so a rejection the library leaves unread fails that test and not the whole file.
+ */
+async function closeClients(): Promise<void> {
+  await Promise.all(
+    clients.splice(0).map((redis) => {
+      if (redis.status === 'end') return undefined
+      const closed = new Promise<void>((resolve) => redis.once('end', () => resolve()))
+      redis.disconnect()
+      return closed
+    })
+  )
+  // ioredis emits `end` before it rejects the queue, so the rejection is reported a turn later.
+  await new Promise((resolve) => setImmediate(resolve))
+}
+
 /** A server that answers like Redis until a PUBLISH arrives, then holds that command unanswered. */
 async function serverHoldingPublish(): Promise<{
   fake: FakeRespServer
@@ -79,25 +97,29 @@ describe('publishing to a Redis that has stopped answering', () => {
    *   REALTIME_PUBSUB_UNAVAILABLE at it
    */
   it('rejects at the bound, not before and not after', async () => {
-    const { fake, held } = await serverHoldingPublish()
-    const pubsub = await readyPubSub(fake)
-    jest.useFakeTimers(FAKE_CLOCK)
-    let outcome: unknown = 'pending'
-    void pubsub.publish(message).then(
-      () => (outcome = 'resolved'),
-      (error: unknown) => (outcome = error)
-    )
-    await turnsUntil('the PUBLISH reaching the server', () => held() !== undefined)
+    try {
+      const { fake, held } = await serverHoldingPublish()
+      const pubsub = await readyPubSub(fake)
+      jest.useFakeTimers(FAKE_CLOCK)
+      let outcome: unknown = 'pending'
+      void pubsub.publish(message).then(
+        () => (outcome = 'resolved'),
+        (error: unknown) => (outcome = error)
+      )
+      await turnsUntil('the PUBLISH reaching the server', () => held() !== undefined)
 
-    await jest.advanceTimersByTimeAsync(PUBLISH_WAIT_MS - 1)
-    expect(outcome).toBe('pending')
-    await jest.advanceTimersByTimeAsync(1)
-    await turnsUntil('the publish settling at the bound', () => outcome !== 'pending')
+      await jest.advanceTimersByTimeAsync(PUBLISH_WAIT_MS - 1)
+      expect(outcome).toBe('pending')
+      await jest.advanceTimersByTimeAsync(1)
+      await turnsUntil('the publish settling at the bound', () => outcome !== 'pending')
 
-    expect(outcome).toMatchObject({
-      code: REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE,
-      cause: { message: 'the server did not answer within 2000 ms' }
-    })
+      expect(outcome).toMatchObject({
+        code: REALTIME_ERROR_CODES.PUBSUB_UNAVAILABLE,
+        cause: { message: 'the server did not answer within 2000 ms' }
+      })
+    } finally {
+      await closeClients()
+    }
   })
 
   /*
@@ -106,19 +128,23 @@ describe('publishing to a Redis that has stopped answering', () => {
    * Then the late refusal is handled: Jest fails the test with any rejection left unhandled in it
    */
   it('leaves no unhandled rejection when a refusal comes after the bound', async () => {
-    const { fake, held } = await serverHoldingPublish()
-    const pubsub = await readyPubSub(fake)
-    jest.useFakeTimers(FAKE_CLOCK)
-    let settled = false
-    void pubsub.publish(message).catch(() => (settled = true))
-    await turnsUntil('the PUBLISH reaching the server', () => held() !== undefined)
-    await jest.advanceTimersByTimeAsync(PUBLISH_WAIT_MS)
-    await turnsUntil('the publish settling at the bound', () => settled)
+    try {
+      const { fake, held } = await serverHoldingPublish()
+      const pubsub = await readyPubSub(fake)
+      jest.useFakeTimers(FAKE_CLOCK)
+      let settled = false
+      void pubsub.publish(message).catch(() => (settled = true))
+      await turnsUntil('the PUBLISH reaching the server', () => held() !== undefined)
+      await jest.advanceTimersByTimeAsync(PUBLISH_WAIT_MS)
+      await turnsUntil('the publish settling at the bound', () => settled)
 
-    held()?.write('-ERR late refusal\r\n')
-    for (let turn = 0; turn < 20; turn++) await new Promise((resolve) => setImmediate(resolve))
+      held()?.write('-ERR late refusal\r\n')
+      for (let turn = 0; turn < 20; turn++) await new Promise((resolve) => setImmediate(resolve))
 
-    expect(settled).toBe(true)
+      expect(settled).toBe(true)
+    } finally {
+      await closeClients()
+    }
   })
 
   /*
@@ -149,23 +175,27 @@ describe('publishing to a Redis that has stopped answering', () => {
    * Then the timer does not keep the process alive
    */
   it('does not let the bound keep the process alive', async () => {
-    const { fake, held } = await serverHoldingPublish()
-    const pubsub = await readyPubSub(fake)
-    const created: NodeJS.Timeout[] = []
-    const real = global.setTimeout
-    jest.spyOn(global, 'setTimeout').mockImplementation(((
-      ...args: Parameters<typeof setTimeout>
-    ) => {
-      const timer = real(...args)
-      if (args[1] === PUBLISH_WAIT_MS) created.push(timer)
-      return timer
-    }) as typeof setTimeout)
+    try {
+      const { fake, held } = await serverHoldingPublish()
+      const pubsub = await readyPubSub(fake)
+      const created: NodeJS.Timeout[] = []
+      const real = global.setTimeout
+      jest.spyOn(global, 'setTimeout').mockImplementation(((
+        ...args: Parameters<typeof setTimeout>
+      ) => {
+        const timer = real(...args)
+        if (args[1] === PUBLISH_WAIT_MS) created.push(timer)
+        return timer
+      }) as typeof setTimeout)
 
-    void pubsub.publish(message).catch(() => undefined)
-    await turnsUntil('the PUBLISH reaching the server', () => held() !== undefined)
+      void pubsub.publish(message).catch(() => undefined)
+      await turnsUntil('the PUBLISH reaching the server', () => held() !== undefined)
 
-    expect(created).toHaveLength(1)
-    expect(created[0]?.hasRef()).toBe(false)
-    clearTimeout(created[0])
+      expect(created).toHaveLength(1)
+      expect(created[0]?.hasRef()).toBe(false)
+      clearTimeout(created[0])
+    } finally {
+      await closeClients()
+    }
   })
 })

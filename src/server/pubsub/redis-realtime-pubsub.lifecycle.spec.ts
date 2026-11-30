@@ -157,18 +157,21 @@ beforeEach(() => {
 
 afterEach(async () => {
   // The trace listens for `error` on every subscriber, so without this check a subscriber the
-  // library left without its own listener would still not crash on a connection error.
-  for (const sub of subscribers.splice(0)) {
-    expect(sub.listeners('error').filter((listener) => listener !== traceError)).toHaveLength(1)
-  }
+  // library left without its own listener would still not crash on a connection error. It is
+  // counted here and asserted after the teardown, so a failing count still closes every client.
+  const subs = subscribers.splice(0)
+  const ownListeners = subs.map(
+    (sub) => sub.listeners('error').filter((listener) => listener !== traceError).length
+  )
   for (const unsubscribe of unsubscribers.splice(0)) await unsubscribe()
-  for (const redis of clients.splice(0)) redis.disconnect()
+  for (const redis of [...clients.splice(0), ...subs]) redis.disconnect()
   for (const fake of servers.splice(0)) await fake.stop()
   // A reply already read from a socket still reaches its handler after the teardown, and on a
   // loaded runner that can be a poll later; let it land in this test's spies and not in the next
   // test's.
   await new Promise((resolve) => setTimeout(resolve, 20))
   jest.restoreAllMocks()
+  expect(ownListeners).toEqual(subs.map(() => 1))
 })
 
 describe('RedisRealtimePubSub subscriber lifecycle', () => {

@@ -10,6 +10,7 @@ import { Redis } from 'ioredis'
 import { FakeRespServer, healthyRedis } from '../../../test/fixtures/fake-resp-server'
 import type { RespHandler } from '../../../test/fixtures/fake-resp-server'
 import { handledAtCreation } from '../../../test/support/handled-at-creation'
+import { untilEnded } from '../../../test/support/until-ended'
 import { redisFailure } from './redis-failure'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 import { PROBE_INTERVAL_MS, watchLiveness } from './watch-liveness'
@@ -60,6 +61,9 @@ describe('RedisRealtimePubSub error hygiene', () => {
   let warn: jest.SpyInstance
   // Closed after each case: a subscriber left open keeps reconnecting and jest never exits.
   let close: (() => Promise<void>) | undefined
+  // The library's subscribers, duplicates of `client`: closed here too, so a case that failed before
+  // it assigned `close` does not leave one reconnecting to a port a later spec's server is given.
+  const subscribers: Redis[] = []
 
   beforeEach(async () => {
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
@@ -69,11 +73,16 @@ describe('RedisRealtimePubSub error hygiene', () => {
   })
 
   afterEach(async () => {
-    await close?.()
-    close = undefined
-    client.disconnect()
-    await server.stop()
-    jest.restoreAllMocks()
+    try {
+      await close?.()
+    } finally {
+      close = undefined
+      const closed = [...subscribers.splice(0), client]
+      for (const redis of closed) redis.disconnect()
+      await server.stop()
+      await untilEnded(closed)
+      jest.restoreAllMocks()
+    }
   })
 
   function connect(): RedisRealtimePubSub {
@@ -84,6 +93,12 @@ describe('RedisRealtimePubSub error hygiene', () => {
       retryStrategy: () => 50
     })
     client.on('error', () => undefined)
+    const duplicate = client.duplicate.bind(client)
+    client.duplicate = (override) => {
+      const sub = duplicate(override)
+      subscribers.push(sub)
+      return sub
+    }
     pubsub = new RedisRealtimePubSub({ client })
     return pubsub
   }
@@ -252,6 +267,17 @@ function hostile(): object {
   )
 }
 
+/**
+ * A rejection with `value` that already has a handler. Jest formats a rejection nothing handled, and a hostile value
+ * throws while it does, outside any test: the file then fails and names no test. With the handler in place, a library
+ * that leaves the rejection unread is caught by the assertions of the test instead.
+ */
+function observedRejection(value: unknown): Promise<never> {
+  const rejected = Promise.reject(value)
+  rejected.catch(() => undefined)
+  return rejected
+}
+
 const raise = (): never => {
   throw new Error(`refused ${PASSWORD}`)
 }
@@ -305,7 +331,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     ['answers yes to every read', () => new Proxy({}, { get: () => true })]
   ])('reduces a publish rejection that %s', async (_label, raised) => {
     const value = raised()
-    const publish = jest.fn(() => Promise.reject(value))
+    const publish = jest.fn(() => observedRejection(value))
     const rejection = await settled(
       busOver(fakeClient({ publish })).publish({ op: 'emit' } as never)
     )
@@ -353,7 +379,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
 
   // The first SUBSCRIBE can fail with anything, before the boot ends or after it.
   it('goes on unready when the first SUBSCRIBE rejects with a hostile value', async () => {
-    const sub = fakeClient({ subscribe: jest.fn(() => Promise.reject(hostile())) })
+    const sub = fakeClient({ subscribe: jest.fn(() => observedRejection(hostile())) })
     const close = await busOver(fakeClient(), sub).subscribe(jest.fn())
     await turn()
     expectNoValues(warn.mock.calls)
@@ -362,11 +388,12 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
 
   it('takes a hostile rejection of a SUBSCRIBE that arrives after the boot', async () => {
     let fail: (error: unknown) => void = () => undefined
-    const subscribe = jest.fn(
-      () =>
+    const subscribe = jest.fn(() =>
+      handledAtCreation(
         new Promise((_resolve, reject) => {
           fail = reject
         })
+      )
     )
     const sub = fakeClient({ subscribe })
     const boot = busOver(fakeClient(), sub).subscribe(jest.fn())
@@ -377,7 +404,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     await turn()
     // It was not an error reply on a ready connection, so one more SUBSCRIBE was sent; the
     // `ready` that follows sends another, whose answer can be anything as well.
-    subscribe.mockImplementation(() => Promise.reject(hostile()))
+    subscribe.mockImplementation(() => observedRejection(hostile()))
     sub.emit('ready')
     await turn()
     expect(subscribe).toHaveBeenCalledTimes(3)
@@ -388,7 +415,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
   // A PING rejection is classified without reading it directly: it is the client giving up.
   it('takes a hostile PING rejection as no answer', async () => {
     jest.useFakeTimers()
-    const client = fakeClient({ ping: jest.fn(() => Promise.reject(hostile())) })
+    const client = fakeClient({ ping: jest.fn(() => observedRejection(hostile())) })
     const silent = jest.fn()
     const stop = watchLiveness(client as unknown as Redis, silent)
     client.emit('ready')

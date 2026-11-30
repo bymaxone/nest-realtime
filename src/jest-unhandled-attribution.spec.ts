@@ -10,7 +10,7 @@
  * fixture files and reads its JSON report. A Jest upgrade that stops attributing leaks fails here.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -74,7 +74,7 @@ beforeAll(() => {
     transform: {},
     testMatch: ['**/*.spec.js']
   }
-  spawnSync(
+  const child = spawnSync(
     process.execPath,
     [
       require.resolve('jest/bin/jest'),
@@ -88,6 +88,13 @@ beforeAll(() => {
     ],
     { cwd: root, encoding: 'utf8' }
   )
+  // The child exits non-zero by design, since its fixtures fail; what it must leave is the report.
+  // Without one, the failure names why the child ended, not only that a file is missing.
+  if (child.error !== undefined || !existsSync(output)) {
+    throw new Error(
+      `the child Jest run wrote no report (status ${String(child.status)}, signal ${String(child.signal)}): ${child.error?.message ?? child.stderr}`
+    )
+  }
   report = JSON.parse(readFileSync(output, 'utf8')) as JestReport
 })
 

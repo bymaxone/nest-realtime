@@ -588,21 +588,36 @@ describe('the WebSocket server, with any key planted outside the standard set', 
 
   // Scenario: a WebSocket upgrade with the key planted. Expected: refused, so the client does not connect and nothing
   // is read off the planted key.
+  //
+  // The upgrade goes to a server this test starts. Jest charges an exception to the hook or test that started the
+  // server it was thrown from, so one thrown on the upgrade path of the shared server, started in beforeAll, would fail
+  // the whole file and name no test.
   it.each(ANY_NAME)('refuses a WebSocket upgrade with %s planted', async (name) => {
-    const outcome = await whilePlanted({ [name]: SECRET }, async () => {
-      const socket = ioClient(`http://127.0.0.1:${port}`, {
-        transports: ['websocket'],
-        reconnection: false,
-        parser: clientParser()
+    const ownPort = await freePort()
+    const own = new RealtimeIoAdapter(app as INestApplication).createIOServer(
+      ownPort,
+      {} as never
+    ) as Server
+    try {
+      const outcome = await whilePlanted({ [name]: SECRET }, async () => {
+        const socket = ioClient(`http://127.0.0.1:${ownPort}`, {
+          transports: ['websocket'],
+          reconnection: false,
+          parser: (own as unknown as { _parser: never })._parser
+        })
+        client = socket
+        return new Promise<string>((resolve) => {
+          socket.once('connect', () => resolve('connected'))
+          socket.once('connect_error', () => resolve('refused'))
+        })
       })
-      client = socket
-      return new Promise<string>((resolve) => {
-        socket.once('connect', () => resolve('connected'))
-        socket.once('connect_error', () => resolve('refused'))
-      })
-    })
 
-    expect(outcome).toBe('refused')
+      expect(outcome).toBe('refused')
+    } finally {
+      client?.close()
+      client = undefined
+      await own.close()
+    }
   })
 
   // Scenario: a client is connected, the key is planted, and the client sends a text event. Expected: the connection is

@@ -11,6 +11,7 @@ import Redis from 'ioredis'
 import { FakeRespServer } from '../../../test/fixtures/fake-resp-server'
 import { BymaxRealtimeModule } from '../realtime.module'
 import { handledAtCreation } from '../../../test/support/handled-at-creation'
+import { untilEnded } from '../../../test/support/until-ended'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 
 jest.setTimeout(8_000)
@@ -27,8 +28,10 @@ afterEach(async () => {
   // installed would hang the cases after it.
   jest.useRealTimers()
   jest.restoreAllMocks()
-  for (const redis of clients.splice(0)) redis.disconnect()
+  const closed = clients.splice(0)
+  for (const redis of closed) redis.disconnect()
   for (const fake of servers.splice(0)) await fake.stop()
+  await untilEnded(closed)
   apps.length = 0
 })
 
@@ -37,6 +40,15 @@ async function bootOn(fake: FakeRespServer): Promise<INestApplication> {
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
   const redis = new Redis({ host: '127.0.0.1', port: fake.port, retryStrategy: () => 40 })
   redis.on('error', () => undefined)
+  // The library's subscriber is a duplicate of this client: tracked too, so the teardown closes it
+  // when the case failed before closing the application. Left open, it keeps reconnecting to this
+  // port, and a later spec's server that is given the same port receives its SUBSCRIBE.
+  const duplicate = redis.duplicate.bind(redis)
+  redis.duplicate = (override) => {
+    const sub = duplicate(override)
+    clients.push(sub)
+    return sub
+  }
   clients.push(redis)
   const module = await Test.createTestingModule({
     imports: [
