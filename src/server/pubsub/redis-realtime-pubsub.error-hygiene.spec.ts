@@ -252,6 +252,17 @@ function hostile(): object {
   )
 }
 
+/**
+ * A rejection with `value` that already has a handler. Jest formats a rejection nothing handled, and a hostile value
+ * throws while it does, outside any test: the file then fails and names no test. With the handler in place, a library
+ * that leaves the rejection unread is caught by the assertions of the test instead.
+ */
+function observedRejection(value: unknown): Promise<never> {
+  const rejected = Promise.reject(value)
+  rejected.catch(() => undefined)
+  return rejected
+}
+
 const raise = (): never => {
   throw new Error(`refused ${PASSWORD}`)
 }
@@ -305,7 +316,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     ['answers yes to every read', () => new Proxy({}, { get: () => true })]
   ])('reduces a publish rejection that %s', async (_label, raised) => {
     const value = raised()
-    const publish = jest.fn(() => Promise.reject(value))
+    const publish = jest.fn(() => observedRejection(value))
     const rejection = await settled(
       busOver(fakeClient({ publish })).publish({ op: 'emit' } as never)
     )
