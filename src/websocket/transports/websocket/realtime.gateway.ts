@@ -22,7 +22,10 @@ import {
   assertIdentityIsNotBlank,
   resolveAuthTenant,
   returnable,
-  shielded
+  shielded,
+  entries,
+  isArray,
+  keys
 } from '@bymax-one/nest-realtime/internal'
 import type {
   AdmissionTicket,
@@ -48,10 +51,6 @@ const ADAPTER_OPTIONS: ReadonlySet<string> = new Set([
 
 /** The servers a library gateway already authenticates: Socket.IO gives one object for each namespace of a server. */
 const boundServers = new WeakSet<object>()
-
-// Taken at load: a static the host replaces afterwards changes neither how a handshake is read nor what is reported.
-const { entries, keys } = Object
-const { isArray } = Array
 
 /** The root server a namespace belongs to; a root server has no `server` and is its own root. */
 function rootOf(server: Server): unknown {

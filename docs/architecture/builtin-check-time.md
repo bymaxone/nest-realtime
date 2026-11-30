@@ -14,8 +14,9 @@ follows a check, with no host code in between, cannot be affected that way.
 ## What v1 reads at load
 
 Every static the guard lists is taken when its module
-loads, and the server and WebSocket code calls that copy. A static replaced after the import therefore changes no
-decision those transports make. `JSON.stringify` is read the same way. `Date.now` is the deliberate exception: the scan
+loads, and the server and WebSocket code calls that copy. The WebSocket entry loads after the shared runtime, so it takes
+its copies from the shared runtime, which reads them in the same load that records the baseline. A static replaced after the import
+therefore changes no decision those transports make. `JSON.stringify` is read the same way. `Date.now` is the deliberate exception: the scan
 below leaves it out, since a host replaces it on purpose to control time.
 
 A source scan (`src/server/utils/captured-builtins.scan.spec.ts`) fails when one of those statics is read by name inside

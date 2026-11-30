@@ -4,7 +4,10 @@
  */
 import type { IncomingMessage } from 'node:http'
 import {
+  apply,
   awaitable,
+  freeze,
+  includes,
   REALTIME_ERROR_CODES,
   realtimeError,
   type BymaxRealtimeModuleOptions
@@ -20,7 +23,7 @@ export type AllowRequest = (request: IncomingMessage, answer: Answer) => void
 export type SidGuard = (request: unknown, response: unknown, next: (error?: Error) => void) => void
 
 /** The transports a policy leaves: polling, including its JSONP form, and `webtransport` are not among them. */
-export const POLICY_TRANSPORTS: readonly string[] = Object.freeze(['websocket'])
+export const POLICY_TRANSPORTS: readonly string[] = freeze(['websocket'])
 
 /** Whether the options ask for the policy: a list of origins, or `websocketOnly`. A `false` is not asking. */
 export function wantsPolicy(websocket: BymaxRealtimeModuleOptions['websocket']): boolean {
@@ -52,10 +55,6 @@ export function corsAnswersOrigins(cors: unknown): boolean {
   if (typeof cors !== 'object' || cors === null) return false
   return 'origin' in cors && cors.origin !== false
 }
-
-// Taken at load: a method the host replaces afterwards cannot admit an origin the list does not hold.
-const { apply } = Reflect
-const { includes } = Array.prototype
 
 /** Whether `origin` is one of the entries, compared exactly, with no case folding and no normalisation. */
 function listed(entries: readonly string[], origin: string): boolean {

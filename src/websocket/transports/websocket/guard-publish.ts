@@ -3,8 +3,9 @@
  * @layer infrastructure
  */
 
-// Taken at load: a publish made after the host replaced `Reflect.apply` still calls the client's own method.
-const { apply } = Reflect
+// Taken with the baseline of the shared runtime: a publish made after the host replaced `Reflect.apply` still calls the
+// client's own method.
+import { apply } from '@bymax-one/nest-realtime/internal'
 
 /**
  * `client` as the Redis adapter is given it: `publish` has a handler beside the promise it returns, and every

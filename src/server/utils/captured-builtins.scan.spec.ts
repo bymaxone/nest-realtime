@@ -108,6 +108,54 @@ function scan(): { reads: string[]; used: Set<string> } {
   return { reads, used }
 }
 
+/** The globals a copy of a built-in is taken from, by name. */
+const COPIED_FROM = new Set([...HOLDERS.values(), 'JSON', 'Function'])
+
+/** The global name an expression such as `Array.prototype.includes` or `Reflect` reads from, if any. */
+function rootName(node: ts.Expression): string | undefined {
+  if (ts.isIdentifier(node)) return node.text
+  return ts.isPropertyAccessExpression(node) ? rootName(node.expression) : undefined
+}
+
+/**
+ * Whether `declaration` copies a built-in. A name bound to a bare `X.prototype` does not: that slot can be neither written
+ * nor redefined, so the name holds the object itself. Destructuring one copies its methods, and does.
+ */
+function copiesBuiltin(declaration: ts.VariableDeclaration): boolean {
+  const init = declaration.initializer
+  if (init === undefined) return false
+  const from = rootName(init)
+  if (from === undefined || !COPIED_FROM.has(from)) return false
+  const barePrototype = ts.isPropertyAccessExpression(init) && init.name.text === 'prototype'
+  return !(barePrototype && ts.isIdentifier(declaration.name))
+}
+
+/**
+ * Each copy of a built-in a WebSocket file takes at its top level, as `file:line`. Those load after the shared runtime
+ * records its baseline, so the WebSocket code takes its copies from `./internal`.
+ */
+function websocketCopies(): string[] {
+  const copies: string[] = []
+  for (const path of sourcesUnder(join(SRC, 'websocket'))) {
+    const source = ts.createSourceFile(
+      path,
+      readFileSync(path, 'utf8'),
+      ts.ScriptTarget.Latest,
+      true
+    )
+    for (const statement of source.statements) {
+      if (!ts.isVariableStatement(statement)) continue
+      for (const declaration of statement.declarationList.declarations) {
+        if (copiesBuiltin(declaration)) {
+          const line = source.getLineAndCharacterOfPosition(declaration.getStart()).line + 1
+          copies.push(`${relative(SRC, path)}:${line}`)
+        }
+      }
+    }
+  }
+  return copies
+}
+
 /**
  * The scan reads the sources, so it runs on plain ones. Under the mutation runner the files are its instrumented copies,
  * which hold every variant of every mutant: those are not the code.
@@ -125,5 +173,11 @@ describe('the guarded statics', () => {
   // Scenario: each exemption. Expected: a read uses it, so an exemption whose code was removed does not stay behind.
   scanned('exempts only functions that still read one', () => {
     expect([...scan().used].sort()).toStrictEqual(Object.keys(EXEMPT).sort())
+  })
+
+  // Scenario: every top-level declaration in the WebSocket sources. Expected: none copies a built-in, since that entry loads
+  // after the baseline is recorded and a copy taken then is not the one the check compared.
+  scanned('are not copied again by the WebSocket code', () => {
+    expect(websocketCopies()).toStrictEqual([])
   })
 })

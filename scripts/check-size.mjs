@@ -126,8 +126,8 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     measured on 2026-11-27; its budget is 30 B above.
 //     internal measures 28,946 B with Redis client errors reduced to a library message, measured on
 //     2026-11-27; its budget is 30 B above.
-//     internal measures 28,985 B and websocket 11,232 B with the built-in statics the server and WebSocket
-//     code call taken when their module loads, measured on 2026-11-30; each budget is 30 B above.
+//     internal measures 28,994 B and websocket 11,196 B with the built-in statics the server and WebSocket
+//     code call taken when the shared runtime loads, measured on 2026-11-30; each budget is 30 B above.
 //
 // What an SSE application pays on the server is `server` + `internal`, since the
 // root imports the shared runtime rather than inlining it: two bundles, one
@@ -139,8 +139,8 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 // code that has to exist; the ceiling is what must never move.
 const BUDGETS = [
   { name: 'server (root facade)', path: 'dist/server/index.mjs', brotli: 265 },
-  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 29_015 },
-  { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 11_262 },
+  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 29_024 },
+  { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 11_226 },
   {
     name: 'observability (metrics contributor)',
     path: 'dist/observability/index.mjs',
