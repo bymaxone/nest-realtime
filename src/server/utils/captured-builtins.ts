@@ -49,3 +49,30 @@ export const getPrototypeOf = Object.getPrototypeOf
 
 /** `Object.prototype.hasOwnProperty` as it was when the library was imported. */
 export const hasOwnProperty = Object.prototype.hasOwnProperty
+
+/** `Object.entries` as it was when the library was imported. */
+export const entries = Object.entries
+
+/** `Object.create` as it was when the library was imported. */
+export const create = Object.create
+
+/** `Object.defineProperty` as it was when the library was imported. */
+export const defineProperty = Object.defineProperty
+
+/** `Object.defineProperties` as it was when the library was imported. */
+export const defineProperties = Object.defineProperties
+
+/** `Object.fromEntries` as it was when the library was imported. */
+export const fromEntries = Object.fromEntries
+
+/** `Number.isSafeInteger` as it was when the library was imported. */
+export const isSafeInteger = Number.isSafeInteger
+
+/** `Number.isFinite` as it was when the library was imported. */
+export const isFinite = Number.isFinite
+
+/**
+ * `Array.from` as it was when the library was imported. Called without a receiver, it builds a plain array: it constructs
+ * through its receiver only when that is a constructor.
+ */
+export const from = Array.from

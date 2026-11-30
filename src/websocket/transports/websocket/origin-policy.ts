@@ -87,7 +87,7 @@ async function askHost(
     answer(message, success)
   }
   try {
-    await awaitable(Reflect.apply(host, self, [request, once]))
+    await awaitable(apply(host, self, [request, once]))
   } catch {
     once('forbidden', false)
   }

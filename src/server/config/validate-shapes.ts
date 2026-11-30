@@ -4,7 +4,7 @@
  */
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import type { BymaxRealtimeModuleOptions } from '../interfaces/realtime-module-options.interface'
-import { isArray, isInteger } from '../utils/captured-builtins'
+import { entries, isArray, isInteger } from '../utils/captured-builtins'
 import { copyRegExp } from '../utils/copy-regexp'
 import { describeReceived } from '../utils/describe-received'
 import { isPlainObject, readPlainObject } from '../utils/is-plain-object'
@@ -108,7 +108,7 @@ export function assertOptionsObject(value: unknown, who = 'BymaxRealtimeModule')
 }
 
 function validatePieces(options: BymaxRealtimeModuleOptions): void {
-  for (const [name, functions] of Object.entries(REQUIRED_FUNCTIONS)) {
+  for (const [name, functions] of entries(REQUIRED_FUNCTIONS)) {
     const piece: unknown = options[name as keyof typeof REQUIRED_FUNCTIONS]
     assertObject(name, piece)
     if (piece === undefined) continue

@@ -10,6 +10,7 @@ import { assertBuiltinsIntact } from './builtin-baseline'
 import { readHostKey } from './read-host-key'
 import { realtimeError } from './realtime-error'
 import { absorbed, shielded } from './within-deadline'
+import { defineProperty } from './captured-builtins'
 
 /**
  * True when a trait carries no identity.
@@ -103,7 +104,7 @@ function keepByName(auth: AuthenticationResult): AuthenticationResult {
     if (value === undefined) continue
     // No prototype on the descriptor: `defineProperty` reads its fields with inheritance, and a `get` or `set` planted on
     // the root prototype would make this one an accessor, or throw.
-    Object.defineProperty(kept, key, {
+    defineProperty(kept, key, {
       __proto__: null,
       value,
       enumerable: true,

@@ -49,6 +49,10 @@ const ADAPTER_OPTIONS: ReadonlySet<string> = new Set([
 /** The servers a library gateway already authenticates: Socket.IO gives one object for each namespace of a server. */
 const boundServers = new WeakSet<object>()
 
+// Taken at load: a static the host replaces afterwards changes neither how a handshake is read nor what is reported.
+const { entries, keys } = Object
+const { isArray } = Array
+
 /** The root server a namespace belongs to; a root server has no `server` and is its own root. */
 function rootOf(server: Server): unknown {
   return (server as { server?: unknown }).server ?? server
@@ -56,7 +60,7 @@ function rootOf(server: Server): unknown {
 
 /** Collapse a possibly multi-valued query parameter to its first string value. */
 function firstQueryValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value
+  return isArray(value) ? value[0] : value
 }
 
 /**
@@ -297,7 +301,7 @@ export class RealtimeGateway
   /** Report a server that `RealtimeIoAdapter` did not create: the options the adapter applies are dropped. */
   private reportMissingAdapter(): void {
     const websocket = this.options.websocket ?? {}
-    const configured = Object.keys(websocket).filter((key) => ADAPTER_OPTIONS.has(key))
+    const configured = keys(websocket).filter((key) => ADAPTER_OPTIONS.has(key))
     logEvent(
       this.logger,
       'error',
@@ -494,8 +498,8 @@ export class RealtimeGateway
     input: Record<string, string | string[] | undefined>
   ): Record<string, string | undefined> {
     const out: Record<string, string | undefined> = {}
-    for (const [k, v] of Object.entries(input)) {
-      out[k.toLowerCase()] = Array.isArray(v) ? v.join(',') : v
+    for (const [k, v] of entries(input)) {
+      out[k.toLowerCase()] = isArray(v) ? v.join(',') : v
     }
     return out
   }

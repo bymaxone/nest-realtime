@@ -53,6 +53,7 @@ import type { AdmissionTicket } from '../../services/connection-admission.servic
 import { assertBuiltinsIntact, isBuiltinsRefusal, returnable } from '../../utils/builtin-baseline'
 import { absorbed, shielded } from '../../utils/within-deadline'
 import { runHook } from '../../utils/run-hook'
+import { create, entries, isArray } from '../../utils/captured-builtins'
 import { SseTransport } from './sse.transport'
 import { probeOf } from './outbound-backlog'
 import { onResponseClose } from './response-close'
@@ -88,17 +89,17 @@ function lastEventIdOf(req: SseRequest): string | undefined {
 
 /** Normalize header names to lowercase and flatten array values. */
 function normalizeHeaders(headers: SseRequest['headers']): Record<string, string | undefined> {
-  const out = Object.create(null) as Record<string, string | undefined>
-  for (const [key, value] of Object.entries(headers)) {
-    out[key.toLowerCase()] = Array.isArray(value) ? value.join(',') : value
+  const out = create(null) as Record<string, string | undefined>
+  for (const [key, value] of entries(headers)) {
+    out[key.toLowerCase()] = isArray(value) ? value.join(',') : value
   }
   return out
 }
 
 /** Coerce parsed query values to flat strings (arrays/objects become undefined). */
 function sanitizeQuery(query: SseRequest['query']): Record<string, string | undefined> {
-  const out = Object.create(null) as Record<string, string | undefined>
-  for (const [key, value] of Object.entries(query)) {
+  const out = create(null) as Record<string, string | undefined>
+  for (const [key, value] of entries(query)) {
     out[key] = typeof value === 'string' ? value : undefined
   }
   return out

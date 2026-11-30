@@ -3,6 +3,7 @@
  * @layer utils
  */
 import { isPlainObject } from './is-plain-object'
+import { isArray as capturedIsArray, isFinite } from './captured-builtins'
 
 const KIND_OF_TYPE: Readonly<Record<string, string>> = {
   string: 'a string',
@@ -16,7 +17,7 @@ const KIND_OF_TYPE: Readonly<Record<string, string>> = {
 /** Whether a value is an array; a revoked proxy throws on the test, and is then not one. */
 function isArray(value: unknown): boolean {
   try {
-    return Array.isArray(value)
+    return capturedIsArray(value)
   } catch {
     return false
   }
@@ -34,7 +35,7 @@ function isArray(value: unknown): boolean {
  */
 export function describeReceived(value: unknown): string {
   if (typeof value === 'number') {
-    return Number.isFinite(value) ? String(value) : 'a number that is not finite'
+    return isFinite(value) ? String(value) : 'a number that is not finite'
   }
   if (value === null) return 'null'
   if (isArray(value)) return 'an array'

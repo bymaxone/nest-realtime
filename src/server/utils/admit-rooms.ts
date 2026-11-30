@@ -9,6 +9,7 @@ import { assertBuiltinsIntact } from './builtin-baseline'
 import { readHostKey } from './read-host-key'
 import { realtimeError } from './realtime-error'
 import { reservedRoomPrefix } from './reserved-room'
+import { freeze, isArray } from './captured-builtins'
 
 /** The most roles one authentication result may carry. It bounds the cost of the copy, not what a user may hold; kept here rather than in the public limits table. */
 const MAX_ROLES = 1024
@@ -30,7 +31,7 @@ function admitRoles(roles: AuthenticationResult['roles']): AuthenticationResult[
   const admitted: string[] = []
   let overflow = false
   try {
-    if (!Array.isArray(roles)) return roles
+    if (!isArray(roles)) return roles
     for (const role of roles as Iterable<string>) {
       if (admitted.length === MAX_ROLES) {
         overflow = true
@@ -51,7 +52,7 @@ function admitRoles(roles: AuthenticationResult['roles']): AuthenticationResult[
       `the authenticator returned more than ${MAX_ROLES} roles: the limit is ${MAX_ROLES}`
     )
   }
-  return Object.freeze(admitted)
+  return freeze(admitted)
 }
 
 /**
@@ -83,7 +84,7 @@ export function admitRooms(auth: AuthenticationResult): AuthenticationResult {
       ? auth
       : ({ __proto__: null, ...auth, roles: roles as readonly string[] } as AuthenticationResult)
   if (rooms === undefined) return kept
-  if (!Array.isArray(rooms)) refuse('`rooms` is not an array')
+  if (!isArray(rooms)) refuse('`rooms` is not an array')
   const admitted: unknown[] = []
   for (const room of rooms as Iterable<unknown>) {
     if (admitted.length === ADMISSION_ROOM_LIMITS.MAX_ROOMS) {
@@ -106,6 +107,6 @@ export function admitRooms(auth: AuthenticationResult): AuthenticationResult {
   return {
     __proto__: null,
     ...kept,
-    rooms: Object.freeze(admitted as string[])
+    rooms: freeze(admitted as string[])
   } as AuthenticationResult
 }
