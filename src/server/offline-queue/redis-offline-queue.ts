@@ -174,12 +174,12 @@ export class RedisOfflineQueue implements IOfflineQueueStorage {
     // sinceId event itself while correctly ordering same-millisecond events.
     const lowerBound = `[${this.lexKeyNext(sinceId)}`
     const raw = await this.#client.zrangebylex(this.key(userId), lowerBound, '+', 'LIMIT', 0, limit)
-    return raw.map(
-      (entry) =>
-        JSON.parse(entry.slice(entry.indexOf('|') + 1), (k, value: unknown) =>
-          k === 'emittedAt' ? new Date(value as string) : value
-        ) as OfflineQueuedEvent
-    )
+    return raw.map((entry) => {
+      const event: unknown = JSON.parse(entry.slice(entry.indexOf('|') + 1), (k, value: unknown) =>
+        k === 'emittedAt' ? new Date(value as string) : value
+      )
+      return event as OfflineQueuedEvent
+    })
   }
 
   async acknowledge(userId: string, upToId: string): Promise<void> {

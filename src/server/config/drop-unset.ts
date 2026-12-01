@@ -268,5 +268,6 @@ export function dropUnset<T extends object>(options: T): T {
 
 /** Whether `read` holds at least one of `names`. */
 function holdsAny(read: object, names: readonly string[]): boolean {
-  return apply(some, names, [(name: string) => name in read]) as boolean
+  const held: unknown = apply(some, names, [(name: string) => name in read])
+  return held as boolean
 }

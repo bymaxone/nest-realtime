@@ -403,7 +403,7 @@ const copied = (value: unknown): unknown => (isArray(value) ? [...(value as unkn
 function readRegistration(
   registration: BymaxRealtimeModuleAsyncOptions
 ): BymaxRealtimeModuleAsyncOptions {
-  return guardHostReads('the registration', () => ({
+  const read = guardHostReads('the registration', () => ({
     __proto__: null,
     transport: readHostKey(registration, 'transport'),
     sseEndpoint: readHostKey(registration, 'sseEndpoint'),
@@ -413,7 +413,8 @@ function readRegistration(
     inject: copied(readHostKey(registration, 'inject')),
     imports: copied(readHostKey(registration, 'imports')),
     extraProviders: copied(readHostKey(registration, 'extraProviders'))
-  })) as BymaxRealtimeModuleAsyncOptions
+  }))
+  return read as BymaxRealtimeModuleAsyncOptions
 }
 
 /**
