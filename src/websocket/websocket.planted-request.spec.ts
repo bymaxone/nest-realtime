@@ -19,6 +19,12 @@ import { RealtimeIoAdapter } from './transports/websocket/realtime-io-adapter'
 
 jest.setTimeout(30_000)
 
+/**
+ * How long one request may go unanswered. A request a defect leaves hanging fails its test at this bound, well inside the
+ * test timeout, and is aborted, so the server's close in `afterAll` does not wait on its socket.
+ */
+const REQUEST_MS = 5_000
+
 const GOOD = 'https://good.example'
 const EVIL = 'https://evil.example'
 const authenticator = { authenticate: async () => ({ userId: 'u1' }) }
@@ -104,6 +110,7 @@ describe('the WebSocket transport, with a key planted while a request is served'
   const handshake = async (origin: string): Promise<Record<string, unknown>> => {
     const response = await request(`http://127.0.0.1:${port}`)
       .get('/socket.io/?EIO=4&transport=polling')
+      .timeout(REQUEST_MS)
       .set('Origin', origin)
     return interesting(response.status, response.headers)
   }
@@ -111,6 +118,7 @@ describe('the WebSocket transport, with a key planted while a request is served'
   const preflight = async (origin: string): Promise<Record<string, unknown>> => {
     const response = await request(`http://127.0.0.1:${port}`)
       .options('/socket.io/?EIO=4&transport=polling')
+      .timeout(REQUEST_MS)
       .set('Origin', origin)
       .set('Access-Control-Request-Method', 'GET')
       .set('Access-Control-Request-Headers', 'x-client')
@@ -197,6 +205,7 @@ describe('the SSE transport, with a key planted while a request is served', () =
           response.destroy()
         }
       )
+      req.setTimeout(REQUEST_MS, () => req.destroy(new Error(`no response in ${REQUEST_MS} ms`)))
       req.on('error', reject)
     })
 
@@ -242,6 +251,7 @@ describe('the cors block Nest hands the adapter, with a key planted while a requ
   const handshake = async (): Promise<Record<string, unknown>> => {
     const response = await request(`http://127.0.0.1:${port}`)
       .get('/socket.io/?EIO=4&transport=polling')
+      .timeout(REQUEST_MS)
       .set('Origin', GOOD)
     return interesting(response.status, response.headers)
   }
@@ -332,6 +342,7 @@ describe.each(GATEWAY_OPTIONS)(
     const handshake = async (): Promise<Record<string, unknown>> => {
       const response = await request(`http://127.0.0.1:${port}`)
         .get('/socket.io/?EIO=4&transport=polling')
+        .timeout(REQUEST_MS)
         .set('Origin', GOOD)
       return interesting(response.status, response.headers)
     }
@@ -339,6 +350,7 @@ describe.each(GATEWAY_OPTIONS)(
     const preflight = async (): Promise<Record<string, unknown>> => {
       const response = await request(`http://127.0.0.1:${port}`)
         .options('/socket.io/?EIO=4&transport=polling')
+        .timeout(REQUEST_MS)
         .set('Origin', GOOD)
         .set('Access-Control-Request-Method', 'GET')
         .set('Access-Control-Request-Headers', 'x-client')
