@@ -6,6 +6,7 @@ import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constan
 import { ROOM_PREFIXES } from '../../shared/constants/room-prefixes.constants'
 import { assertBuiltinsIntact } from './builtin-baseline'
 import { realtimeError } from './realtime-error'
+import { isArray } from './captured-builtins'
 
 /**
  * Prefixes an application may not name. `user:` and `tenant:` are composed from the identity the
@@ -34,7 +35,7 @@ export function reservedRoomPrefix(room: string): string | undefined {
 /** What a value is, for a message that must not carry the value itself. */
 function describeShape(value: unknown): string {
   if (value === null) return 'null'
-  return Array.isArray(value) ? 'an array' : typeof value
+  return isArray(value) ? 'an array' : typeof value
 }
 
 /**

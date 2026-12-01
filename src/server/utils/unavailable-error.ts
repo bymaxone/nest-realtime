@@ -5,6 +5,7 @@
 import { ServiceUnavailableException } from '@nestjs/common'
 import type { RealtimeErrorCode } from '../../shared/constants/error-codes.constants'
 import { realtimeError } from './realtime-error'
+import { assign, defineProperties } from './captured-builtins'
 
 /** A 503 that carries one of the library's stable codes as a property. */
 export type UnavailableError = ServiceUnavailableException & { readonly code: RealtimeErrorCode }
@@ -37,10 +38,10 @@ export function unavailableError(
   // rejection can carry any value, `null` included. `message` and `cause` are not enumerable, so a
   // filter, a logger or an ack that stringifies the instance sends the code and the generic body
   // and not the text of a driver or a broker; `err.cause` still holds it.
-  const error = Object.assign(new ServiceUnavailableException(), { code })
+  const error = assign(new ServiceUnavailableException(), { code })
   // The descriptors have no prototype: `defineProperties` reads their fields with inheritance, so a `get` or `set` planted
   // on the root prototype would otherwise turn one into an accessor, or throw.
-  Object.defineProperties(error, {
+  defineProperties(error, {
     message: {
       __proto__: null,
       value: message,

@@ -9,6 +9,7 @@ import { assertBuiltinsIntact } from '../utils/builtin-baseline'
 import { describeReceived } from '../utils/describe-received'
 import { readHostKey } from '../utils/read-host-key'
 import { realtimeError } from '../utils/realtime-error'
+import { isInteger, isSafeInteger } from '../utils/captured-builtins'
 import { dropUnset } from './drop-unset'
 import { guardHostReads } from './guard-host-reads'
 import { assertOptionsObject, validateShapes } from './validate-shapes'
@@ -83,13 +84,13 @@ function assertInteger(path: string, value: unknown, least: number, most?: numbe
   if (value === undefined) return
   const valid =
     typeof value === 'number' &&
-    Number.isSafeInteger(value) &&
+    isSafeInteger(value) &&
     value >= least &&
     (most === undefined || value <= most)
   if (valid) return
   throw realtimeError(
     REALTIME_ERROR_CODES.INVALID_OPTIONS,
-    `options.${path} must be an integer >= ${least}${most === undefined ? '' : ` and <= ${most}`}, received ${describeReceived(value)}${most === undefined && Number.isInteger(value) && !Number.isSafeInteger(value) ? ` (the most is ${Number.MAX_SAFE_INTEGER})` : ''}`,
+    `options.${path} must be an integer >= ${least}${most === undefined ? '' : ` and <= ${most}`}, received ${describeReceived(value)}${most === undefined && isInteger(value) && !isSafeInteger(value) ? ` (the most is ${Number.MAX_SAFE_INTEGER})` : ''}`,
     { who: 'BymaxRealtimeModule' }
   )
 }
@@ -173,10 +174,7 @@ function validateSseOptions(options: BymaxRealtimeModuleOptions): void {
   assertInteger('sse.replayMaxIdleUsers', sse?.replayMaxIdleUsers, 1)
   for (const name of ['maxQueuedBytes', 'maxQueuedEvents', 'stallHeartbeats'] as const) {
     const value: unknown = sse?.[name]
-    if (
-      value !== undefined &&
-      !(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0)
-    ) {
+    if (value !== undefined && !(typeof value === 'number' && isSafeInteger(value) && value >= 0)) {
       throw realtimeError(
         REALTIME_ERROR_CODES.INVALID_OPTIONS,
         `options.sse.${name} must be an integer >= 0 (0 switches the bound off), received ${describeReceived(value)}`,

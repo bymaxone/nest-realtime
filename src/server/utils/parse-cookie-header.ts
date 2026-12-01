@@ -3,6 +3,7 @@
  * @layer utils
  */
 import { assertBuiltinsIntact } from './builtin-baseline'
+import { create } from './captured-builtins'
 
 /**
  * Parse an HTTP `Cookie` header into a plain object.
@@ -20,7 +21,7 @@ import { assertBuiltinsIntact } from './builtin-baseline'
  */
 export function parseCookieHeader(cookieHeader: string): Record<string, string> {
   assertBuiltinsIntact()
-  const out = Object.create(null) as Record<string, string>
+  const out = create(null) as Record<string, string>
   if (!cookieHeader) return out
   for (const pair of cookieHeader.split(';')) {
     const idx = pair.indexOf('=')

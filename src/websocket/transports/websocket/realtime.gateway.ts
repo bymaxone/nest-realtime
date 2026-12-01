@@ -22,7 +22,10 @@ import {
   assertIdentityIsNotBlank,
   resolveAuthTenant,
   returnable,
-  shielded
+  shielded,
+  entries,
+  isArray,
+  keys
 } from '@bymax-one/nest-realtime/internal'
 import type {
   AdmissionTicket,
@@ -56,7 +59,7 @@ function rootOf(server: Server): unknown {
 
 /** Collapse a possibly multi-valued query parameter to its first string value. */
 function firstQueryValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value
+  return isArray(value) ? value[0] : value
 }
 
 /**
@@ -297,7 +300,7 @@ export class RealtimeGateway
   /** Report a server that `RealtimeIoAdapter` did not create: the options the adapter applies are dropped. */
   private reportMissingAdapter(): void {
     const websocket = this.options.websocket ?? {}
-    const configured = Object.keys(websocket).filter((key) => ADAPTER_OPTIONS.has(key))
+    const configured = keys(websocket).filter((key) => ADAPTER_OPTIONS.has(key))
     logEvent(
       this.logger,
       'error',
@@ -494,8 +497,8 @@ export class RealtimeGateway
     input: Record<string, string | string[] | undefined>
   ): Record<string, string | undefined> {
     const out: Record<string, string | undefined> = {}
-    for (const [k, v] of Object.entries(input)) {
-      out[k.toLowerCase()] = Array.isArray(v) ? v.join(',') : v
+    for (const [k, v] of entries(input)) {
+      out[k.toLowerCase()] = isArray(v) ? v.join(',') : v
     }
     return out
   }

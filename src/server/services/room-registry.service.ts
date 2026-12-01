@@ -3,6 +3,7 @@
  * @layer infrastructure
  */
 import { Injectable } from '@nestjs/common'
+import { from } from '../utils/captured-builtins'
 
 /**
  * Indexed registry of room membership.
@@ -44,13 +45,13 @@ export class RoomRegistry {
   /** Snapshot of a room's members — safe to iterate while membership mutates. */
   members(roomId: string): readonly string[] {
     const set = this.rooms.get(roomId)
-    return set ? Array.from(set) : []
+    return set ? from(set) : []
   }
 
   /** Snapshot of the rooms a connection currently belongs to. */
   roomsOf(connectionId: string): readonly string[] {
     const set = this.connectionRooms.get(connectionId)
-    return set ? Array.from(set) : []
+    return set ? from(set) : []
   }
 
   /** Remove a connection from every room (called on disconnect). */

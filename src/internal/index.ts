@@ -105,6 +105,8 @@ export {
   replacedBuiltinCount,
   returnable
 } from '../server/utils/builtin-baseline'
+// The built-ins taken when the baseline is recorded, so the WebSocket code calls the copies the check compared.
+export { apply, entries, freeze, includes, isArray, keys } from '../server/utils/captured-builtins'
 export { composeRoomId } from '../server/utils/compose-room-id'
 export { awaitable, shielded, started } from '../server/utils/within-deadline'
 export { describeError } from '../server/utils/describe-error'

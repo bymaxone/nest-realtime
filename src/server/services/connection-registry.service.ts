@@ -5,6 +5,7 @@
 import { Injectable } from '@nestjs/common'
 import type { MessageEvent } from '@nestjs/common'
 import type { Subject } from 'rxjs'
+import { from } from '../utils/captured-builtins'
 
 /** Transport kind a connection belongs to. */
 export type ConnectionTransport = 'sse' | 'websocket'
@@ -105,7 +106,7 @@ export class ConnectionRegistry {
 
   /** All connections of a given transport. */
   allByTransport(transport: ConnectionTransport): ConnectionRecord[] {
-    return Array.from(this.byId.values()).filter((record) => record.transport === transport)
+    return from(this.byId.values()).filter((record) => record.transport === transport)
   }
 
   /** Total number of active connections. */

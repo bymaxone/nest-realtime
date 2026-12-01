@@ -12,6 +12,7 @@ import { describeReceived } from '../utils/describe-received'
 import { isPlainObject } from '../utils/is-plain-object'
 import { realtimeError } from '../utils/realtime-error'
 import { refuseObject } from '../utils/refuse-object'
+import { isSafeInteger, stringify } from '../utils/captured-builtins'
 
 /** Options for RedisOfflineQueue. */
 export interface RedisOfflineQueueOptions {
@@ -35,7 +36,7 @@ const TTL_SECONDS_CEILING = 2_147_483_647
  * rejects fails the command after `ZADD` has already run.
  */
 function requireInteger(name: string, value: unknown, least: number, most: number): number {
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= least && value <= most) {
+  if (typeof value === 'number' && isSafeInteger(value) && value >= least && value <= most) {
     return value
   }
   throw realtimeError(
@@ -147,7 +148,7 @@ export class RedisOfflineQueue implements IOfflineQueueStorage {
 
   /** Encode an event into a lexicographically sortable ZSET member string. */
   private encodeMember(event: OfflineQueuedEvent): string {
-    return `${this.lexKey(event.id)}|${JSON.stringify(event)}`
+    return `${this.lexKey(event.id)}|${stringify(event)}`
   }
 
   async append(userId: string, event: OfflineQueuedEvent): Promise<void> {

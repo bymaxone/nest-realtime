@@ -48,6 +48,7 @@ import { logEvent } from '../utils/log-event'
 import { normalizeEndpointPath } from '../utils/normalize-endpoint-path'
 import { hostMethod, readHostKey } from '../utils/read-host-key'
 import { realtimeError } from '../utils/realtime-error'
+import { freeze, isArray } from '../utils/captured-builtins'
 import type { TransportWiring } from './transport-wiring.interface'
 
 /**
@@ -233,7 +234,7 @@ function bindSseEndpoint(
       { who: moduleName }
     )
   }
-  return Object.freeze({
+  return freeze({
     __proto__: null,
     ...resolved,
     sse: { __proto__: null, ...resolved.sse, endpoint: bound }
@@ -392,8 +393,7 @@ function buildResolver(
 const NO_HOOKS = { __proto__: null } as IConnectionLifecycleHooks
 
 /** A host array copied, or the value as it is when it is not an array, so the checks that follow can refuse it. */
-const copied = (value: unknown): unknown =>
-  Array.isArray(value) ? [...(value as unknown[])] : value
+const copied = (value: unknown): unknown => (isArray(value) ? [...(value as unknown[])] : value)
 
 /**
  * The keys of a `forRootAsync` registration the module reads, each read once and under the guard, as one plain object.

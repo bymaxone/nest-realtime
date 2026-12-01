@@ -3,6 +3,10 @@
  * @layer infrastructure
  */
 
+// Taken with the baseline of the shared runtime: a publish made after the host replaced `Reflect.apply` still calls the
+// client's own method.
+import { apply } from '@bymax-one/nest-realtime/internal'
+
 /**
  * `client` as the Redis adapter is given it: `publish` has a handler beside the promise it returns, and every
  * other member is the client's own. The adapter never awaits a publish, so a rejected one would otherwise be an
@@ -21,7 +25,7 @@ export function guardPublish<T extends object>(client: T, onFailure: (error: unk
       if (typeof value !== 'function' || property === 'constructor') return value
       if (property !== 'publish') return value.bind(target) as unknown
       return (...args: unknown[]) => {
-        const pending = Reflect.apply(value, target, args) as unknown
+        const pending = apply(value, target, args) as unknown
         Promise.resolve(pending).catch(onFailure)
         return pending
       }

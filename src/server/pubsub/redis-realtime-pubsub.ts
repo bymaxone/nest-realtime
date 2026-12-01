@@ -24,6 +24,7 @@ import {
   unboxed,
   withinDeadline
 } from '../utils/within-deadline'
+import { isArray, stringify } from '../utils/captured-builtins'
 import { fromClient, isErrorReply, redisFailure } from './redis-failure'
 import { PROBE_DEADLINE_MS, PROBE_INTERVAL_MS, watchLiveness } from './watch-liveness'
 
@@ -192,7 +193,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
       this.connectLazyClient()
       throw this.cannotPublish(`the Redis client is ${status}`)
     }
-    const payload = JSON.stringify(message)
+    const payload = stringify(message)
     const answer = awaitable(fromClient(() => this.#pub.publish(this.channel, payload)))
     // What this wait rejects with is the library's own or already reduced: it is not inspected.
     await withinDeadline(this.published(answer), PUBLISH_WAIT_MS, {
@@ -536,7 +537,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
     try {
       const parsed: unknown = JSON.parse(payload)
       // Valid JSON that is not an object has no op to act on; a handler would be handed `null`.
-      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      if (typeof parsed !== 'object' || parsed === null || isArray(parsed)) {
         this.malformed((count) => count + 1)
         return
       }

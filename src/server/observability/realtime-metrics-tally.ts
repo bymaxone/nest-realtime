@@ -3,6 +3,7 @@
  * @layer services
  */
 import { Injectable } from '@nestjs/common'
+import { fromEntries } from '../utils/captured-builtins'
 
 /** Why a handshake was refused. */
 export const REFUSAL_REASONS = ['limit', 'unauthorized', 'unavailable', 'error'] as const
@@ -22,7 +23,7 @@ export type TallyTransport = (typeof TALLY_TRANSPORTS)[number]
 
 /** A zeroed count for each member of a closed set. */
 function zeroed<K extends string>(keys: readonly K[]): Record<K, number> {
-  return Object.fromEntries(keys.map((key) => [key, 0])) as Record<K, number>
+  return fromEntries(keys.map((key) => [key, 0])) as Record<K, number>
 }
 
 /**
