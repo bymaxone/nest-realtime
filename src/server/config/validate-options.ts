@@ -129,9 +129,12 @@ function validateHookTimeout(options: BymaxRealtimeModuleOptions): void {
   assertInteger('websocket.pingTimeoutMs', options.websocket?.pingTimeoutMs, 1, MAX_TIMER_MS)
 }
 
+/** The most `intervalSeconds` may be: the timer bound, in whole seconds. */
+const MAX_INTERVAL_SECONDS = Math.floor(MAX_TIMER_MS / 1000)
+
 /** The integer options of the re-authentication policy, the least each may be and, for a timer, the most. */
 const REAUTH_INTEGER_OPTIONS = [
-  ['intervalSeconds', 1, Math.floor(MAX_TIMER_MS / 1000)],
+  ['intervalSeconds', 1, MAX_INTERVAL_SECONDS],
   ['cacheTtlMs', 0, undefined],
   ['revalidateTimeoutMs', 1, MAX_TIMER_MS],
   ['concurrency', 1, undefined]

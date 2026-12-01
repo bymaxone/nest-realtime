@@ -157,7 +157,7 @@ const SUBSCRIBER_OVERRIDES = {
 /** The class of what a Redis command rejected with: its message can carry the host or a credential. */
 function kindOf(error: unknown): string {
   try {
-    const name = Object(error).constructor?.name as unknown
+    const name: unknown = Object(error).constructor?.name
     return typeof name === 'string' ? name : 'Error'
   } catch {
     // The value refused the read; this runs in rejection handlers, where a throw is unhandled.
@@ -173,7 +173,8 @@ const libraryServers = new WeakSet<object>()
 /** Whether `server` is the `/` namespace of a library server: the server itself, or its namespace of that name. */
 function isLibraryRoot(server: unknown): boolean {
   const { name, server: root } = Object(server) as { name?: unknown; server?: unknown }
-  return libraryServers.has((name === '/' ? root : server) as object)
+  const target = name === '/' ? root : server
+  return libraryServers.has(target as object)
 }
 
 /** Whether `server` was created by `RealtimeIoAdapter`. */
@@ -248,7 +249,7 @@ export class RealtimeIoAdapter extends IoAdapter {
     const wsOpts = this.options.websocket ?? {}
     const policy = wantsPolicy(wsOpts)
     if (policy) this.refuseConflicts(wsOpts.cors ?? opts?.cors, opts)
-    const mergedOpts = serverOptionsWithOwnNames({
+    const merged = serverOptionsWithOwnNames({
       ...opts,
       ...(policy
         ? {
@@ -263,7 +264,8 @@ export class RealtimeIoAdapter extends IoAdapter {
       pingInterval: wsOpts.pingIntervalMs ?? 25_000,
       pingTimeout: wsOpts.pingTimeoutMs ?? 20_000,
       maxHttpBufferSize: wsOpts.maxHttpBufferSize ?? 1_000_000
-    }) as unknown as ServerOptions
+    })
+    const mergedOpts = merged as unknown as ServerOptions
 
     const server = super.createIOServer(port, mergedOpts) as GuardedServer
     installGuards(server)

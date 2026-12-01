@@ -37,6 +37,9 @@ function kindOf(target: object, key: PropertyKey): number {
   return (apply(hasOwn, descriptor, ['value']) as boolean) ? 1 : 2
 }
 
+/** The prototype of the engine's own promises, read from the one an async function returns. */
+const ENGINE_PROMISE_PROTOTYPE: object = getProto((async () => undefined)())
+
 /**
  * Every built-in the code of the options, their validation and the admission of a connection calls by name, by syntax
  * (`for...of`, spread, destructuring) or through a built-in class, apart from the iterators. A test scans those files for a
@@ -118,7 +121,7 @@ const NAMED: readonly BuiltinSlot[] = [
   [Date.prototype, Symbol.toPrimitive],
   // `await` of a native promise asks it for its constructor, and a replaced one sends the wait through `then` instead.
   // `then` and the statics are not listed: an APM wraps `then` by design, and nothing a decision reads calls them.
-  [Object.getPrototypeOf((async () => undefined)()) as object, 'constructor'],
+  [ENGINE_PROMISE_PROTOTYPE, 'constructor'],
   // `then` asks the promise's constructor for its species, and what it answers builds the promise `then` hands back: a
   // replaced getter makes a dependency's own `then` give a host's promise to the await that follows.
   [Promise, Symbol.species],

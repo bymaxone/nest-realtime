@@ -19,7 +19,8 @@ const enginePromisePrototype: unknown = Object.getPrototypeOf((async () => undef
 // the descriptor holds it itself: an accessor's does not, and `Object.prototype.value` would answer for it.
 const slot = Object.getOwnPropertyDescriptor(enginePromisePrototype, 'constructor')
 const holdsValue = slot !== undefined && (apply(hasOwnProperty, slot, ['value']) as boolean)
-const NativePromise = (holdsValue ? slot.value : undefined) as PromiseConstructor
+const held: unknown = holdsValue ? slot.value : undefined
+const NativePromise = held as PromiseConstructor
 
 // The slot is writable, so a host that ran before this module loaded may have put its own there, as a function or as a
 // getter. A data property that holds the engine's Promise has the engine's prototype and prints as native code; refusing

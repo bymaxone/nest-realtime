@@ -23,7 +23,8 @@ export type TallyTransport = (typeof TALLY_TRANSPORTS)[number]
 
 /** A zeroed count for each member of a closed set. */
 function zeroed<K extends string>(keys: readonly K[]): Record<K, number> {
-  return fromEntries(keys.map((key) => [key, 0])) as Record<K, number>
+  const counts = fromEntries(keys.map((key) => [key, 0]))
+  return counts as Record<K, number>
 }
 
 /**
