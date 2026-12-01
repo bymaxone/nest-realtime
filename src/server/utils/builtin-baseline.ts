@@ -268,7 +268,8 @@ export function assertBuiltinsIntact(): void {
 /** The error both checks throw, marked so that {@link isBuiltinsRefusal} can tell it from a store's own failure. */
 function refusal(message: string): Error {
   const error = realtimeError(REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE, message)
-  defineProperty(error, REFUSAL, { __proto__: null, value: true } as PropertyDescriptor)
+  const marked: unknown = { __proto__: null, value: true }
+  defineProperty(error, REFUSAL, marked as PropertyDescriptor)
   return error
 }
 

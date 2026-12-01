@@ -180,7 +180,8 @@ export interface Decided<T> {
 
 /** A literal, not a call to `Object.create`, so that nothing a host can replace runs while the box is made. */
 function boxed<T>(value: T): Decided<T> {
-  return { __proto__: null, v: value } as Decided<T>
+  const box: unknown = { __proto__: null, v: value }
+  return box as Decided<T>
 }
 
 /**
