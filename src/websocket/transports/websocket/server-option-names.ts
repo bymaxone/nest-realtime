@@ -232,13 +232,14 @@ function shadow(target: object, names: readonly string[]): void {
     if (held as boolean) continue
     // No prototype, since `defineProperty` reads the fields of a descriptor with inheritance, and a `get` planted on the
     // root prototype would turn this one into an accessor.
-    clean.define(target, name, {
+    const descriptor: unknown = {
       __proto__: null,
       value: undefined,
       configurable: true,
       enumerable: true,
       writable: true
-    } as PropertyDescriptor)
+    }
+    clean.define(target, name, descriptor as PropertyDescriptor)
   }
 }
 

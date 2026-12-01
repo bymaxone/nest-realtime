@@ -80,10 +80,8 @@ export function admitRooms(auth: AuthenticationResult): AuthenticationResult {
   const ownRoles = heldRoles as readonly string[] | undefined
   const roles = admitRoles(ownRoles)
   const rooms = readHostKey(auth, 'rooms')
-  const kept =
-    roles === ownRoles
-      ? auth
-      : ({ __proto__: null, ...auth, roles: roles as readonly string[] } as AuthenticationResult)
+  const withRoles: unknown = roles === ownRoles ? auth : { __proto__: null, ...auth, roles }
+  const kept = withRoles as AuthenticationResult
   if (rooms === undefined) return kept
   if (!isArray(rooms)) refuse('`rooms` is not an array')
   const admitted: unknown[] = []
