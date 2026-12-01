@@ -139,12 +139,6 @@ const EXEMPT: Record<string, readonly Site[]> = {
     ['await call', 'a promise this module made, whose constructor is its own'],
     ['await call', 'a promise this module made, whose constructor is its own']
   ],
-  'server/utils/builtin-baseline.ts': [
-    [
-      "['then']",
-      'names the key for an own-property check through the captured function; the property is not read, so no `then` runs'
-    ]
-  ],
   'server/utils/assert-identity.ts': [
     [
       '.catch(',

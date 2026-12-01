@@ -13,7 +13,8 @@ function accessor<T>(name: string): Getter<T> | undefined {
 }
 
 /** The accessors, the constructor and the introspection the copy relies on, all taken when the module loads. */
-const SOURCE = accessor<string>('source') as Getter<string>
+const SOURCE_ACCESSOR = accessor<string>('source')
+const SOURCE = SOURCE_ACCESSOR as Getter<string>
 
 /** A flag the copy keeps, and the accessor that says whether a RegExp has it. */
 interface FlagAccessor {
@@ -65,7 +66,8 @@ export function copyRegExp(value: unknown): RegExp | undefined {
   try {
     if (getPrototypeOf(value) !== PROTOTYPE) return undefined
     if (ownKeys(value as object).length !== 1) return undefined
-    const source = apply(SOURCE, value, []) as string
+    const read: unknown = apply(SOURCE, value, [])
+    const source = read as string
     if (source.length > MAX_SOURCE_LENGTH) return undefined
     if (STICKY === undefined || apply(STICKY, value, [])) return undefined
     let flags = ''

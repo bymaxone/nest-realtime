@@ -58,7 +58,8 @@ export function corsAnswersOrigins(cors: unknown): boolean {
 
 /** Whether `origin` is one of the entries, compared exactly, with no case folding and no normalisation. */
 function listed(entries: readonly string[], origin: string): boolean {
-  return apply(includes, entries, [origin]) as boolean
+  const found: unknown = apply(includes, entries, [origin])
+  return found as boolean
 }
 
 /** Whether the request is the HTTP upgrade of a WebSocket, the only handshake a policy admits. */

@@ -7,6 +7,12 @@ import { types } from 'node:util'
 import { assertBuiltinsIntact, returnable, unproxied } from './builtin-baseline'
 import { apply, getPrototypeOf, hasOwnProperty } from './captured-builtins'
 
+/** Whether `target` holds `key` itself, asked through the `hasOwnProperty` taken when the library was imported. */
+function ownsKey(target: object, key: PropertyKey): boolean {
+  const owned: unknown = apply(hasOwnProperty, target, [key])
+  return owned as boolean
+}
+
 /**
  * The engine's own Promise constructor, taken from a promise an async function returns and not from the global binding:
  * a library such as Bluebird installed before this one loads makes `Promise` something else, and a wait built from it
@@ -18,7 +24,7 @@ const enginePromisePrototype: unknown = Object.getPrototypeOf((async () => undef
 // answers there is not the constructor the slot holds. A descriptor is an ordinary object, so `value` is read only when
 // the descriptor holds it itself: an accessor's does not, and `Object.prototype.value` would answer for it.
 const slot = Object.getOwnPropertyDescriptor(enginePromisePrototype, 'constructor')
-const holdsValue = slot !== undefined && (apply(hasOwnProperty, slot, ['value']) as boolean)
+const holdsValue = slot !== undefined && ownsKey(slot, 'value')
 const held: unknown = holdsValue ? slot.value : undefined
 const NativePromise = held as PromiseConstructor
 
@@ -65,7 +71,7 @@ export function shielded<T>(promise: T): T {
   // prototype would answer for each.
   if (
     own === undefined ||
-    !(apply(hasOwnProperty, own, ['value']) as boolean) ||
+    !ownsKey(own, 'value') ||
     own.value !== NativePromise ||
     own.writable !== false ||
     own.configurable !== false
