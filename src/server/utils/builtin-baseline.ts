@@ -15,6 +15,12 @@ const apply = Reflect.apply
 const getProto = Object.getPrototypeOf
 const isProxy = types.isProxy
 
+/** Whether `target` holds `key` itself, asked through the `hasOwnProperty` recorded above. */
+function ownsKey(target: unknown, key: PropertyKey): boolean {
+  const owned: unknown = apply(hasOwn, target, [key])
+  return owned as boolean
+}
+
 /**
  * What a slot holds: its value, or the getter of an accessor, which is what a flag of a RegExp is. A descriptor is an
  * ordinary object, so a field it does not hold itself is answered by the root prototype: `value` is read only when the
@@ -24,7 +30,7 @@ const isProxy = types.isProxy
 function held(target: object, key: PropertyKey): unknown {
   const descriptor = describe(target, key)
   if (descriptor === undefined) return undefined
-  return (apply(hasOwn, descriptor, ['value']) as boolean) ? descriptor.value : descriptor.get
+  return ownsKey(descriptor, 'value') ? descriptor.value : descriptor.get
 }
 
 /**
@@ -34,7 +40,7 @@ function held(target: object, key: PropertyKey): unknown {
 function kindOf(target: object, key: PropertyKey): number {
   const descriptor = describe(target, key)
   if (descriptor === undefined) return 0
-  return (apply(hasOwn, descriptor, ['value']) as boolean) ? 1 : 2
+  return ownsKey(descriptor, 'value') ? 1 : 2
 }
 
 /** The prototype of the engine's own promises, read from the one an async function returns. */
@@ -262,7 +268,8 @@ export function assertBuiltinsIntact(): void {
 /** The error both checks throw, marked so that {@link isBuiltinsRefusal} can tell it from a store's own failure. */
 function refusal(message: string): Error {
   const error = realtimeError(REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE, message)
-  defineProperty(error, REFUSAL, { __proto__: null, value: true } as PropertyDescriptor)
+  const marked: unknown = { __proto__: null, value: true }
+  defineProperty(error, REFUSAL, marked as PropertyDescriptor)
   return error
 }
 
@@ -293,7 +300,7 @@ export function returnable<T>(value: T): T {
       throw refusal('an object a decision returns has a prototype chain that is too deep')
     if (isProxy(node))
       throw refusal('an object a decision returns, or one it inherits from, is a Proxy')
-    if (apply(hasOwn, node, ['then']) as boolean) {
+    if (ownsKey(node, 'then')) {
       throw refusal('an object a decision returns, or one it inherits from, holds a then')
     }
   }

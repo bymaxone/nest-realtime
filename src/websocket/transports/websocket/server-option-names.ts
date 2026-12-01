@@ -164,7 +164,7 @@ type Clean = {
  */
 function makeClean(): Clean | undefined {
   try {
-    return runInNewContext(`({
+    const realm: unknown = runInNewContext(`({
   names: Object.getOwnPropertyNames,
   describe: Object.getOwnPropertyDescriptor,
   symbols: Object.getOwnPropertySymbols,
@@ -177,7 +177,8 @@ function makeClean(): Clean | undefined {
   unshift: Array.prototype.unshift,
   source: Function.prototype.toString,
   prototype: Object.prototype,
-})`) as Clean
+})`)
+    return realm as Clean
   } catch {
     return undefined
   }
@@ -227,16 +228,18 @@ export function shadowServerInstance(server: object): void {
 function shadow(target: object, names: readonly string[]): void {
   for (let i = 0; i < names.length; i += 1) {
     const name = names[i] as string
-    if (apply(hasOwn, target, [name]) as boolean) continue
+    const held: unknown = apply(hasOwn, target, [name])
+    if (held as boolean) continue
     // No prototype, since `defineProperty` reads the fields of a descriptor with inheritance, and a `get` planted on the
     // root prototype would turn this one into an accessor.
-    clean.define(target, name, {
+    const descriptor: unknown = {
       __proto__: null,
       value: undefined,
       configurable: true,
       enumerable: true,
       writable: true
-    } as PropertyDescriptor)
+    }
+    clean.define(target, name, descriptor as PropertyDescriptor)
   }
 }
 

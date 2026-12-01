@@ -17,7 +17,9 @@ import { apply, getPrototypeOf, hasOwnProperty } from './captured-builtins'
  */
 function isPlanted(source: object, key: string): boolean {
   let holder: object | null = source
-  while (holder !== null && !(apply(hasOwnProperty, holder, [key]) as boolean)) {
+  while (holder !== null) {
+    const owned: unknown = apply(hasOwnProperty, holder, [key])
+    if (owned as boolean) break
     holder = getPrototypeOf(holder) as object | null
   }
   return holder !== null && holder !== source && getPrototypeOf(holder) === null

@@ -170,7 +170,8 @@ function copied(value: unknown, path: string, kinds: string): unknown {
 
 /** Whether `key` is one of `names`. */
 function includesKey(names: readonly string[], key: string): boolean {
-  return apply(includes, names, [key]) as boolean
+  const found: unknown = apply(includes, names, [key])
+  return found as boolean
 }
 
 /** Keep what `source[key]` holds; for a key of `keepSet`, also a `null`, or an `undefined` the object has. */

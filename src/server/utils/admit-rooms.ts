@@ -76,13 +76,12 @@ function admitRoles(roles: AuthenticationResult['roles']): AuthenticationResult[
  */
 export function admitRooms(auth: AuthenticationResult): AuthenticationResult {
   assertBuiltinsIntact()
-  const ownRoles = readHostKey(auth, 'roles') as readonly string[] | undefined
+  const heldRoles = readHostKey(auth, 'roles')
+  const ownRoles = heldRoles as readonly string[] | undefined
   const roles = admitRoles(ownRoles)
   const rooms = readHostKey(auth, 'rooms')
-  const kept =
-    roles === ownRoles
-      ? auth
-      : ({ __proto__: null, ...auth, roles: roles as readonly string[] } as AuthenticationResult)
+  const withRoles: unknown = roles === ownRoles ? auth : { __proto__: null, ...auth, roles }
+  const kept = withRoles as AuthenticationResult
   if (rooms === undefined) return kept
   if (!isArray(rooms)) refuse('`rooms` is not an array')
   const admitted: unknown[] = []
@@ -104,9 +103,10 @@ export function admitRooms(auth: AuthenticationResult): AuthenticationResult {
     const reserved = reservedRoomPrefix(room)
     if (reserved !== undefined) refuse(`a room name starts with the reserved prefix "${reserved}"`)
   }
-  return {
+  const admittedResult: unknown = {
     __proto__: null,
     ...kept,
     rooms: freeze(admitted as string[])
-  } as AuthenticationResult
+  }
+  return admittedResult as AuthenticationResult
 }

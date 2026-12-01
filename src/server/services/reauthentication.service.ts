@@ -211,7 +211,8 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
   }
 
   private async revalidate(conn: ConnectionRecord, now: number): Promise<void> {
-    const found = hostMethod(this.auth, 'revalidate') as IConnectionAuthenticator['revalidate']
+    const method = hostMethod(this.auth, 'revalidate')
+    const found = method as IConnectionAuthenticator['revalidate']
     const revalidate = found?.bind(this.auth)
     if (!revalidate) {
       // No `revalidate` is a configuration with nothing to check, not an answer that refuses.
