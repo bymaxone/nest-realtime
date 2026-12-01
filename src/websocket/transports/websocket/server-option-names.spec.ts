@@ -49,6 +49,8 @@ const SERVER_DEFAULTED_NAMES = [
   'allowUpgrades',
   'cors',
   'httpCompression',
+  'httpRequestBodyTimeout',
+  'maxBufferedChunks',
   'maxHttpBufferSize',
   'pingInterval',
   'pingTimeout',
@@ -470,7 +472,7 @@ describe('what the packet guard relies on in engine.io', () => {
 
   // Scenario: the installed engine.io. Expected: it keeps the three things the guard uses, so that an upgrade within the
   // supported range that changes one fails here and not in a deployment: a `middlewares` array that every request and
-  // upgrade is run through, a `packet` event emitted before the packet type is switched on, and a packet type `noop` that
+  // upgrade is run through one after another, in the array's order, a `packet` event emitted before the packet type is switched on, and a packet type `noop` that
   // no case handles, while the `message` case is the one that passes `data` on.
   it('keeps the middlewares array, the packet event before the switch, and an unhandled noop', () => {
     const server = engineSource('server.js')
@@ -479,7 +481,8 @@ describe('what the packet guard relies on in engine.io', () => {
     const handler = onPacket.slice(0, onPacket.indexOf('\n    }\n'))
 
     expect(server).toContain('this.middlewares = [];')
-    expect(server).toContain('this.middlewares[i](req, res,')
+    expect(server).toContain('for (const middleware of this.middlewares) {')
+    expect(server).toContain('chain = chain.then(() => runMiddleware(middleware, req, res));')
     expect(handler.indexOf('this.emit("packet", packet);')).toBeGreaterThan(-1)
     expect(handler.indexOf('this.emit("packet", packet);')).toBeLessThan(
       handler.indexOf('switch (packet.type) {')
