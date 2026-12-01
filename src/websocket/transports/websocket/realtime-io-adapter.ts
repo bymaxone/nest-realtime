@@ -157,10 +157,11 @@ const SUBSCRIBER_OVERRIDES = {
 /** The class of what a Redis command rejected with: its message can carry the host or a credential. */
 function kindOf(error: unknown): string {
   try {
-    const name: unknown = Object(error).constructor?.name
+    const name: unknown = Object(error).constructor.name
     return typeof name === 'string' ? name : 'Error'
   } catch {
-    // The value refused the read; this runs in rejection handlers, where a throw is unhandled.
+    // The value refused the read, or has no constructor to read a name from; this runs in rejection
+    // handlers, where a throw is unhandled.
     return 'Error'
   }
 }

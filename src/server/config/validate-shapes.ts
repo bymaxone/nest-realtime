@@ -186,7 +186,7 @@ function assertAllowedOrigins(websocket: BymaxRealtimeModuleOptions['websocket']
       )
     }
   }
-  const block = websocket?.cors
+  const block = websocket.cors
   const cors = block as { origin?: unknown } | undefined
   if (cors !== undefined && 'origin' in cors && cors.origin !== false) {
     throw realtimeError(
