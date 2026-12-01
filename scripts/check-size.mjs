@@ -128,8 +128,8 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     2026-11-27; its budget is 30 B above.
 //     internal measures 28,994 B and websocket 11,196 B with the built-in statics the server and WebSocket
 //     code call taken when the shared runtime loads, measured on 2026-11-30; each budget is 30 B above.
-//     internal measures 29,075 B with the expressions that sat inside a type assertion moved out of it,
-//     so that mutation testing reaches them, measured on 2026-12-01; its budget is 30 B above.
+//     internal measures 29,075 B with every expression that carries logic kept outside a type assertion,
+//     where mutation testing reaches it, measured on 2026-12-01; its budget is 30 B above.
 //
 // What an SSE application pays on the server is `server` + `internal`, since the
 // root imports the shared runtime rather than inlining it: two bundles, one
