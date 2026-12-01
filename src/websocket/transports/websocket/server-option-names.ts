@@ -12,16 +12,16 @@ import { runInNewContext } from 'node:vm'
 import { replacedBuiltinCount } from '@bymax-one/nest-realtime/internal'
 
 /** The names `cors` reads that its defaults do not name, so a planted one would answer them. */
-export const CORS_OWN_NAMES = [
+export const CORS_OWN_NAMES: readonly string[] = [
   'allowedHeaders',
   'credentials',
   'exposedHeaders',
   'headers',
   'maxAge'
-] as const
+]
 
 /** The names engine.io and Socket.IO read off the server options that no default names. */
-export const SERVER_OWN_NAMES = [
+export const SERVER_OWN_NAMES: readonly string[] = [
   'adapter',
   'addTrailingSlash',
   'allowRequest',
@@ -36,10 +36,10 @@ export const SERVER_OWN_NAMES = [
   'path',
   'perMessageDeflate',
   'serveClient'
-] as const
+]
 
 /** The names the `cookie` package reads off the options of a cookie that engine.io's own defaults (name, path, httpOnly, sameSite) do not name. */
-export const COOKIE_OWN_NAMES = [
+export const COOKIE_OWN_NAMES: readonly string[] = [
   'domain',
   'encode',
   'expires',
@@ -47,10 +47,10 @@ export const COOKIE_OWN_NAMES = [
   'partitioned',
   'priority',
   'secure'
-] as const
+]
 
 /** The names `ws` reads off the options of per-message deflate that engine.io's default (threshold) does not name. */
-export const DEFLATE_OWN_NAMES = [
+export const DEFLATE_OWN_NAMES: readonly string[] = [
   'clientMaxWindowBits',
   'clientNoContextTakeover',
   'concurrencyLimit',
@@ -58,10 +58,10 @@ export const DEFLATE_OWN_NAMES = [
   'serverNoContextTakeover',
   'zlibDeflateOptions',
   'zlibInflateOptions'
-] as const
+]
 
 /** The options of a zlib stream and the threshold under which engine.io does not compress, for `httpCompression`. */
-export const COMPRESSION_OWN_NAMES = [
+export const COMPRESSION_OWN_NAMES: readonly string[] = [
   'chunkSize',
   'dictionary',
   'finishFlush',
@@ -74,7 +74,7 @@ export const COMPRESSION_OWN_NAMES = [
   'strategy',
   'threshold',
   'windowBits'
-] as const
+]
 
 /** `base` with an own `undefined` for every name in `names` that it does not hold, in an object with no prototype. */
 function withOwn(names: readonly string[], base: object): Record<string, unknown> {
@@ -134,13 +134,17 @@ export function serverOptionsWithOwnNames(options: object): Record<string, unkno
 }
 
 /** The names a Socket.IO server reads off itself that it sets only on some paths, so a planted one would answer the rest. */
-export const SERVER_INSTANCE_NAMES = ['_corsMiddleware', '_serveClient', 'httpServer'] as const
+export const SERVER_INSTANCE_NAMES: readonly string[] = [
+  '_corsMiddleware',
+  '_serveClient',
+  'httpServer'
+]
 
 /**
  * The names a Socket.IO socket reads off itself for every event that it sets only when a listener is added, so a key
  * planted after the connection was made would answer them for the life of the connection.
  */
-export const SOCKET_LAZY_NAMES = ['_anyListeners', '_anyOutgoingListeners'] as const
+export const SOCKET_LAZY_NAMES: readonly string[] = ['_anyListeners', '_anyOutgoingListeners']
 
 type Clean = {
   names: (target: object) => string[]
@@ -260,7 +264,7 @@ export function placeFirst(list: unknown[], item: unknown): boolean {
  * only while it reconstructs a binary packet (`reconstructor`) or when a listener is added (`_callbacks`). A key planted
  * under either, read when a connection closes, ends the process with an uncaught error.
  */
-export const DECODER_LAZY_NAMES = ['_callbacks', 'reconstructor'] as const
+export const DECODER_LAZY_NAMES: readonly string[] = ['_callbacks', 'reconstructor']
 
 /**
  * Gives a socket an own `undefined` for {@link SOCKET_LAZY_NAMES}, so that a key planted later does not answer them; a
@@ -302,7 +306,7 @@ export function shadowDecoder(server: object): void {
  * a name off one it made, can read it as its own state: the WebSocket server refuses to run while one is there, rather
  * than list the names the packages read.
  */
-export const STANDARD_OBJECT_PROTOTYPE_NAMES = [
+export const STANDARD_OBJECT_PROTOTYPE_NAMES: readonly string[] = [
   '__defineGetter__',
   '__defineSetter__',
   '__lookupGetter__',
@@ -315,7 +319,7 @@ export const STANDARD_OBJECT_PROTOTYPE_NAMES = [
   'toLocaleString',
   'toString',
   'valueOf'
-] as const
+]
 
 /** The root prototype of this realm, and what it held under each standard name when the library was loaded. */
 const root = Object.prototype
@@ -352,7 +356,14 @@ for (let i = 0; i < STANDARD_OBJECT_PROTOTYPE_NAMES.length; i += 1) {
     unexpectedAtLoad += 1
 }
 
-const FIELDS = ['value', 'get', 'set', 'writable', 'enumerable', 'configurable'] as const
+const FIELDS: readonly (keyof PropertyDescriptor)[] = [
+  'value',
+  'get',
+  'set',
+  'writable',
+  'enumerable',
+  'configurable'
+]
 
 /** Whether `now` is not the descriptor `before` was: another value, accessor, or attribute, or one that appeared or went. */
 function changed(
