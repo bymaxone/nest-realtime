@@ -21,6 +21,9 @@ const REPLY_ERROR = 'ReplyError'
 /** The whole of that name. */
 const REPLY_NAME = /^ReplyError$/
 
+/** The commands whose failure the library names: a fixed name of its own, never text from the client. */
+export type RedisCommand = 'PUBLISH' | 'SUBSCRIBE'
+
 /** What `pattern` finds in one property of whatever was raised, if that is text and can be read. */
 function find(
   raised: unknown,
@@ -48,15 +51,16 @@ export function isErrorReply(raised: unknown): boolean {
  * A call into the client. What it throws instead of returning is reduced like a rejection.
  *
  * @param call - The call to make.
+ * @param command - The command the call sends, named in the reduced error.
  * @returns What the call returns.
  * @throws The reduced error, or the library's own refusal when a built-in was replaced.
  */
-export function fromClient<T>(call: () => T): T {
+export function fromClient<T>(call: () => T, command?: RedisCommand): T {
   try {
     return call()
   } catch (error) {
     assertBuiltinsIntact()
-    throw redisFailure(error)
+    throw redisFailure(error, command)
   }
 }
 
@@ -65,15 +69,19 @@ export function fromClient<T>(call: () => T): T {
  * error reply or the system code of a connection error. The original is not kept as `cause`.
  *
  * @param raised - Whatever the client rejected or emitted.
+ * @param command - The command that failed, appended to the message as ` on <command>`.
  * @returns An error named `ReplyError` for an error reply, and `Error` otherwise.
  */
-export function redisFailure(raised: unknown): Error {
+export function redisFailure(raised: unknown, command?: RedisCommand): Error {
+  const on = command ? ` on ${command}` : ''
   if (!isErrorReply(raised)) {
     const system = find(raised, 'code', SYSTEM_CODE)
-    return new NativeError(`the Redis client failed${system ? ` (${system[0]})` : ''}`)
+    return new NativeError(`the Redis client failed${system ? ` (${system[0]})` : ''}${on}`)
   }
   const reply = find(raised, 'message', REPLY_CODE)
-  const error = new NativeError(`the Redis server replied ${reply ? reply[0] : 'with an error'}`)
+  const error = new NativeError(
+    `the Redis server replied ${reply ? reply[0] : 'with an error'}${on}`
+  )
   error.name = REPLY_ERROR
   return error
 }

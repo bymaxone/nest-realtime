@@ -108,9 +108,13 @@ describe('RedisRealtimePubSub error hygiene', () => {
 
   // A refused boot rejects with the reply code; the rejection and its cause hold nothing else.
   it.each([
-    ['a wrong password', wrongPass, 'the Redis server replied WRONGPASS'],
-    ['an error text that repeats the arguments', repeatsArguments, 'the Redis server replied ERR'],
-    ['an error text with no code', freeText, 'the Redis server replied with an error']
+    ['a wrong password', wrongPass, 'the Redis server replied WRONGPASS on SUBSCRIBE'],
+    [
+      'an error text that repeats the arguments',
+      repeatsArguments,
+      'the Redis server replied ERR on SUBSCRIBE'
+    ],
+    ['an error text with no code', freeText, 'the Redis server replied with an error on SUBSCRIBE']
   ])('rejects the boot on %s with the reply code only', async (_label, handler, message) => {
     server.respond(handler)
     const refusal = await connect()
@@ -161,16 +165,20 @@ describe('RedisRealtimePubSub error hygiene', () => {
     expectNoValues(rejection)
     expect(rejection).toMatchObject({
       name: 'ReplyError',
-      message: 'the Redis server replied OOM'
+      message: 'the Redis server replied OOM on PUBLISH'
     })
     expect(rejection).not.toHaveProperty('command')
   })
 
   // Of the client's own errors only a system error code is kept.
   it.each([
-    ['no code', {}, 'the Redis client failed'],
-    ['a system code', { code: 'ECONNRESET' }, 'the Redis client failed (ECONNRESET)'],
-    ['a code that is free text', { code: PASSWORD.toLowerCase() }, 'the Redis client failed']
+    ['no code', {}, 'the Redis client failed on PUBLISH'],
+    ['a system code', { code: 'ECONNRESET' }, 'the Redis client failed (ECONNRESET) on PUBLISH'],
+    [
+      'a code that is free text',
+      { code: PASSWORD.toLowerCase() },
+      'the Redis client failed on PUBLISH'
+    ]
   ])('reduces a client error with %s', async (_label, fields, message) => {
     const raised = Object.assign(new Error(`aborted ${PASSWORD}`), fields, {
       command: { name: 'publish', args: ['channel', PAYLOAD] }
@@ -187,6 +195,31 @@ describe('RedisRealtimePubSub error hygiene', () => {
     expect(rejection).not.toHaveProperty('command')
     expect(rejection).not.toHaveProperty('cause')
     expectNoValues(rejection)
+  })
+
+  // The command a reduced error names is the library's own constant: the host and the credential the
+  // client's message carries stay out of the message and of its cause, whatever the command.
+  it.each([
+    ['PUBLISH', 'the Redis server replied ERR on PUBLISH'],
+    ['SUBSCRIBE', 'the Redis server replied ERR on SUBSCRIBE']
+  ] as const)('names %s and nothing the client text holds', (command, message) => {
+    client = new Redis({ lazyConnect: true })
+    // Built at run time, so that no credential URL is a literal in the source.
+    const url = ['redis:', `//${USER}:${PASSWORD}@10.9.8.7:6379`].join('')
+    const raised = Object.assign(new Error(`ERR connection to ${url} refused`), {
+      name: 'ReplyError',
+      command: { name: command.toLowerCase(), args: [url, PAYLOAD] },
+      cause: new Error(url)
+    })
+    const reduced = redisFailure(raised, command)
+    expect(reduced.message).toBe(message)
+    expect(reduced).not.toHaveProperty('cause')
+    expect(reduced).not.toHaveProperty('command')
+    for (const text of [everything(reduced), reduced.message, String(reduced.stack)]) {
+      for (const leaked of [url, '10.9.8.7', '6379', USER, PASSWORD, PAYLOAD]) {
+        expect(text).not.toContain(leaked)
+      }
+    }
   })
 
   // A rejection can be any value, one that refuses to be read included.
@@ -210,7 +243,10 @@ describe('RedisRealtimePubSub error hygiene', () => {
         () => undefined,
         (error: unknown) => error
       )
-    expect(rejection).toMatchObject({ name: 'Error', message: 'the Redis client failed' })
+    expect(rejection).toMatchObject({
+      name: 'Error',
+      message: 'the Redis client failed on PUBLISH'
+    })
     expectNoValues(rejection)
   })
 
@@ -251,7 +287,10 @@ describe('RedisRealtimePubSub error hygiene', () => {
         () => undefined,
         (error: unknown) => error
       )
-    expect(rejection).toMatchObject({ name: 'Error', message: 'the Redis client failed' })
+    expect(rejection).toMatchObject({
+      name: 'Error',
+      message: 'the Redis client failed on PUBLISH'
+    })
     expectNoValues(rejection)
   })
 })
@@ -338,7 +377,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     const rejection = await settled(
       busOver(fakeClient({ publish })).publish({ op: 'emit' } as never)
     )
-    expect((rejection as Error).message).toBe('the Redis client failed')
+    expect((rejection as Error).message).toBe('the Redis client failed on PUBLISH')
     expectNoValues(rejection)
   })
 
@@ -350,20 +389,20 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     const rejection = await settled(
       busOver(fakeClient({ publish })).publish({ op: 'emit' } as never)
     )
-    expect((rejection as Error).message).toBe('the Redis client failed')
+    expect((rejection as Error).message).toBe('the Redis client failed on PUBLISH')
     expectNoValues(rejection)
   })
 
   // A call that throws instead of returning is reduced like a rejection.
   it.each([
-    ['duplicate', { duplicate: raise }, {}],
-    ['the first SUBSCRIBE', {}, { subscribe: raise }],
-    ['connect', { status: 'wait', connect: raise }, {}]
-  ])('reduces what %s throws on subscribe', async (_label, pubCalls, subCalls) => {
+    ['duplicate', { duplicate: raise }, {}, 'the Redis client failed'],
+    ['the first SUBSCRIBE', {}, { subscribe: raise }, 'the Redis client failed on SUBSCRIBE'],
+    ['connect', { status: 'wait', connect: raise }, {}, 'the Redis client failed']
+  ])('reduces what %s throws on subscribe', async (_label, pubCalls, subCalls, message) => {
     const rejection = await settled(
       busOver(fakeClient(pubCalls), fakeClient(subCalls)).subscribe(jest.fn())
     )
-    expect((rejection as Error).message).toBe('the Redis client failed')
+    expect((rejection as Error).message).toBe(message)
     expectNoValues(rejection)
   })
 

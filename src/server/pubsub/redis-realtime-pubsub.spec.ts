@@ -276,7 +276,7 @@ describe('RedisRealtimePubSub', () => {
         expect.objectContaining({
           message:
             'not subscribed. Remote events and revocations will not reach this instance until it subscribes again',
-          err: expect.objectContaining({ message: 'the Redis client failed' })
+          err: expect.objectContaining({ message: 'the Redis client failed on SUBSCRIBE' })
         })
       )
       // The rejection is the connection failing, which was just reported: it is not also a refusal.
@@ -578,7 +578,7 @@ describe('RedisRealtimePubSub', () => {
     const refusal = await pubsub.subscribe(handler).catch((error: unknown) => error)
     expect((refusal as Error).message).not.toContain('redis down')
     expect(((refusal as Error).cause as Error).message).toBe(
-      'the Redis server replied with an error'
+      'the Redis server replied with an error on SUBSCRIBE'
     )
     // The failed subscriber is closed, not left retrying in the background.
     expect(failingSub.disconnect).toHaveBeenCalledTimes(1)
