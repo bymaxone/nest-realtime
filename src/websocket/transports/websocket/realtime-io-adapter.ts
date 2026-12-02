@@ -138,7 +138,7 @@ export function policyMismatch(
 }
 
 /** The commands the Socket.IO Redis adapter sends on its subscriber connection. */
-const ADAPTER_COMMANDS = ['subscribe', 'psubscribe', 'unsubscribe', 'punsubscribe'] as const
+export const ADAPTER_COMMANDS = ['subscribe', 'psubscribe', 'unsubscribe', 'punsubscribe'] as const
 
 /**
  * The subscriber the Redis adapter is given: what closing it needs, the `error` listener the guard attaches, and the four
@@ -156,7 +156,7 @@ type AdapterSubscriber = QuitableClient & {
  * `disconnectTimeout` is how long ioredis lets a socket close after `disconnect()`; a closed
  * connection has nothing left to clear it, so the default would hold the process for it.
  */
-const SUBSCRIBER_OVERRIDES = {
+export const SUBSCRIBER_OVERRIDES = {
   autoResendUnfulfilledCommands: true,
   autoResubscribe: true,
   disconnectTimeout: 1,

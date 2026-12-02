@@ -38,7 +38,7 @@ export const REALTIME_LOG_EVENTS = [
 export type RealtimeLogEvent = (typeof REALTIME_LOG_EVENTS)[number]
 
 /** Keys a logger reads or writes as its own on every line, which a field cannot carry. */
-const RESERVED_KEYS = [
+export const RESERVED_KEYS = [
   'err',
   'msg',
   'level',

@@ -135,10 +135,10 @@ export function useRealtime<TEvents extends Record<string, unknown> = Record<str
   if (isWs) {
     // Socket.IO owns its own retry policy, so the counter is not meaningful here;
     // it is reported as zero to keep the return shape identical across branches.
-    return { transport: 'websocket' as const, reconnectAttempts: 0, ...wsResult }
+    return { transport: <'websocket'>'websocket', reconnectAttempts: 0, ...wsResult }
   }
   return {
-    transport: 'sse' as const,
+    transport: <'sse'>'sse',
     ...sseResult,
     // `emit` is WebSocket-exclusive; typed as `never` to prevent accidental use on SSE.
     emit: undefined as never

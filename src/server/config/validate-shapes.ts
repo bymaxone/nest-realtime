@@ -15,14 +15,14 @@ import { isCanonicalOrigin } from '../utils/canonical-origin'
 import { ALLOWED_ORIGINS_KINDS, METHODS_KINDS, ORIGIN_KINDS } from './drop-unset'
 
 /** The functions each pluggable piece must have when it is set; what it lacks would fail at its first use. */
-const REQUIRED_FUNCTIONS = {
+export const REQUIRED_FUNCTIONS = {
   pubsub: ['publish', 'subscribe'],
   offlineQueue: ['append', 'retrieveSince', 'acknowledge'],
   presence: ['setOnline', 'setOffline', 'isOnline', 'listOnlineByTenant', 'countOnline']
 } as const
 
 /** The lifecycle hooks; each is optional and, when set, a function. */
-const HOOK_NAMES = [
+export const HOOK_NAMES = [
   'onConnect',
   'onDisconnect',
   'onError',
@@ -31,7 +31,7 @@ const HOOK_NAMES = [
 ] as const
 
 /** The option groups, each an object holding the options of one concern. */
-const GROUP_NAMES = ['sse', 'websocket', 'reauthenticationPolicy'] as const
+export const GROUP_NAMES = ['sse', 'websocket', 'reauthenticationPolicy'] as const
 
 /** What a refusal says of a value whose type could not be read, so the text does not depend on a second read of it. */
 const UNREADABLE = 'an object that could not be read'

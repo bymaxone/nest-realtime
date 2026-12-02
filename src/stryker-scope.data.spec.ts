@@ -18,4 +18,22 @@ describe('the expected shipped entries', () => {
       'src/react/index.ts'
     ])
   })
+
+  // Scenario: the whole table, including the two numbers. Expected: six entries and 105 shipped files.
+  // Why: `as const` hides the literal from Stryker, and the scope spec compares against these numbers, so a changed
+  // one would move what it accepts without a mutant noticing.
+  it('holds exactly the entry count, the barrels and the shipped file count', () => {
+    expect(EXPECTED).toStrictEqual({
+      entries: 6,
+      includes: [
+        'src/internal/index.ts',
+        'src/server/index.ts',
+        'src/websocket/index.ts',
+        'src/observability/index.ts',
+        'src/shared/index.ts',
+        'src/react/index.ts'
+      ],
+      shipped: 105
+    })
+  })
 })

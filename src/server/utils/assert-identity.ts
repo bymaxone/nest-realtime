@@ -60,7 +60,7 @@ export function resolveAuthTenant(
   const resolved: unknown = options.tenantResolver?.(auth) ?? own
   absorbRejection(resolved)
   if (resolved === undefined || resolved === null) return kept
-  return { __proto__: null, ...kept, tenantId: resolved as string } as AuthenticationResult
+  return <AuthenticationResult>{ __proto__: null, ...kept, tenantId: resolved as string }
 }
 
 /**
@@ -101,18 +101,23 @@ function keepByName(auth: AuthenticationResult): AuthenticationResult {
   // `create(null)` and not a `{ __proto__: null }` literal: a literal written into a typed binding is checked for names,
   // and `__proto__` in one sets the prototype, it is not a property of the type.
   const kept: Partial<AuthenticationResult> = create(null)
-  for (const key of ['userId', 'roles', 'rooms', 'metadata'] as const) {
+  for (const key of [
+    'userId',
+    'roles',
+    'rooms',
+    'metadata'
+  ] satisfies (keyof AuthenticationResult)[]) {
     const value: unknown = readHostKey(auth, key)
     if (value === undefined) continue
     // No prototype on the descriptor: `defineProperty` reads its fields with inheritance, and a `get` or `set` planted on
     // the root prototype would make this one an accessor, or throw.
-    defineProperty(kept, key, {
+    defineProperty(kept, key, <PropertyDescriptor>{
       __proto__: null,
       value,
       enumerable: true,
       writable: true,
       configurable: true
-    } as PropertyDescriptor)
+    })
   }
   // A field the host did not supply is left out, so the record is a `Partial` until the checks that follow
   // (`assertIdentityIsNotBlank` and the shape checks) have tested what is there.

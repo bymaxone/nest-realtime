@@ -234,7 +234,7 @@ function shadow(target: object, names: readonly string[]): void {
   for (let i = 0; i < names.length; i += 1) {
     const name = names[i] as string
     const held: unknown = apply(hasOwn, target, [name])
-    if (held as boolean) continue
+    if (<boolean>held) continue
     // No prototype, since `defineProperty` reads the fields of a descriptor with inheritance, and a `get` planted on the
     // root prototype would turn this one into an accessor.
     const descriptor: unknown = {

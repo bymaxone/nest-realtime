@@ -96,7 +96,7 @@ interface Failure {
  */
 @Injectable()
 export class SseTransport implements ITransport {
-  readonly kind = 'sse' as const
+  readonly kind = <'sse'>'sse'
   private readonly logger = new Logger(SseTransport.name)
   /** Set when shutdown begins; from then on a new stream is refused. */
   #shuttingDown = false

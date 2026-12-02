@@ -42,20 +42,20 @@ export function unavailableError(
   // The descriptors have no prototype: `defineProperties` reads their fields with inheritance, so a `get` or `set` planted
   // on the root prototype would otherwise turn one into an accessor, or throw.
   defineProperties(error, {
-    message: {
+    message: <PropertyDescriptor>{
       __proto__: null,
       value: message,
       enumerable: false,
       writable: true,
       configurable: true
-    } as PropertyDescriptor,
-    cause: {
+    },
+    cause: <PropertyDescriptor>{
       __proto__: null,
       value: cause,
       enumerable: false,
       writable: true,
       configurable: true
-    } as PropertyDescriptor
+    }
   })
   return error
 }
