@@ -9,6 +9,7 @@ import type { Observable } from 'rxjs'
 import { Subject } from 'rxjs'
 import type { SseRequest, SseResponse } from '../interfaces/sse-http.interface'
 import type { SseSubscriptionHandler } from '../transports/sse/sse-subscription.handler'
+import { requestFake, responseFake } from '../../../test/support/partial-fakes'
 import { createSseController } from './sse-controller.factory'
 
 interface SseControllerInstance {
@@ -22,11 +23,11 @@ function mkHandler(
 }
 
 function mkReq(): Request {
-  return { headers: {}, query: {} } as unknown as Request
+  return requestFake({ headers: {}, query: {} })
 }
 
 function mkRes(): Response {
-  return { setHeader: jest.fn() } as unknown as Response
+  return responseFake({ setHeader: jest.fn() })
 }
 
 function build(handler: SseSubscriptionHandler, endpoint: string): SseControllerInstance {

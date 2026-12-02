@@ -8,10 +8,7 @@ import type { MessageEvent } from '@nestjs/common'
 import { Subject } from 'rxjs'
 import type { Request, Response } from 'express'
 import { SseSubscriptionHandler } from '../../src/server/transports/sse/sse-subscription.handler'
-import type {
-  SseTransport,
-  RegisterSseConnectionParams
-} from '../../src/server/transports/sse/sse.transport'
+import type { RegisterSseConnectionParams } from '../../src/server/transports/sse/sse.transport'
 import type { HeartbeatService } from '../../src/server/transports/sse/heartbeat.service'
 import type { BymaxRealtimeModuleOptions } from '../../src/server/interfaces/realtime-module-options.interface'
 import type { IConnectionLifecycleHooks } from '../../src/server/interfaces/connection-lifecycle-hooks.interface'
@@ -20,6 +17,12 @@ import type {
   AuthenticationResult,
   IConnectionAuthenticator
 } from '../../src/server/interfaces/connection-authenticator.interface'
+import {
+  heartbeatFake,
+  requestFake,
+  responseFake,
+  sseTransportFake
+} from '../support/partial-fakes'
 
 const FIXED_AUTH: AuthenticationResult = { userId: 'u1', tenantId: 't1', roles: ['user'] }
 
@@ -46,7 +49,7 @@ function mkTransport(auth: AuthenticationResult | null, record: ConnectionRecord
   let capturedSubject: Subject<MessageEvent> | undefined
   let capturedClose$: Subject<void> | undefined
 
-  const transport = {
+  const transport = sseTransportFake({
     admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
     authenticate: jest.fn().mockResolvedValue(auth),
     registerConnection: jest
@@ -61,7 +64,7 @@ function mkTransport(auth: AuthenticationResult | null, record: ConnectionRecord
     connectionsForUser: jest.fn().mockReturnValue([]),
     getConnection: jest.fn().mockReturnValue(record),
     emitConnectionEvent: true
-  } as unknown as SseTransport & { _subject?: Subject<MessageEvent>; _close$?: Subject<void> }
+  })
 
   return {
     transport,
@@ -77,15 +80,15 @@ function mkTransport(auth: AuthenticationResult | null, record: ConnectionRecord
 }
 
 function mkHeartbeat(): HeartbeatService {
-  return { start: jest.fn(), stop: jest.fn() } as unknown as HeartbeatService
+  return heartbeatFake({ start: jest.fn(), stop: jest.fn() })
 }
 
 function mkReq(headers: Record<string, string> = {}): Request {
-  return { headers, query: {}, ip: '127.0.0.1' } as unknown as Request
+  return requestFake({ headers, query: {}, ip: '127.0.0.1' })
 }
 
 function mkRes(): Response {
-  return { setHeader: jest.fn(), write: jest.fn() } as unknown as Response
+  return responseFake({ setHeader: jest.fn(), write: jest.fn() })
 }
 
 function mkOptions(): BymaxRealtimeModuleOptions {

@@ -130,11 +130,11 @@ describe('SseTransport delivery failures', () => {
           finish = resolve
         })
     )
-    const offlineQueue = {
+    const offlineQueue: IOfflineQueueStorage = {
       append,
       retrieveSince: jest.fn(),
       acknowledge: jest.fn()
-    } as unknown as IOfflineQueueStorage
+    }
     const { transport } = build({ offlineQueue })
     let resolved = false
     const emit = handledAtCreation(
@@ -154,11 +154,11 @@ describe('SseTransport delivery failures', () => {
   // unless a bus can carry it to another instance: with the in-memory bus there is no other
   // instance, so the emit rejects instead of reporting a delivery that cannot happen.
   it('rejects an offline emit the queue could not keep when nothing else can carry it', async () => {
-    const offlineQueue = {
+    const offlineQueue: IOfflineQueueStorage = {
       append: jest.fn().mockRejectedValue(new Error('queue down')),
       retrieveSince: jest.fn(),
       acknowledge: jest.fn()
-    } as unknown as IOfflineQueueStorage
+    }
     const { transport } = build({ offlineQueue, pubsub: new InMemoryPubSub() })
     const failure = await transport.emitToUser('u1', 'foo', {}).catch((error: unknown) => error)
     expectGenericServiceUnavailable(failure)
@@ -169,11 +169,11 @@ describe('SseTransport delivery failures', () => {
   })
 
   it('rejects an offline emit when the queue and the bus both failed', async () => {
-    const offlineQueue = {
+    const offlineQueue: IOfflineQueueStorage = {
       append: jest.fn().mockRejectedValue(new Error('queue down')),
       retrieveSince: jest.fn(),
       acknowledge: jest.fn()
-    } as unknown as IOfflineQueueStorage
+    }
     const { transport, publish } = build({ offlineQueue })
     publish.mockRejectedValueOnce(new Error('redis down'))
     await expect(transport.emitToUser('u1', 'foo', {})).rejects.toThrow(
@@ -188,11 +188,11 @@ describe('SseTransport delivery failures', () => {
     ['the bus failed too', 'failed']
   ])('does not call onDeliveryFailure when the emit rejects because %s', async (_label, bus) => {
     const onDeliveryFailure = jest.fn()
-    const offlineQueue = {
+    const offlineQueue: IOfflineQueueStorage = {
       append: jest.fn().mockRejectedValue(new Error('queue down')),
       retrieveSince: jest.fn(),
       acknowledge: jest.fn()
-    } as unknown as IOfflineQueueStorage
+    }
     const { transport, publish } = build({
       offlineQueue,
       hooks: { onDeliveryFailure },
@@ -210,11 +210,11 @@ describe('SseTransport delivery failures', () => {
   // delivers the event live: the emit resolves, and the queue failure is reported.
   it('resolves an offline emit the queue could not keep when the bus accepted it', async () => {
     const onDeliveryFailure = jest.fn()
-    const offlineQueue = {
+    const offlineQueue: IOfflineQueueStorage = {
       append: jest.fn().mockRejectedValue(new Error('queue down')),
       retrieveSince: jest.fn(),
       acknowledge: jest.fn()
-    } as unknown as IOfflineQueueStorage
+    }
     const { transport } = build({ offlineQueue, hooks: { onDeliveryFailure } })
     await expect(transport.emitToUser('u1', 'foo', {})).resolves.toBeUndefined()
     await new Promise((resolve) => setImmediate(resolve))

@@ -4,7 +4,7 @@
  */
 import { Logger } from '@nestjs/common'
 import type { RealtimePubSubMessage } from '../interfaces/realtime-pubsub.interface'
-import type { SseTransport } from '../transports/sse/sse.transport'
+import { sseTransportFake } from '../../../test/support/partial-fakes'
 import { RealtimePubSubSubscriber } from './realtime-pubsub-subscriber'
 
 type Handler = (msg: RealtimePubSubMessage) => void
@@ -25,13 +25,13 @@ function buildPubSub() {
 }
 
 function buildSse() {
-  return {
+  return sseTransportFake({
     emitToUserLocal: jest.fn(),
     emitToTenantLocal: jest.fn(),
     emitToRoomLocal: jest.fn(),
     broadcastLocal: jest.fn(),
     disconnectLocal: jest.fn().mockResolvedValue(undefined)
-  } as unknown as SseTransport
+  })
 }
 
 function build(instanceId = 'inst-1') {
