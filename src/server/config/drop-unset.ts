@@ -206,7 +206,8 @@ function readSet(
   const kept: Record<string, unknown> = { __proto__: null }
   const own = keys(source)
   for (let index = 0; index < own.length; index += 1) {
-    readKey(kept, source, own[index] as string, keepSet)
+    // An own `__proto__` (a JSON-parsed config can carry one) is no option: a later `assign` would set a prototype from it.
+    if (own[index] !== '__proto__') readKey(kept, source, own[index] as string, keepSet)
   }
   for (let index = 0; index < known.length; index += 1) {
     const key = known[index] as string
