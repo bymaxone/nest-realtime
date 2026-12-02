@@ -9,9 +9,9 @@
  */
 import { Injectable } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
-import type { Redis } from 'ioredis'
 import { RedisOfflineQueue } from '../offline-queue/redis-offline-queue'
 import { BymaxRealtimeModule } from '../realtime.module'
+import { redisFake } from '../../../test/support/redis-fake'
 import { validateOptions } from './validate-options'
 
 const authenticator = { authenticate: async () => null }
@@ -303,7 +303,7 @@ describe('a group that is a built-in object', () => {
 })
 
 describe('new RedisOfflineQueue(options)', () => {
-  const client = {} as unknown as Redis
+  const client = redisFake({})
   const who = 'RedisOfflineQueue'
 
   // Scenario: the queue is built from nothing, or from something that is not an options object. Expected:

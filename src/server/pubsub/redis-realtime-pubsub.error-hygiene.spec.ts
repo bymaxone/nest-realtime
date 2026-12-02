@@ -11,6 +11,7 @@ import { FakeRespServer, healthyRedis } from '../../../test/fixtures/fake-resp-s
 import type { RespHandler } from '../../../test/fixtures/fake-resp-server'
 import { handledAtCreation } from '../../../test/support/handled-at-creation'
 import { untilEnded } from '../../../test/support/until-ended'
+import { redisFake } from '../../../test/support/redis-fake'
 import { redisFailure } from './redis-failure'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 import { PROBE_INTERVAL_MS, watchLiveness } from './watch-liveness'
@@ -176,7 +177,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
     })
     client = new Redis({ lazyConnect: true })
     const fake = { status: 'ready', publish: jest.fn().mockRejectedValue(raised) }
-    const rejection = await new RedisRealtimePubSub({ client: fake as unknown as Redis })
+    const rejection = await new RedisRealtimePubSub({ client: redisFake(fake) })
       .publish({ op: 'emit' } as never)
       .then(
         () => undefined,
@@ -203,7 +204,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
   ])('reduces a rejection that is %s', async (_label, raised) => {
     client = new Redis({ lazyConnect: true })
     const fake = { status: 'ready', publish: jest.fn().mockRejectedValue(raised) }
-    const rejection = await new RedisRealtimePubSub({ client: fake as unknown as Redis })
+    const rejection = await new RedisRealtimePubSub({ client: redisFake(fake) })
       .publish({ op: 'emit' } as never)
       .then(
         () => undefined,
@@ -228,7 +229,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
   ])('keeps its own refusal when the client returns %s', async (_label, result, refusal) => {
     client = new Redis({ lazyConnect: true })
     const fake = { status: 'ready', publish: jest.fn(result) }
-    const rejection = await new RedisRealtimePubSub({ client: fake as unknown as Redis })
+    const rejection = await new RedisRealtimePubSub({ client: redisFake(fake) })
       .publish({ op: 'emit' } as never)
       .then(
         () => undefined,
@@ -244,7 +245,7 @@ describe('RedisRealtimePubSub error hygiene', () => {
       throw new Error(`refused ${PASSWORD}`)
     })
     const fake = { status: 'ready', publish }
-    const rejection = await new RedisRealtimePubSub({ client: fake as unknown as Redis })
+    const rejection = await new RedisRealtimePubSub({ client: redisFake(fake) })
       .publish({ op: 'emit' } as never)
       .then(
         () => undefined,
@@ -312,9 +313,11 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
 
   const busOver = (pub: object, sub: object = fakeClient()): RedisRealtimePubSub =>
     new RedisRealtimePubSub({
-      client: Object.assign(pub, {
-        duplicate: (pub as { duplicate?: unknown }).duplicate ?? (() => sub)
-      }) as unknown as Redis
+      client: redisFake(
+        Object.assign(pub, {
+          duplicate: (pub as { duplicate?: unknown }).duplicate ?? (() => sub)
+        })
+      )
     })
 
   const settled = (work: Promise<unknown>): Promise<unknown> =>
@@ -417,7 +420,7 @@ describe('RedisRealtimePubSub with a client that raises anything', () => {
     jest.useFakeTimers()
     const client = fakeClient({ ping: jest.fn(() => observedRejection(hostile())) })
     const silent = jest.fn()
-    const stop = watchLiveness(client as unknown as Redis, silent)
+    const stop = watchLiveness(redisFake(client), silent)
     client.emit('ready')
     await jest.advanceTimersByTimeAsync(PROBE_INTERVAL_MS + 10)
     expect(silent).toHaveBeenCalledTimes(1)
