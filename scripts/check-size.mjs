@@ -133,6 +133,10 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     internal measures 29,194 B and websocket 11,241 B with an own `__proto__` key left out of the copy of the
 //     options and of the blocks handed to cors, Socket.IO, cookie and the compression options, measured on
 //     2026-12-02; each budget is 30 B above.
+//     websocket measures 11,797 B with the boot window of the Socket.IO Redis
+//     adapter's first SUBSCRIBE and PSUBSCRIBE commands: an error reply inside two seconds fails the boot with
+//     `REALTIME_REDIS_ADAPTER_FAILED`, as the SSE bus does, and the command is named in the adapter's warnings;
+//     measured on 2026-12-02; its budget is 30 B above.
 //
 // What an SSE application pays on the server is `server` + `internal`, since the
 // root imports the shared runtime rather than inlining it: two bundles, one
@@ -145,7 +149,7 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BUDGETS = [
   { name: 'server (root facade)', path: 'dist/server/index.mjs', brotli: 265 },
   { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 29_224 },
-  { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 11_271 },
+  { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 11_827 },
   {
     name: 'observability (metrics contributor)',
     path: 'dist/observability/index.mjs',

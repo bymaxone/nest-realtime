@@ -35,7 +35,7 @@ import type {
 } from '@bymax-one/nest-realtime/internal'
 import { ConnectHookFailure } from './connect-hook-failure'
 import { wantsPolicy } from './origin-policy'
-import { isRealtimeIoServer, policyMismatch } from './realtime-io-adapter'
+import { awaitAdapterBoot, isRealtimeIoServer, policyMismatch } from './realtime-io-adapter'
 import { socketNamespace } from './socket-namespace'
 import { WebSocketTransport } from './websocket.transport'
 
@@ -237,14 +237,24 @@ export class RealtimeGateway
     server.use(this.authenticateHandshake)
     this.transport.setServer(server)
     const root = rootOf(server)
-    if (isRealtimeIoServer(root)) this.refuseUnservedPolicy(root)
-    else this.refuseOrReportMissingAdapter()
+    if (isRealtimeIoServer(root)) {
+      this.ioRoot = root
+      this.refuseUnservedPolicy(root)
+    } else this.refuseOrReportMissingAdapter()
     this.logger.log('RealtimeGateway initialized')
   }
 
-  /** Fail the boot `afterInit` refused: a throw from there would surface only after the application is serving. */
-  onApplicationBootstrap(): void {
+  /** The server of `RealtimeIoAdapter` this gateway is on, whose Redis adapter's first SUBSCRIBE can still refuse the boot. */
+  private ioRoot: unknown
+
+  /**
+   * Fail the boot `afterInit` refused: a throw from there would surface only after the application is serving. It also
+   * fails when the Redis server refused the Redis adapter's first SUBSCRIBE inside the boot window.
+   */
+  onApplicationBootstrap(): Promise<void> | undefined {
     if (this.adapterRefusal !== undefined) throw this.adapterRefusal
+    if (this.ioRoot === undefined) return undefined
+    return awaitAdapterBoot(this.ioRoot)
   }
 
   /** A server without `use` cannot take the handshake authenticator, so no client of it would be authenticated. */
