@@ -5,11 +5,11 @@
  */
 import { Logger } from '@nestjs/common'
 import RedisMock from 'ioredis-mock'
-import type { Redis } from 'ioredis'
+import { redisFake } from '../../../test/support/redis-fake'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 
 function build() {
-  const client = new RedisMock() as unknown as Redis
+  const client = redisFake(new RedisMock())
   return { pubsub: new RedisRealtimePubSub({ client }), client }
 }
 

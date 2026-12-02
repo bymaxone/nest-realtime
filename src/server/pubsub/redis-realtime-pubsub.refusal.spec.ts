@@ -4,8 +4,8 @@
  * @layer infrastructure
  */
 import { Logger } from '@nestjs/common'
-import type { Redis } from 'ioredis'
 import { lineWithError } from '../../../test/support/log-lines'
+import { redisFake } from '../../../test/support/redis-fake'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 
 // A server that refuses the SUBSCRIBE can be asked twice around one boot: the SUBSCRIBE queued while
@@ -41,7 +41,7 @@ describe('a refusal of the SUBSCRIBE', () => {
     }
     sub.subscribe.mockResolvedValue(undefined)
     const pub = { duplicate: jest.fn().mockReturnValue(sub), status: 'ready' }
-    const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
+    const pubsub = new RedisRealtimePubSub({ client: redisFake(pub) })
     const booted = pubsub.subscribe(jest.fn())
     expect(sub.on.mock.calls.filter(([event]) => event === 'error')).toEqual([
       ['error', expect.any(Function)]
@@ -140,7 +140,7 @@ describe('a refusal of the SUBSCRIBE', () => {
         duplicate: jest.fn().mockReturnValueOnce(first).mockReturnValueOnce(second),
         status: 'ready'
       }
-      const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
+      const pubsub = new RedisRealtimePubSub({ client: redisFake(pub) })
       jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
 
       const unsubscribe = await pubsub.subscribe(jest.fn())
@@ -204,7 +204,7 @@ describe('a refusal of the built-ins around the first SUBSCRIBE', () => {
       disconnect: jest.fn()
     }
     const pub = { duplicate: jest.fn().mockReturnValue(sub), status: 'ready' }
-    const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
+    const pubsub = new RedisRealtimePubSub({ client: redisFake(pub) })
     let failure: unknown
 
     Object.defineProperty(Function.prototype, 'then', { configurable: true, value: undefined })
