@@ -16,6 +16,9 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 - **The adapter subscriber's warning and refusal name the command.** The warning reads `Redis adapter subscriber SUBSCRIBE command failed (...)`, and the publish warning reads `Redis adapter PUBLISH commands failed since the last report`. The command name is a fixed constant of the library; no text of the client is added.
   - **Apply to a derived backend:** if you match these log lines, update the match.
 
+- **The SSE bus's reduced Redis error names the command.** The message of a rejected `PUBLISH` or `SUBSCRIBE` now ends with ` on PUBLISH` or ` on SUBSCRIBE`, for example `the Redis server replied NOPERM on SUBSCRIBE`. The name is a fixed constant of the library; no text of the client is added. A failure of the connection itself names no command.
+  - **Apply to a derived backend:** if you match the old message text, such as `the Redis client failed`, match the start of the text or add the suffix.
+
 ## [1.3.1] - 2026-12-02
 
 ### Fixed

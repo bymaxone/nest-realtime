@@ -53,7 +53,7 @@ function traced<A extends unknown[]>(body: (...args: A) => Promise<void>) {
 
 /** The line the adapter logs for a refusal with the reply code `code`. */
 const refusalLine = (code: string): string =>
-  `the server refused the subscription the Redis server replied ${code}`
+  `the server refused the subscription the Redis server replied ${code} on SUBSCRIBE`
 
 /** The warnings mentioning `token`. Waits and assertions name their own reply code, because
  * the logger spy is shared and another test's line must not satisfy them. */

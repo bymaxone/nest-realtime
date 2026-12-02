@@ -194,7 +194,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
       throw this.cannotPublish(`the Redis client is ${status}`)
     }
     const payload = stringify(message)
-    const answer = awaitable(fromClient(() => this.#pub.publish(this.channel, payload)))
+    const answer = awaitable(fromClient(() => this.#pub.publish(this.channel, payload), 'PUBLISH'))
     // What this wait rejects with is the library's own or already reduced: it is not inspected.
     await withinDeadline(this.published(answer), PUBLISH_WAIT_MS, {
       timeoutError: () =>
@@ -216,7 +216,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
       await awaitable(sent)
     } catch (error) {
       assertBuiltinsIntact()
-      throw redisFailure(error)
+      throw redisFailure(error, 'PUBLISH')
     }
   }
 
@@ -392,7 +392,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
       if (attached) this.confirm(sub)
     })
     try {
-      const first = fromClient(() => sub.subscribe(this.channel))
+      const first = fromClient(() => sub.subscribe(this.channel), 'SUBSCRIBE')
       await shielded(this.negotiate(sub, first, unreachableFirst))
     } finally {
       clearTimeout(unanswered)
@@ -422,9 +422,9 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
             await first
             return 'subscribed' as const
           } catch (err) {
-            if (isErrorReply(err)) throw redisFailure(err)
+            if (isErrorReply(err)) throw redisFailure(err, 'SUBSCRIBE')
             // The last statement before an object return, which asks the object for a `then`.
-            return returnable({ unreachable: redisFailure(err) })
+            return returnable({ unreachable: redisFailure(err, 'SUBSCRIBE') })
           }
         })()
       )
@@ -466,7 +466,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
   }
 
   private confirm(sub: Redis): void {
-    fromClient(() => sub.subscribe(this.channel)).then(
+    fromClient(() => sub.subscribe(this.channel), 'SUBSCRIBE').then(
       () => this.confirmedBy(sub),
       (err: unknown) => this.refused(err)
     )
@@ -503,7 +503,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
       'REALTIME_PUBSUB_UNAVAILABLE',
       'the server refused the subscription',
       {},
-      redisFailure(err)
+      redisFailure(err, 'SUBSCRIBE')
     )
   }
 
