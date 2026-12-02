@@ -2,8 +2,7 @@
  * @fileoverview The boot window of the Socket.IO Redis adapter's first SUBSCRIBE commands.
  * @layer infrastructure
  *
- * Mirrors the rule the SSE bus applies to its own first SUBSCRIBE (`SUBSCRIBE_WAIT_MS` and `negotiate` in
- * `redis-realtime-pubsub.ts`): an error reply from the server inside the window is a refusal and fails the
+ * An error reply from the server inside the window is a refusal and fails the
  * boot; any other failure, or no answer inside the window, lets the boot go on, and a later answer is only logged.
  */
 import {
@@ -18,7 +17,7 @@ import {
 } from '@bymax-one/nest-realtime/internal'
 import type { CodedError } from '@bymax-one/nest-realtime/internal'
 
-/** How long the first SUBSCRIBE commands have to be answered, as for the SSE bus. */
+/** How long the first SUBSCRIBE commands have to be answered. */
 export const ADAPTER_BOOT_WAIT_MS = 2_000
 
 /** The boot's refusal: the command is the library's own name for it, and no text of the client is forwarded. */
@@ -87,7 +86,7 @@ export class AdapterBootWindow {
     this.finish()
   }
 
-  /** Reads one command's answer, as the SSE bus reads its first SUBSCRIBE: the call is pinned before it is awaited. */
+  /** Reads one command's answer: the call is pinned before it is awaited. */
   private async settle(command: string, sent: PromiseLike<unknown> | unknown): Promise<void> {
     try {
       assertBuiltinsIntact()

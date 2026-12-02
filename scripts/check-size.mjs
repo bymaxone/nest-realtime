@@ -133,7 +133,7 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     internal measures 29,194 B and websocket 11,241 B with an own `__proto__` key left out of the copy of the
 //     options and of the blocks handed to cors, Socket.IO, cookie and the compression options, measured on
 //     2026-12-02; each budget is 30 B above.
-//     websocket measures 11,797 B (internal unchanged at 29,174 B) with the boot window of the Socket.IO Redis
+//     websocket measures 11,797 B with the boot window of the Socket.IO Redis
 //     adapter's first SUBSCRIBE and PSUBSCRIBE commands: an error reply inside two seconds fails the boot with
 //     `REALTIME_REDIS_ADAPTER_FAILED`, as the SSE bus does, and the command is named in the adapter's warnings;
 //     measured on 2026-12-02; its budget is 30 B above.

@@ -249,7 +249,7 @@ export class RealtimeGateway
 
   /**
    * Fail the boot `afterInit` refused: a throw from there would surface only after the application is serving. It also
-   * fails when the Redis server refused the Redis adapter's first SUBSCRIBE inside its two seconds, as for the SSE bus.
+   * fails when the Redis server refused the Redis adapter's first SUBSCRIBE inside the boot window.
    */
   onApplicationBootstrap(): Promise<void> | undefined {
     if (this.adapterRefusal !== undefined) throw this.adapterRefusal
