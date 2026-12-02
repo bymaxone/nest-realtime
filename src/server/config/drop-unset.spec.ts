@@ -266,4 +266,46 @@ describe('dropUnset, the built-ins the copy of a list relies on', () => {
     expect(copy?.websocket?.cors?.origin).toStrictEqual(['https://a.example'])
     expect(copy?.websocket?.cors?.allowedHeaders).toStrictEqual(['x-a'])
   })
+
+  // Scenario: options parsed from JSON carry an OWN `__proto__` key and a `constructor` key, at the top level and in
+  // each group (JSON.parse makes `__proto__` an own property, unlike an object literal). Expected: the copy has no
+  // prototype, so assigning the key makes an inert own data key instead of changing a prototype, the payload is not
+  // readable through the copy's properties, and `Object.prototype` is not written to.
+  it.each([
+    ['the top level', (payload: string) => `{"maxConnections":5,${payload}}`, (r: object) => r],
+    [
+      'sse',
+      (payload: string) => `{"sse":{"heartbeatMs":5,${payload}}}`,
+      (r: object) => (r as { sse: object }).sse
+    ],
+    [
+      'websocket',
+      (payload: string) => `{"websocket":{"namespace":"/x",${payload}}}`,
+      (r: object) => (r as { websocket: object }).websocket
+    ],
+    [
+      'reauthenticationPolicy',
+      (payload: string) => `{"reauthenticationPolicy":{"concurrency":2,${payload}}}`,
+      (r: object) => (r as { reauthenticationPolicy: object }).reauthenticationPolicy
+    ]
+  ])(
+    'keeps a __proto__ or constructor key from %s as inert data, with no prototype to write to',
+    (_where, build, pick) => {
+      const payload = '"__proto__":{"polluted":true},"constructor":{"polluted":true}'
+      const input = JSON.parse(build(payload)) as Parameters<typeof dropUnset>[0]
+      expect(Object.keys(pick(input))).toContain('__proto__')
+
+      const group = pick(dropUnset(input))
+
+      expect(Object.getPrototypeOf(group)).toBeNull()
+      expect(Object.getOwnPropertyDescriptor(group, '__proto__')?.value).toStrictEqual({
+        polluted: true
+      })
+      expect(Object.getOwnPropertyDescriptor(group, 'constructor')?.value).toStrictEqual({
+        polluted: true
+      })
+      expect((group as { polluted?: unknown }).polluted).toBeUndefined()
+      expect(({} as { polluted?: unknown }).polluted).toBeUndefined()
+    }
+  )
 })

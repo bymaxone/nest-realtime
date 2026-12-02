@@ -618,34 +618,6 @@ function localModules(blocks) {
   return modules
 }
 
-/**
- * Where a snippet leaves an argument, an element or a property out with a bare `...`,
- * as the positions of the diagnostics the parser reports for it. The parse tree
- * decides, not the text: regular expressions, template literals, JSX text, comments
- * and strings are already resolved there, so none of them can pass for an elision.
- * An elision is a spread whose expression is missing, and the parser reports the
- * missing expression at the next token, which is where the position is taken.
- * Returns `line:column` keys, both 1-based, in the numbering of the compiled text.
- */
-function elisionPositions(code, ext) {
-  const kind = ext === 'tsx' ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  const file = ts.createSourceFile('snippet', code, ts.ScriptTarget.Latest, true, kind)
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, file.languageVariant, code)
-  const positions = new Set()
-  const visit = (node) => {
-    const spread = node.kind === ts.SyntaxKind.SpreadElement || ts.isSpreadAssignment(node)
-    if (spread && node.expression.pos === node.expression.end) {
-      scanner.resetTokenState(node.expression.pos)
-      scanner.scan()
-      const { line, character } = file.getLineAndCharacterOfPosition(scanner.getTokenStart())
-      positions.add(`${String(line + 1)}:${String(character + 1)}`)
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(file)
-  return positions
-}
-
 /** Where the module file for a relative specifier goes, or `null` when no file may
  * be written for it. The specifier is README text, so the path is constructed only
  * from plain names (a dot only between name characters, as in `app.module`; no `..`,
@@ -682,22 +654,12 @@ function checkSnippets() {
   // for it, so it is checked against the real types.
   const subjects = blocks.map((b) => ({
     ...b,
-    raw: b.code,
     code: prepareSnippet(b.code, importsPackage(b.code))
   }))
 
   scaffoldConsumer()
-  /** file name → its source, so a diagnostic can be traced back to the snippet. */
-  const sources = new Map()
-  /** file name → the positions of its elisions in the text actually compiled, which is
-   * what a diagnostic's line and column index. */
-  const elisions = new Map()
-  subjects.forEach(({ ext, raw, code }, i) => {
+  subjects.forEach(({ ext, code }, i) => {
     const name = `snippet-${String(i + 1).padStart(2, '0')}.${ext}`
-    // The abbreviated-type check below reads what the author wrote, not the header
-    // this script added, which names every public type.
-    sources.set(name, raw)
-    elisions.set(name, elisionPositions(code, ext))
     writeFileSync(join(GATE_DIR, name), code)
   })
   // A module the README names in an import resolves to the snippet that exports it.
@@ -716,68 +678,17 @@ function checkSnippets() {
 
   // The names a snippet uses without introducing them are declared, typed, in
   // `readme-prelude.d.ts`, so a call through one of them is checked and an
-  // undeclared name is an error. The filters below name the diagnostics that are
-  // counted and reported without failing.
-  const PARSE_ELISION = new Set(['TS1108', 'TS1109'])
-  /** The snippet file a diagnostic line points at, with its path split on either
-   * separator because paths may carry backslashes on Windows. */
-  const fileOf = (line) => (/^([^(]+)\(/.exec(line)?.[1] ?? '').split(/[\\/]/).pop() ?? ''
-  /** Whether a parse diagnostic is the one the parser reports for an elision. Decided
-   * by the diagnostic's own position, so an ellipsis elsewhere in the snippet, or on
-   * the same line, says nothing about a syntax error somewhere else. */
-  const isParseElision = (line) => {
-    if (!PARSE_ELISION.has((/error (TS\d+)/.exec(line) ?? [])[1])) return false
-    const at = /\((\d+),(\d+)\)/.exec(line)
-    return at !== null && (elisions.get(fileOf(line))?.has(`${at[1]}:${at[2]}`) ?? false)
-  }
-  /** `Property 'x' does not exist on type 'Y'` is an API defect when `Y` comes
-   * from the package, and snippet noise when `Y` is a class the snippet declares
-   * itself and abbreviates — a README example routinely writes `this.repo`
-   * without spelling out the constructor that injects it. Decided by looking for
-   * the declaration in the same snippet rather than by guessing from the code. */
-  const isAbbreviatedLocalType = (line, sources) => {
-    const m = /Property '[^']+' does not exist on type '([^']+)'/.exec(line)
-    if (!m) return false
-    const file = /^([^(]+)\(/.exec(line)?.[1]
-    // Paths may use backslashes on Windows, so the basename is taken on either.
-    // A union or an object type is not a declared name, and an imported
-    // `type Name` is the package's own type: neither may exempt the error.
-    if (!/^[A-Za-z_$][\w$]*$/.test(m[1])) return false
-    const own = (sources.get(file?.split(/[\\/]/).pop() ?? '') ?? '').replace(IMPORT_STATEMENT, '')
-    // `$` is the one identifier character that is also a regexp metacharacter, and it
-    // is not a word character, so `\b` cannot end the name: a lookahead does.
-    const name = m[1].replaceAll('$', '\\$')
-    return new RegExp(`\\b(class|interface|type)\\s+${name}(?![\\w$])`).test(own)
-  }
-  /** An import of some OTHER package the fixture does not install — a documented
-   * optional integration. Reported as uncovered, not as a failure. A relative import
-   * that no snippet exports and no stub types is a defect: it would make every name
-   * it brings in `any`. */
-  const isForeignModule = (line) =>
-    /error TS2307/.test(line) && !line.includes(PKG.name) && !/Cannot find module '\./.test(line)
-
+  // undeclared name is an error. Every diagnostic fails: none is ignored.
   try {
     const lines = compileGate()
     if (process.env.GATE_DEBUG) console.log(lines.join('\n'))
     if (lines.length === 0) {
       console.log(`  snippets: ${subjects.length} README snippets compile against dist/`)
     }
-    const real = lines.filter(
-      (l) => !isParseElision(l) && !isForeignModule(l) && !isAbbreviatedLocalType(l, sources)
-    )
-    const context = lines.length - real.length
-    if (real.length > 0) {
+    if (lines.length > 0) {
       fail(
         'snippets',
-        `${real.length} README snippet error(s) about the published API:\n${real.map((l) => `      ${l}`).join('\n')}`
-      )
-    }
-    if (lines.length > 0) {
-      console.log(
-        `  snippets: ${subjects.length} compiled against dist/` +
-          (context > 0
-            ? ` (${context} diagnostic(s) ignored: a peer the fixture does not install, a bare ellipsis or the reader's own module)`
-            : '')
+        `${lines.length} README snippet error(s) about the published API:\n${lines.map((l) => `      ${l}`).join('\n')}`
       )
     }
   } finally {
