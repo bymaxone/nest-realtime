@@ -269,8 +269,8 @@ describe('dropUnset, the built-ins the copy of a list relies on', () => {
 
   // Scenario: options parsed from JSON carry an OWN `__proto__` key and a `constructor` key, at the top level and in
   // each group (JSON.parse makes `__proto__` an own property, unlike an object literal). Expected: the copy has no
-  // prototype, so assigning the key makes an inert own data key instead of changing a prototype, the payload is not
-  // readable through the copy's properties, and `Object.prototype` is not written to.
+  // `__proto__` key and no prototype, so a later `assign` of it cannot set a prototype; `constructor` stays inert data,
+  // the payload is not readable through the copy's properties, and `Object.prototype` is not written to.
   it.each([
     ['the top level', (payload: string) => `{"maxConnections":5,${payload}}`, (r: object) => r],
     [
@@ -289,7 +289,7 @@ describe('dropUnset, the built-ins the copy of a list relies on', () => {
       (r: object) => (r as { reauthenticationPolicy: object }).reauthenticationPolicy
     ]
   ])(
-    'keeps a __proto__ or constructor key from %s as inert data, with no prototype to write to',
+    'drops a __proto__ key and keeps a constructor key from %s as inert data',
     (_where, build, pick) => {
       const payload = '"__proto__":{"polluted":true},"constructor":{"polluted":true}'
       const input = JSON.parse(build(payload)) as Parameters<typeof dropUnset>[0]
@@ -298,9 +298,8 @@ describe('dropUnset, the built-ins the copy of a list relies on', () => {
       const group = pick(dropUnset(input))
 
       expect(Object.getPrototypeOf(group)).toBeNull()
-      expect(Object.getOwnPropertyDescriptor(group, '__proto__')?.value).toStrictEqual({
-        polluted: true
-      })
+      expect(Object.getOwnPropertyDescriptor(group, '__proto__')).toBeUndefined()
+      expect(Object.keys(group)).not.toContain('__proto__')
       expect(Object.getOwnPropertyDescriptor(group, 'constructor')?.value).toStrictEqual({
         polluted: true
       })
