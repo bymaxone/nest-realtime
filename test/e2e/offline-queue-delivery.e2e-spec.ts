@@ -21,6 +21,12 @@ import type {
   IOfflineQueueStorage,
   OfflineQueuedEvent
 } from '../../src/server/interfaces/offline-queue-storage.interface'
+import {
+  heartbeatFake,
+  requestFake,
+  responseFake,
+  sseTransportFake
+} from '../support/partial-fakes'
 
 const FIXED_AUTH: AuthenticationResult = { userId: 'oq-u1', tenantId: 't1', roles: [] }
 
@@ -44,7 +50,7 @@ function mkTransport(
   record: ConnectionRecord,
   replayEvents: MessageEvent[] = []
 ): SseTransport {
-  return {
+  return sseTransportFake({
     admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
     authenticate: jest.fn().mockResolvedValue(auth),
     registerConnection: jest.fn().mockResolvedValue(undefined),
@@ -54,23 +60,23 @@ function mkTransport(
     connectionsForUser: jest.fn().mockReturnValue([]),
     getConnection: jest.fn().mockReturnValue(record),
     emitConnectionEvent: false
-  } as unknown as SseTransport
+  })
 }
 
 function mkHeartbeat(): HeartbeatService {
-  return { start: jest.fn(), stop: jest.fn() } as unknown as HeartbeatService
+  return heartbeatFake({ start: jest.fn(), stop: jest.fn() })
 }
 
 function mkReq(lastEventId?: string): Request {
-  return {
+  return requestFake({
     headers: lastEventId !== undefined ? { 'last-event-id': lastEventId } : {},
     query: {},
     ip: '127.0.0.1'
-  } as unknown as Request
+  })
 }
 
 function mkRes(): Response {
-  return { setHeader: jest.fn(), write: jest.fn() } as unknown as Response
+  return responseFake({ setHeader: jest.fn(), write: jest.fn() })
 }
 
 function mkOptions(): BymaxRealtimeModuleOptions {

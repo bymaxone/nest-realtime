@@ -23,6 +23,12 @@ import { OfflineQueueDeliveryService } from '../../../src/server/offline-queue/o
 import type { OfflineQueueRead } from '../../../src/server/offline-queue/offline-queue-delivery.service'
 import type { OfflineQueuedEvent } from '../../../src/server/interfaces/offline-queue-storage.interface'
 import { SseSubscriptionHandler } from '../../../src/server/transports/sse/sse-subscription.handler'
+import {
+  heartbeatFake,
+  requestFake,
+  responseFake,
+  sseTransportFake
+} from '../../support/partial-fakes'
 
 /** Collect the synchronous emissions (of/EMPTY) the stream produces on subscribe. */
 export function collect(stream: Observable<MessageEvent>): MessageEvent[] {
@@ -57,7 +63,7 @@ export function mkRecord(
 /** Build a fake `SseTransport`; `over` replaces any member per test. */
 export function mkTransport(over: Partial<Record<string, unknown>> = {}): SseTransport {
   const defaultRecord = mkRecord('conn-1', 'u1')
-  return {
+  return sseTransportFake({
     admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
     authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: 't1' }),
     registerConnection: jest.fn().mockResolvedValue(undefined),
@@ -69,12 +75,12 @@ export function mkTransport(over: Partial<Record<string, unknown>> = {}): SseTra
     heartbeatMs: 30_000,
     emitConnectionEvent: true,
     ...over
-  } as unknown as SseTransport
+  })
 }
 
 /** Build a fake `HeartbeatService` recording start/stop calls. */
 export function mkHeartbeat(): HeartbeatService {
-  return { start: jest.fn(), stop: jest.fn() } as unknown as HeartbeatService
+  return heartbeatFake({ start: jest.fn(), stop: jest.fn() })
 }
 
 /** Build minimal SSE module options; `over` merges on top. */
@@ -90,17 +96,17 @@ export function mkOptions(
 
 /** Build a fake Express request with only the fields the handler reads. */
 export function mkReq(over: Partial<Record<string, unknown>> = {}): Request {
-  return {
+  return requestFake({
     headers: (over.headers as Request['headers']) ?? {},
     query: over.query ?? {},
     ip: over.ip,
     socket: over.socket
-  } as unknown as Request
+  })
 }
 
 /** Build a fake Express response recording header writes. */
 export function mkRes(): Response {
-  return { setHeader: jest.fn(), write: jest.fn() } as unknown as Response
+  return responseFake({ setHeader: jest.fn(), write: jest.fn() })
 }
 
 /** Construct the handler under test. */

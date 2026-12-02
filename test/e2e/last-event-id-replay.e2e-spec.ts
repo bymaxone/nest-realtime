@@ -8,7 +8,6 @@ import type { Observable } from 'rxjs'
 import type { MessageEvent } from '@nestjs/common'
 import type { Request, Response } from 'express'
 import { SseSubscriptionHandler } from '../../src/server/transports/sse/sse-subscription.handler'
-import type { SseTransport } from '../../src/server/transports/sse/sse.transport'
 import type { HeartbeatService } from '../../src/server/transports/sse/heartbeat.service'
 import type { BymaxRealtimeModuleOptions } from '../../src/server/interfaces/realtime-module-options.interface'
 import type {
@@ -16,6 +15,12 @@ import type {
   IConnectionAuthenticator
 } from '../../src/server/interfaces/connection-authenticator.interface'
 import type { ConnectionRecord } from '../../src/server/services/connection-registry.service'
+import {
+  heartbeatFake,
+  requestFake,
+  responseFake,
+  sseTransportFake
+} from '../support/partial-fakes'
 
 const FIXED_AUTH: AuthenticationResult = { userId: 'replay-u1', tenantId: 't1', roles: [] }
 
@@ -40,7 +45,7 @@ function mkTransport(
   replayEvents: MessageEvent[],
   emitConnectionEvent = false
 ) {
-  return {
+  return sseTransportFake({
     admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
     authenticate: jest.fn().mockResolvedValue(auth),
     registerConnection: jest.fn().mockResolvedValue(undefined),
@@ -50,23 +55,23 @@ function mkTransport(
     connectionsForUser: jest.fn().mockReturnValue([]),
     getConnection: jest.fn().mockReturnValue(record),
     emitConnectionEvent
-  } as unknown as SseTransport
+  })
 }
 
 function mkHeartbeat(): HeartbeatService {
-  return { start: jest.fn(), stop: jest.fn() } as unknown as HeartbeatService
+  return heartbeatFake({ start: jest.fn(), stop: jest.fn() })
 }
 
 function mkReq(lastEventId?: string): Request {
-  return {
+  return requestFake({
     headers: lastEventId !== undefined ? { 'last-event-id': lastEventId } : {},
     query: {},
     ip: '127.0.0.1'
-  } as unknown as Request
+  })
 }
 
 function mkRes(): Response {
-  return { setHeader: jest.fn(), write: jest.fn() } as unknown as Response
+  return responseFake({ setHeader: jest.fn(), write: jest.fn() })
 }
 
 function mkOptions(): BymaxRealtimeModuleOptions {

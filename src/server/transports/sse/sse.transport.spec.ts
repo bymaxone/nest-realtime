@@ -529,11 +529,11 @@ describe('SseTransport', () => {
   it('calls offlineQueue.append when user has no local SSE connections', async () => {
     // Covers: offline queue is configured and user is fully offline on this instance.
     const append = jest.fn().mockResolvedValue(undefined)
-    const offlineQueue = {
+    const offlineQueue: IOfflineQueueStorage = {
       append,
       retrieveSince: jest.fn(),
       acknowledge: jest.fn()
-    } as unknown as IOfflineQueueStorage
+    }
     const { transport } = build({ offlineQueue })
     await transport.emitToUser('u1', 'foo', { x: 1 })
     expect(append).toHaveBeenCalledTimes(1)
@@ -547,11 +547,11 @@ describe('SseTransport', () => {
   it('does not call offlineQueue.append when the user has a live local connection', async () => {
     // Covers: user has an active SSE connection — offline queue must not be written.
     const append = jest.fn().mockResolvedValue(undefined)
-    const offlineQueue = {
+    const offlineQueue: IOfflineQueueStorage = {
       append,
       retrieveSince: jest.fn(),
       acknowledge: jest.fn()
-    } as unknown as IOfflineQueueStorage
+    }
     const { transport, connections } = build({ offlineQueue })
     addConn(connections, { connectionId: 'c1', userId: 'u1' })
     await transport.emitToUser('u1', 'foo', {})
@@ -569,11 +569,11 @@ describe('SseTransport', () => {
   it('swallows offlineQueue.append rejections and logs a warn', async () => {
     // Covers: fire-and-forget .catch swallows the error so the live emit path is unaffected.
     const append = jest.fn().mockRejectedValue(new Error('queue down'))
-    const offlineQueue = {
+    const offlineQueue: IOfflineQueueStorage = {
       append,
       retrieveSince: jest.fn(),
       acknowledge: jest.fn()
-    } as unknown as IOfflineQueueStorage
+    }
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     try {
       const { transport } = build({ offlineQueue })
@@ -596,11 +596,11 @@ describe('SseTransport', () => {
     ['an object with no prototype', Object.create(null), 'unprintable error']
   ])('logs an offlineQueue.append rejection with %s without raising', async (_label, reason) => {
     // Reading .message from null throws inside the .catch and surfaces as an unhandled rejection.
-    const offlineQueue = {
+    const offlineQueue: IOfflineQueueStorage = {
       append: jest.fn().mockRejectedValue(reason),
       retrieveSince: jest.fn(),
       acknowledge: jest.fn()
-    } as unknown as IOfflineQueueStorage
+    }
     const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     try {
       const { transport } = build({ offlineQueue })

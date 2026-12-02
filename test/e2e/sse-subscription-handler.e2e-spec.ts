@@ -18,6 +18,12 @@ import type { IConnectionLifecycleHooks } from '../../src/server/interfaces/conn
 import { CookieJwtAuthenticator } from '../fixtures/authenticators/cookie-jwt.authenticator'
 import { TicketAuthenticator } from '../fixtures/authenticators/ticket.authenticator'
 import { BearerAuthenticator } from '../fixtures/authenticators/bearer.authenticator'
+import {
+  heartbeatFake,
+  requestFake,
+  responseFake,
+  sseTransportFake
+} from '../support/partial-fakes'
 
 const JWT_SECRET = 'integration-test-secret'
 
@@ -38,7 +44,7 @@ function mkRecord(userId = 'u1'): ConnectionRecord {
 
 function mkTransport(authenticator: BymaxRealtimeModuleOptions['authenticator']): SseTransport {
   const record = mkRecord()
-  return {
+  return sseTransportFake({
     admit: jest.fn(() => ({ release: jest.fn(), renew: jest.fn() })),
     authenticate: (ctx: Parameters<SseTransport['authenticate']>[0]) =>
       authenticator.authenticate(ctx),
@@ -49,11 +55,11 @@ function mkTransport(authenticator: BymaxRealtimeModuleOptions['authenticator'])
     connectionsForUser: jest.fn().mockReturnValue([]),
     getConnection: jest.fn().mockReturnValue(record),
     emitConnectionEvent: true
-  } as unknown as SseTransport
+  })
 }
 
 function mkHeartbeat(): HeartbeatService {
-  return { start: jest.fn(), stop: jest.fn() } as unknown as HeartbeatService
+  return heartbeatFake({ start: jest.fn(), stop: jest.fn() })
 }
 
 function mkReq(
@@ -63,15 +69,15 @@ function mkReq(
     headers: Record<string, string>
   }> = {}
 ): Request {
-  return {
+  return requestFake({
     headers: overrides.headers ?? {},
     query: overrides.query ?? {},
     ip: '127.0.0.1'
-  } as unknown as Request
+  })
 }
 
 function mkRes(): Response {
-  return { setHeader: jest.fn(), write: jest.fn() } as unknown as Response
+  return responseFake({ setHeader: jest.fn(), write: jest.fn() })
 }
 
 function mkOptions(
