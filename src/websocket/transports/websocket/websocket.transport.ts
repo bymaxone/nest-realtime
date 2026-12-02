@@ -160,10 +160,11 @@ export class WebSocketTransport implements ITransport {
   private localSockets(): Map<string, Socket> | undefined {
     const server = this.server
     if (!server) return undefined
-    const sockets = (server as unknown as { sockets: unknown }).sockets
-    return sockets instanceof Map
-      ? (sockets as Map<string, Socket>)
-      : (sockets as { sockets: Map<string, Socket> }).sockets
+    // `Server` types `.sockets` as a `Namespace`; under a non-root namespace Nest hands over a `Namespace`
+    // whose `.sockets` is the map itself, so the value is read once and tested at runtime.
+    const held = server.sockets
+    const sockets: unknown = held
+    return sockets instanceof Map ? sockets : held.sockets
   }
 
   /**
