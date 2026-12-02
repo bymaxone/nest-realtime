@@ -16,6 +16,7 @@ import { CompositeTransport } from '../../websocket/transports/composite/composi
 import { WebSocketTransport } from '../../websocket/transports/websocket/websocket.transport'
 import type { ITransport } from '../interfaces/transport.interface'
 import { RealtimeService } from '../services/realtime.service'
+import { transportFake } from '../../../test/support/partial-fakes'
 
 /** The refusal a call with a value that is not a room name raises: the call, the field and the kind of value. */
 const refusal = (op: string, shape: string): string =>
@@ -37,7 +38,7 @@ const NOT_A_ROOM_NAME: ReadonlyArray<readonly [string, unknown, string]> = [
 ]
 
 function mockTransport(): jest.Mocked<ITransport> {
-  return {
+  return transportFake({
     kind: 'sse',
     emitToUser: jest.fn().mockResolvedValue(undefined),
     emitToTenant: jest.fn().mockResolvedValue(undefined),
@@ -46,7 +47,7 @@ function mockTransport(): jest.Mocked<ITransport> {
     joinRoom: jest.fn().mockResolvedValue(undefined),
     leaveRoom: jest.fn().mockResolvedValue(undefined),
     disconnect: jest.fn().mockResolvedValue(undefined)
-  } as unknown as jest.Mocked<ITransport>
+  })
 }
 
 async function failureOf(

@@ -9,10 +9,11 @@
  */
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import type { ITransport } from '../interfaces/transport.interface'
+import { transportFake } from '../../../test/support/partial-fakes'
 import { RealtimeService } from './realtime.service'
 
 function mockTransport(): jest.Mocked<ITransport> {
-  return {
+  return transportFake({
     kind: 'sse',
     emitToUser: jest.fn().mockResolvedValue(undefined),
     emitToTenant: jest.fn().mockResolvedValue(undefined),
@@ -21,7 +22,7 @@ function mockTransport(): jest.Mocked<ITransport> {
     joinRoom: jest.fn().mockResolvedValue(undefined),
     leaveRoom: jest.fn().mockResolvedValue(undefined),
     disconnect: jest.fn().mockResolvedValue(undefined)
-  } as unknown as jest.Mocked<ITransport>
+  })
 }
 
 const RESERVED = [

@@ -13,6 +13,8 @@ import React from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { emitNamedEvent, EventSourceMock } from '../../../test/setup/react-setup'
 import { RealtimeProvider, useRealtimeContext } from '../providers/realtime-provider'
+import { realtimeContextFake } from '../../../test/support/partial-fakes'
+import { setEventSource } from '../../../test/support/event-source-global'
 import { usePresence } from './use-presence'
 
 // Mock the context so we can inject arbitrary events without a real transport.
@@ -25,8 +27,8 @@ const mockUseContext = useRealtimeContext as jest.MockedFunction<typeof useRealt
 
 /** Build a context stub with a controllable events array. */
 function makeContextStub(events: Array<{ type: string; data: unknown }>) {
-  // Cast to the expected return type — tests control event shapes directly.
-  return {
+  // The fake carries only what the hook reads — tests control event shapes directly.
+  return realtimeContextFake({
     connected: true,
     events: events,
     lastEvent: events[events.length - 1],
@@ -34,7 +36,7 @@ function makeContextStub(events: Array<{ type: string; data: unknown }>) {
     reconnect: jest.fn(),
     transport: 'sse' as const,
     emit: undefined as never
-  } as unknown as ReturnType<typeof useRealtimeContext>
+  })
 }
 
 describe('usePresence', () => {
@@ -210,14 +212,14 @@ describe('usePresence — real provider guard (unmocked)', () => {
         instances.push(this)
       }
     }
-    ;(global as unknown as { EventSource: unknown }).EventSource = TrackedMock
+    setEventSource(TrackedMock)
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <RealtimeProvider options={{ url: '/realtime/sse' }}>{children}</RealtimeProvider>
     )
 
     expect(() => renderHook(() => usePresence(), { wrapper })).not.toThrow()
-    ;(global as unknown as { EventSource: unknown }).EventSource = OriginalEventSource
+    setEventSource(OriginalEventSource)
     instances = []
   })
 
@@ -233,7 +235,7 @@ describe('usePresence — real provider guard (unmocked)', () => {
         instances.push(this)
       }
     }
-    ;(global as unknown as { EventSource: unknown }).EventSource = TrackedMock
+    setEventSource(TrackedMock)
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <RealtimeProvider options={{ url: '/realtime/sse' }}>{children}</RealtimeProvider>
@@ -252,6 +254,6 @@ describe('usePresence — real provider guard (unmocked)', () => {
 
     expect(result.current.isOnline('u1')).toBe(true)
     expect(result.current.onlineUserIds).toEqual(['u1'])
-    ;(global as unknown as { EventSource: unknown }).EventSource = OriginalEventSource
+    setEventSource(OriginalEventSource)
   })
 })

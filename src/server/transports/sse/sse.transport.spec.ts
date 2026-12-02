@@ -8,6 +8,7 @@ import { Subject } from 'rxjs'
 import { build, addConn } from '../../../../test/fixtures/sse/transport-harness'
 import type { IOfflineQueueStorage } from '../../interfaces/offline-queue-storage.interface'
 import { handledAtCreation } from '../../../../test/support/handled-at-creation'
+import { subjectFake } from '../../../../test/support/partial-fakes'
 
 /** What the transport logs when a host error is the cause: the error itself, under `err`. */
 const causedBy = (text: string): unknown =>
@@ -106,11 +107,11 @@ describe('SseTransport', () => {
   // A failing connection is isolated so other connections still receive events.
   it('isolates a failing connection from the others', async () => {
     const { transport, connections } = build()
-    const throwing = {
+    const throwing = subjectFake({
       next: () => {
         throw new Error('boom')
       }
-    } as unknown as Subject<MessageEvent>
+    })
     connections.register({
       connectionId: 'bad',
       userId: 'u1',
@@ -712,11 +713,11 @@ describe('SseTransport', () => {
       ip: 'x',
       userAgent: undefined,
       connectedAt: new Date(),
-      subject: {
+      subject: subjectFake({
         next: () => {
           throw new Error('deliver-error')
         }
-      } as unknown as Subject<MessageEvent>,
+      }),
       close$: new Subject<void>(),
       originalAuth: { userId: 'u1', tenantId: undefined, roles: undefined, metadata: undefined }
     })

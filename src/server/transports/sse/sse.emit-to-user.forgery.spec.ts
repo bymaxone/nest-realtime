@@ -35,7 +35,7 @@ function offlineWithNoPath(
   onPublish: () => void = () => undefined
 ): SseTransport {
   const options = { transport: 'sse' as const, authenticator: { authenticate: async () => null } }
-  const pubsub = {
+  const pubsub: IRealtimePubSub = {
     publish: () => {
       const refused = Promise.reject(new Error('bus down'))
       realThen.call(refused, undefined, () => undefined)
@@ -43,7 +43,7 @@ function offlineWithNoPath(
       return refused
     },
     subscribe: async () => async () => undefined
-  } as unknown as IRealtimePubSub
+  }
   return new SseTransport(
     new ConnectionRegistry(),
     new RoomRegistry(),

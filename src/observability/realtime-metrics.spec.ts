@@ -9,18 +9,19 @@ import { Registry } from 'prom-client'
 import { ConnectionRegistry } from '../server/services/connection-registry.service'
 import type { ConnectionRecord } from '../server/services/connection-registry.service'
 import { RealtimeMetricsTally } from '../server/observability/realtime-metrics-tally'
+import { connectionRecordFake } from '../../test/support/partial-fakes'
 import { RealtimeMetrics } from './realtime-metrics'
 
 const SENTINEL = 'SENTINEL-user-42'
 
 function record(connectionId: string, transport: 'sse' | 'websocket'): ConnectionRecord {
-  return {
+  return connectionRecordFake({
     connectionId,
     userId: SENTINEL,
     tenantId: SENTINEL,
     transport,
     connectedAt: new Date(0)
-  } as unknown as ConnectionRecord
+  })
 }
 
 /** The samples of one metric, as `labels -> value`. */

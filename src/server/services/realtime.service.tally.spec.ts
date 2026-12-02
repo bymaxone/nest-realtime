@@ -3,7 +3,7 @@
  * @layer services
  */
 import { RealtimeMetricsTally } from '../observability/realtime-metrics-tally'
-import type { ITransport } from '../interfaces/transport.interface'
+import { transportFake } from '../../../test/support/partial-fakes'
 import { RealtimeService } from './realtime.service'
 
 describe('RealtimeService.disconnect', () => {
@@ -12,7 +12,7 @@ describe('RealtimeService.disconnect', () => {
   it('counts one revocation once the transport has resolved', async () => {
     const tally = new RealtimeMetricsTally()
     const disconnect = jest.fn().mockResolvedValue(undefined)
-    const service = new RealtimeService({ disconnect } as unknown as ITransport, undefined, tally)
+    const service = new RealtimeService(transportFake({ disconnect }), undefined, tally)
     await service.disconnect('c1', 'REVOKED')
     expect(disconnect).toHaveBeenCalledWith('c1', 'REVOKED')
     expect(tally.snapshot().evicted.revoked).toBe(1)
@@ -23,7 +23,7 @@ describe('RealtimeService.disconnect', () => {
   it('counts nothing when the transport rejects', async () => {
     const tally = new RealtimeMetricsTally()
     const service = new RealtimeService(
-      { disconnect: jest.fn().mockRejectedValue(new Error('down')) } as unknown as ITransport,
+      transportFake({ disconnect: jest.fn().mockRejectedValue(new Error('down')) }),
       undefined,
       tally
     )
@@ -33,9 +33,9 @@ describe('RealtimeService.disconnect', () => {
 
   // Scenario: no tally is wired. Expected: the call works.
   it('works without a tally', async () => {
-    const service = new RealtimeService({
-      disconnect: jest.fn().mockResolvedValue(undefined)
-    } as unknown as ITransport)
+    const service = new RealtimeService(
+      transportFake({ disconnect: jest.fn().mockResolvedValue(undefined) })
+    )
     await expect(service.disconnect('c1')).resolves.toBeUndefined()
   })
 })

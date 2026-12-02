@@ -55,7 +55,7 @@ export class EventSourceMock {
 }
 
 // Install the mock globally so `new EventSource(...)` in hooks resolves to it.
-;(global as unknown as { EventSource: typeof EventSourceMock }).EventSource = EventSourceMock
+Reflect.set(globalThis, 'EventSource', EventSourceMock)
 
 /**
  * Simulate a `message` event on a mock `EventSource`.
