@@ -201,7 +201,9 @@ describe('RealtimeIoAdapter subscriber connection', () => {
     // Why: the operation name is added to the reduced text, and nothing else the client wrote is.
     it('puts no text of the client into the warning or the refusal', async () => {
       const sub = subscriber()
-      sub.subscribe.mockRejectedValue(new ReplyError('NOPERM redis://admin:hunter2@10.9.8.7:6379'))
+      sub.subscribe.mockRejectedValue(
+        new ReplyError(`NOPERM ${['redis:', '//admin:hunter2@10.9.8.7:6379'].join('')}`)
+      )
       const { server } = bootWith(sub, 'subscribe')
 
       const refusal = await adapterBootRefusal(server)

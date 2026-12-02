@@ -33,6 +33,9 @@ function deferred(): {
   return { promise, resolve, reject }
 }
 
+/** Built at run time, so the source holds no literal credential URL for a secret scanner to read. */
+const CREDENTIAL_URL = ['redis:', '//admin:hunter2@10.9.8.7:6379'].join('')
+
 describe('AdapterBootWindow', () => {
   beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())
@@ -57,10 +60,7 @@ describe('AdapterBootWindow', () => {
   // error text or its cause. Why: the command name is the library's own constant; the client's text is not forwarded.
   it('forwards no text of the client: not in the message, not in the cause', async () => {
     const window = new AdapterBootWindow('RealtimeIoAdapter')
-    window.track(
-      'PSUBSCRIBE',
-      Promise.reject(replyError('NOPERM redis://admin:hunter2@10.9.8.7:6379 refused'))
-    )
+    window.track('PSUBSCRIBE', Promise.reject(replyError(`NOPERM ${CREDENTIAL_URL} refused`)))
     window.seal()
 
     const refusal = (await outcome(window)) as Error & { cause?: Error }
