@@ -50,11 +50,11 @@ export function build(opts?: {
   const idGen = new EventIdGenerator()
   const heartbeat = new HeartbeatService()
   const authenticate = jest.fn()
-  const auth = { authenticate } as unknown as IConnectionAuthenticator
+  const auth: IConnectionAuthenticator = { authenticate }
   const publish = jest.fn().mockResolvedValue(undefined)
   const unsubscribe = jest.fn().mockResolvedValue(undefined)
   const subscribe = jest.fn().mockResolvedValue(unsubscribe)
-  const pubsub = { publish, subscribe } as unknown as IRealtimePubSub
+  const pubsub: IRealtimePubSub = { publish, subscribe }
   const hooks = opts?.hooks ?? {}
   const transport = new SseTransport(
     connections,

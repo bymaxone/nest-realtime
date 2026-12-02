@@ -17,6 +17,7 @@ import * as jsxRuntime from 'react/jsx-runtime'
 import { act, render, screen } from '@testing-library/react'
 import { JsxEmit, ModuleKind, ScriptTarget, transpileModule } from 'typescript'
 import { EventSourceMock, emitNamedEvent } from '../../test/setup/react-setup'
+import { setEventSource } from '../../test/support/event-source-global'
 import * as realtimeReact from './index'
 
 const README = readFileSync(join(__dirname, '..', '..', 'README.md'), 'utf8')
@@ -82,16 +83,18 @@ describe('README Quick Start — React', () => {
   beforeEach(() => {
     sources = []
     OriginalEventSource = global.EventSource
-    ;(global as unknown as { EventSource: unknown }).EventSource = class extends EventSourceMock {
-      constructor(url: string, options?: EventSourceInit) {
-        super(url, options)
-        sources.push(this)
+    setEventSource(
+      class extends EventSourceMock {
+        constructor(url: string, options?: EventSourceInit) {
+          super(url, options)
+          sources.push(this)
+        }
       }
-    }
+    )
   })
 
   afterEach(() => {
-    ;(global as unknown as { EventSource: unknown }).EventSource = OriginalEventSource
+    setEventSource(OriginalEventSource)
   })
 
   it('connects to the stream App.tsx names and lists the event InvoiceList receives', async () => {

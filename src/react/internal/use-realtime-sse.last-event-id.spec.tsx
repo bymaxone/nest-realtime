@@ -11,6 +11,7 @@
  */
 import { act, renderHook } from '@testing-library/react'
 import { emitError, emitMessage, EventSourceMock } from '../../../test/setup/react-setup'
+import { setEventSource } from '../../../test/support/event-source-global'
 import { useRealtimeSse } from './use-realtime-sse'
 
 describe('useRealtimeSse: resuming after a new EventSource', () => {
@@ -27,11 +28,11 @@ describe('useRealtimeSse: resuming after a new EventSource', () => {
         instances.push(this)
       }
     }
-    ;(global as unknown as { EventSource: unknown }).EventSource = TrackedMock
+    setEventSource(TrackedMock)
   })
 
   afterEach(() => {
-    ;(global as unknown as { EventSource: unknown }).EventSource = OriginalEventSource
+    setEventSource(OriginalEventSource)
     jest.useRealTimers()
   })
 

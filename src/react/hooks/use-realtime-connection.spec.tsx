@@ -9,6 +9,7 @@
  */
 import { act, renderHook } from '@testing-library/react'
 import { EventSourceMock, emitError } from '../../../test/setup/react-setup'
+import { setEventSource } from '../../../test/support/event-source-global'
 import { useRealtimeConnection } from './use-realtime-connection'
 
 describe('useRealtimeConnection', () => {
@@ -25,11 +26,11 @@ describe('useRealtimeConnection', () => {
         instances.push(this)
       }
     }
-    ;(global as unknown as { EventSource: unknown }).EventSource = TrackedMock
+    setEventSource(TrackedMock)
   })
 
   afterEach(() => {
-    ;(global as unknown as { EventSource: unknown }).EventSource = OriginalEventSource
+    setEventSource(OriginalEventSource)
     jest.useRealTimers()
   })
 

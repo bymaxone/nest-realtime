@@ -19,6 +19,7 @@ import {
   emitRawNamedEvent,
   EventSourceMock
 } from '../../../test/setup/react-setup'
+import { setEventSource } from '../../../test/support/event-source-global'
 import { useRealtimeSse } from './use-realtime-sse'
 
 describe('useRealtimeSse', () => {
@@ -36,11 +37,11 @@ describe('useRealtimeSse', () => {
         instances.push(this)
       }
     }
-    ;(global as unknown as { EventSource: unknown }).EventSource = TrackedMock
+    setEventSource(TrackedMock)
   })
 
   afterEach(() => {
-    ;(global as unknown as { EventSource: unknown }).EventSource = OriginalEventSource
+    setEventSource(OriginalEventSource)
     jest.useRealTimers()
   })
 

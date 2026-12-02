@@ -10,6 +10,7 @@
 import React from 'react'
 import { act, render, renderHook } from '@testing-library/react'
 import { EventSourceMock } from '../../../test/setup/react-setup'
+import { setEventSource } from '../../../test/support/event-source-global'
 import { RealtimeProvider, useRealtimeContext } from './realtime-provider'
 
 describe('RealtimeProvider', () => {
@@ -26,11 +27,11 @@ describe('RealtimeProvider', () => {
         instances.push(this)
       }
     }
-    ;(global as unknown as { EventSource: unknown }).EventSource = TrackedMock
+    setEventSource(TrackedMock)
   })
 
   afterEach(() => {
-    ;(global as unknown as { EventSource: unknown }).EventSource = OriginalEventSource
+    setEventSource(OriginalEventSource)
   })
 
   it('renders children without crashing', () => {

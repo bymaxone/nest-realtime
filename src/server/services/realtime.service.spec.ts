@@ -3,10 +3,11 @@
  * @layer application
  */
 import type { ITransport } from '../interfaces/transport.interface'
+import { transportFake } from '../../../test/support/partial-fakes'
 import { RealtimeService } from './realtime.service'
 
 function mockTransport(): jest.Mocked<ITransport> {
-  return {
+  return transportFake({
     kind: 'sse',
     emitToUser: jest.fn().mockResolvedValue(undefined),
     emitToTenant: jest.fn().mockResolvedValue(undefined),
@@ -15,7 +16,7 @@ function mockTransport(): jest.Mocked<ITransport> {
     joinRoom: jest.fn().mockResolvedValue(undefined),
     leaveRoom: jest.fn().mockResolvedValue(undefined),
     disconnect: jest.fn().mockResolvedValue(undefined)
-  } as unknown as jest.Mocked<ITransport>
+  })
 }
 
 describe('RealtimeService readiness', () => {
@@ -37,10 +38,7 @@ describe('RealtimeService readiness', () => {
   // WebSocket-only wiring never subscribes to the bus, so a bus passed there is not a reason to
   // report the instance unready.
   it('is ready on the websocket transport even when the bus reports not subscribed', () => {
-    const transport = {
-      ...mockTransport(),
-      kind: 'websocket'
-    } as unknown as jest.Mocked<ITransport>
+    const transport = transportFake({ ...mockTransport(), kind: 'websocket' })
     const service = new RealtimeService(transport, { isSubscribed: () => false } as never)
     expect(service.isPubSubReady()).toBe(true)
   })

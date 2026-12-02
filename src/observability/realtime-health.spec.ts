@@ -12,7 +12,7 @@ function bus(isSubscribed?: () => boolean): IRealtimePubSub & { publish: jest.Mo
     publish: jest.fn(),
     subscribe: jest.fn(),
     ...(isSubscribed ? { isSubscribed } : {})
-  } as unknown as IRealtimePubSub & { publish: jest.Mock }
+  }
 }
 
 describe('RealtimePubSubHealthIndicator', () => {

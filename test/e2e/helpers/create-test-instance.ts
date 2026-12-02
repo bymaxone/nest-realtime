@@ -39,7 +39,7 @@ function wireTransport(
     transport: 'sse',
     authenticator: { authenticate: async () => null } as IConnectionAuthenticator
   }
-  const auth = { authenticate: async () => null } as unknown as IConnectionAuthenticator
+  const auth: IConnectionAuthenticator = { authenticate: async () => null }
   return new SseTransport(
     connections,
     new RoomRegistry(),

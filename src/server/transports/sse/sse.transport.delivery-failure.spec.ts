@@ -30,7 +30,7 @@ function build(opts?: {
   }
   const publish = jest.fn().mockResolvedValue(undefined)
   const subscribe = jest.fn().mockResolvedValue(jest.fn().mockResolvedValue(undefined))
-  const pubsub = opts?.pubsub ?? ({ publish, subscribe } as unknown as IRealtimePubSub)
+  const pubsub = opts?.pubsub ?? ({ publish, subscribe } satisfies IRealtimePubSub)
   const transport = new SseTransport(
     new ConnectionRegistry(),
     new RoomRegistry(),

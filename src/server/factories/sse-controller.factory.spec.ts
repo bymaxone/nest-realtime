@@ -9,7 +9,11 @@ import type { Observable } from 'rxjs'
 import { Subject } from 'rxjs'
 import type { SseRequest, SseResponse } from '../interfaces/sse-http.interface'
 import type { SseSubscriptionHandler } from '../transports/sse/sse-subscription.handler'
-import { requestFake, responseFake } from '../../../test/support/partial-fakes'
+import {
+  requestFake,
+  responseFake,
+  subscriptionHandlerFake
+} from '../../../test/support/partial-fakes'
 import { createSseController } from './sse-controller.factory'
 
 interface SseControllerInstance {
@@ -19,7 +23,7 @@ interface SseControllerInstance {
 function mkHandler(
   result: Observable<MessageEvent> = new Subject<MessageEvent>().asObservable()
 ): SseSubscriptionHandler {
-  return { handle: jest.fn().mockResolvedValue(result) } as unknown as SseSubscriptionHandler
+  return subscriptionHandlerFake({ handle: jest.fn().mockResolvedValue(result) })
 }
 
 function mkReq(): Request {
@@ -58,7 +62,7 @@ describe('createSseController', () => {
   // The guard asks the handler to authenticate this request, with its response, and lets it through.
   it('guard authenticates the request through the handler and allows it', async () => {
     const authenticateBeforeCommit = jest.fn().mockResolvedValue(undefined)
-    const handler = { authenticateBeforeCommit } as unknown as SseSubscriptionHandler
+    const handler = subscriptionHandlerFake({ authenticateBeforeCommit })
     const req = mkReq()
     const res = { setHeader: jest.fn(), write: jest.fn() }
     const context = { switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }) }
@@ -72,9 +76,9 @@ describe('createSseController', () => {
   // A refusal or a failure from the handler reaches Nest's exception filters unchanged.
   it('guard lets the handler rejection through', async () => {
     const failure = new Error('refused')
-    const handler = {
+    const handler = subscriptionHandlerFake({
       authenticateBeforeCommit: jest.fn().mockRejectedValue(failure)
-    } as unknown as SseSubscriptionHandler
+    })
     const context = {
       switchToHttp: () => ({ getRequest: () => mkReq(), getResponse: () => ({}) })
     }
