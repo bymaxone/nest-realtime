@@ -99,8 +99,7 @@ describe('RoomRegistry', () => {
   it('deletes the connectionRooms entry when the last room is left', () => {
     rooms.join('c1', 'room:solo')
     rooms.leave('c1', 'room:solo')
-    const internalMap = (rooms as unknown as { connectionRooms: Map<string, Set<string>> })
-      .connectionRooms
+    const internalMap = rooms['connectionRooms']
     expect(internalMap.has('c1')).toBe(false)
   })
 })

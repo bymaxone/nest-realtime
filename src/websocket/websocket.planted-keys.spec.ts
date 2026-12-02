@@ -8,6 +8,7 @@ import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import type { TestingModule } from '@nestjs/testing'
 import request from 'supertest'
+import { unplant } from '../../test/support/builtin-plant'
 import { BymaxRealtimeWebSocketModule } from './realtime-websocket.module'
 import { RealtimeIoAdapter } from './transports/websocket/realtime-io-adapter'
 
@@ -30,7 +31,6 @@ const viaForRootAsync: Make = (options) =>
 
 /** `key` planted on the root prototype while `run` runs; what it held under that name is put back when `run` settles. */
 async function planted<T>(key: string, value: unknown, run: () => Promise<T>): Promise<T> {
-  const root = Object.prototype as unknown as Record<string, unknown>
   const before = Object.getOwnPropertyDescriptor(Object.prototype, key)
   Object.defineProperty(Object.prototype, key, {
     value,
@@ -41,7 +41,7 @@ async function planted<T>(key: string, value: unknown, run: () => Promise<T>): P
   try {
     return await run()
   } finally {
-    if (before === undefined) delete root[key]
+    if (before === undefined) unplant(Object.prototype, key)
     else Object.defineProperty(Object.prototype, key, before)
   }
 }

@@ -330,7 +330,7 @@ describe('a host promise that is refused is not left behind', () => {
     for (let i = 0; i < 3; i++) await queue.retrieve('u1', '0', new Set()).catch(() => undefined)
     answer = async () => []
 
-    expect((queue as unknown as { pending: number }).pending).toBe(0)
+    expect(queue['pending']).toBe(0)
   })
 
   // Scenario: firstOf is given a promise that rejects and cannot be pinned (it is frozen), and one that is fine.

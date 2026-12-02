@@ -8,6 +8,7 @@ import { ConnectionRegistry } from '../../services/connection-registry.service'
 import { EventIdGenerator } from '../../services/event-id-generator.service'
 import { RoomRegistry } from '../../services/room-registry.service'
 import type { IRealtimePubSub } from '../../interfaces/realtime-pubsub.interface'
+import { plant } from '../../../../test/support/builtin-plant'
 import { HeartbeatService } from './heartbeat.service'
 import { EventReplayBuffer } from './event-replay-buffer'
 import { SseTransport } from './sse.transport'
@@ -19,13 +20,10 @@ const realCtor = Object.getOwnPropertyDescriptor(
   Promise.prototype,
   'constructor'
 ) as PropertyDescriptor
-const proto = Promise.prototype as unknown as Record<string, unknown>
-const statics = Promise as unknown as Record<string, unknown>
-
 function restoreAll(): void {
-  proto['then'] = realThen
-  statics['all'] = realAll
-  statics['resolve'] = realResolve
+  plant(Promise.prototype, 'then', realThen)
+  plant(Promise, 'all', realAll)
+  plant(Promise, 'resolve', realResolve)
   Object.defineProperty(Promise.prototype, 'constructor', realCtor)
 }
 
@@ -94,10 +92,10 @@ describe('SseTransport.emitToUser decides on its own failures', () => {
   // Scenario: queue and bus both refuse and `Promise.all` is replaced by a one-shot that reports no failure for either.
   // Expected: the call rejects, because its own awaits read the two outcomes.
   it('rejects when Promise.all is replaced to report success', (done) => {
-    statics['all'] = (tasks: Promise<unknown>[]) => {
-      statics['all'] = realAll
+    plant(Promise, 'all', (tasks: Promise<unknown>[]) => {
+      plant(Promise, 'all', realAll)
       return Promise.resolve(tasks.map(() => undefined))
-    }
+    })
 
     drive(offlineWithNoPath(), (rejected) => expect(rejected).toBe(true), done)
   })
@@ -105,9 +103,13 @@ describe('SseTransport.emitToUser decides on its own failures', () => {
   // Scenario: queue and bus both refuse and `Promise.prototype.then` is replaced by one that answers success to whoever
   // asks. Expected: the call rejects; no outcome is read through `then`.
   it('rejects when then is replaced to report success', (done) => {
-    proto['then'] = function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
-      return realThen.call(this, () => onFulfilled?.(undefined))
-    }
+    plant(
+      Promise.prototype,
+      'then',
+      function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
+        return realThen.call(this, () => onFulfilled?.(undefined))
+      }
+    )
 
     drive(offlineWithNoPath(), (rejected) => expect(rejected).toBe(true), done)
   })
@@ -115,7 +117,7 @@ describe('SseTransport.emitToUser decides on its own failures', () => {
   // Scenario: queue and bus both refuse, and the queue's own call plants a constructor that restores itself when read, and
   // a one-shot `then` that answers success. Expected: the call rejects.
   it('rejects when the queue call plants a constructor and a then', (done) => {
-    const plant = (): void => {
+    const arm = (): void => {
       Object.defineProperty(Promise.prototype, 'constructor', {
         configurable: true,
         get() {
@@ -123,38 +125,46 @@ describe('SseTransport.emitToUser decides on its own failures', () => {
           return function Fake() {}
         }
       })
-      proto['then'] = function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
-        proto['then'] = realThen
-        realThen.call(this, undefined, () => undefined)
-        onFulfilled?.(undefined)
-      }
+      plant(
+        Promise.prototype,
+        'then',
+        function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
+          plant(Promise.prototype, 'then', realThen)
+          realThen.call(this, undefined, () => undefined)
+          onFulfilled?.(undefined)
+        }
+      )
     }
 
-    drive(offlineWithNoPath(plant), (rejected) => expect(rejected).toBe(true), done)
+    drive(offlineWithNoPath(arm), (rejected) => expect(rejected).toBe(true), done)
   })
 
   // Scenario: the bus call replaces `Promise.resolve` with a one-shot. Expected: the call rejects.
   it('rejects when the bus call replaces Promise.resolve', (done) => {
-    const plant = (): void => {
-      statics['resolve'] = function () {
-        statics['resolve'] = realResolve
+    const arm = (): void => {
+      plant(Promise, 'resolve', function () {
+        plant(Promise, 'resolve', realResolve)
         return realResolve.call(Promise, undefined)
-      }
+      })
     }
 
-    drive(offlineWithNoPath(undefined, plant), (rejected) => expect(rejected).toBe(true), done)
+    drive(offlineWithNoPath(undefined, arm), (rejected) => expect(rejected).toBe(true), done)
   })
 
   // Scenario: the bus call plants a one-shot `then` that answers success. Expected: the call rejects.
   it('rejects when the bus call plants a one-shot then', (done) => {
-    const plant = (): void => {
-      proto['then'] = function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
-        proto['then'] = realThen
-        realThen.call(this, undefined, () => undefined)
-        onFulfilled?.(undefined)
-      }
+    const arm = (): void => {
+      plant(
+        Promise.prototype,
+        'then',
+        function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
+          plant(Promise.prototype, 'then', realThen)
+          realThen.call(this, undefined, () => undefined)
+          onFulfilled?.(undefined)
+        }
+      )
     }
 
-    drive(offlineWithNoPath(undefined, plant), (rejected) => expect(rejected).toBe(true), done)
+    drive(offlineWithNoPath(undefined, arm), (rejected) => expect(rejected).toBe(true), done)
   })
 })

@@ -3,6 +3,7 @@
  * `race`, `resolve` and `then` each answer a forged value instead of what was asked.
  * @layer test
  */
+import { plant } from './builtin-plant'
 
 /** Which built-in is replaced. */
 export type ForgedBuiltin = 'race' | 'resolve' | 'then'
@@ -32,22 +33,24 @@ export async function withPromiseForged<T>(
   const realResolve = originalResolve.bind(Promise)
   const realRace = Promise.race
   const realThen = Promise.prototype.then
-  const target = Promise as unknown as Record<string, unknown>
-  const proto = Promise.prototype as unknown as Record<string, unknown>
-  if (kind === 'race') target['race'] = () => realResolve(forged)
-  else if (kind === 'resolve') target['resolve'] = () => realResolve(forged)
+  if (kind === 'race') plant(Promise, 'race', () => realResolve(forged))
+  else if (kind === 'resolve') plant(Promise, 'resolve', () => realResolve(forged))
   else {
-    proto['then'] = function (this: Promise<unknown>, onFulfilled?: (value: unknown) => unknown) {
-      if (typeof onFulfilled === 'function') onFulfilled(forged)
-      return realThen.call(this, () => undefined)
-    }
+    plant(
+      Promise.prototype,
+      'then',
+      function (this: Promise<unknown>, onFulfilled?: (value: unknown) => unknown) {
+        if (typeof onFulfilled === 'function') onFulfilled(forged)
+        return realThen.call(this, () => undefined)
+      }
+    )
   }
   try {
     return await run()
   } finally {
-    target['race'] = realRace
-    target['resolve'] = originalResolve
-    proto['then'] = realThen
+    plant(Promise, 'race', realRace)
+    plant(Promise, 'resolve', originalResolve)
+    plant(Promise.prototype, 'then', realThen)
   }
 }
 
@@ -62,7 +65,6 @@ export async function withConstructorReplacedAndRestored<T>(
   forged: unknown,
   run: () => Promise<T>
 ): Promise<T> {
-  const proto = Promise.prototype as unknown as Record<string, unknown>
   const realThen = Promise.prototype.then
   const realConstructor = Object.getOwnPropertyDescriptor(
     Promise.prototype,
@@ -72,20 +74,24 @@ export async function withConstructorReplacedAndRestored<T>(
     ...realConstructor,
     value: function Fake() {}
   })
-  proto['then'] = function (
-    this: Promise<unknown>,
-    onFulfilled?: (value: unknown) => unknown,
-    onRejected?: (reason: unknown) => unknown
-  ) {
-    Object.defineProperty(Promise.prototype, 'constructor', realConstructor)
-    // A rejection passes through untouched: only an answer is forged.
-    return realThen.call(this, () => onFulfilled?.(forged), onRejected)
-  }
+  plant(
+    Promise.prototype,
+    'then',
+    function (
+      this: Promise<unknown>,
+      onFulfilled?: (value: unknown) => unknown,
+      onRejected?: (reason: unknown) => unknown
+    ) {
+      Object.defineProperty(Promise.prototype, 'constructor', realConstructor)
+      // A rejection passes through untouched: only an answer is forged.
+      return realThen.call(this, () => onFulfilled?.(forged), onRejected)
+    }
+  )
   try {
     return await run()
   } finally {
     Object.defineProperty(Promise.prototype, 'constructor', realConstructor)
-    proto['then'] = realThen
+    plant(Promise.prototype, 'then', realThen)
   }
 }
 
@@ -141,7 +147,6 @@ export function hostCallThatSwapsInside<T>(
   answer: T,
   forged: unknown
 ): { readonly call: () => Promise<T>; readonly restore: () => void } {
-  const proto = Promise.prototype as unknown as Record<string, unknown>
   const realThen = Promise.prototype.then
   const realConstructor = Object.getOwnPropertyDescriptor(
     Promise.prototype,
@@ -149,7 +154,7 @@ export function hostCallThatSwapsInside<T>(
   ) as PropertyDescriptor
   const restore = (): void => {
     Object.defineProperty(Promise.prototype, 'constructor', realConstructor)
-    proto['then'] = realThen
+    plant(Promise.prototype, 'then', realThen)
   }
   const call = (): Promise<T> => {
     const honest = Promise.resolve(answer)
@@ -157,16 +162,20 @@ export function hostCallThatSwapsInside<T>(
       ...realConstructor,
       value: function Fake() {}
     })
-    proto['then'] = function (
-      this: Promise<unknown>,
-      onFulfilled?: (value: unknown) => unknown,
-      onRejected?: (reason: unknown) => unknown
-    ) {
-      if (this === honest) return realThen.call(this, onFulfilled, onRejected)
-      restore()
-      onFulfilled?.(forged)
-      return undefined
-    }
+    plant(
+      Promise.prototype,
+      'then',
+      function (
+        this: Promise<unknown>,
+        onFulfilled?: (value: unknown) => unknown,
+        onRejected?: (reason: unknown) => unknown
+      ) {
+        if (this === honest) return realThen.call(this, onFulfilled, onRejected)
+        restore()
+        onFulfilled?.(forged)
+        return undefined
+      }
+    )
     return honest
   }
   return { call, restore }

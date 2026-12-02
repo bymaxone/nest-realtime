@@ -451,7 +451,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
   const HANDSHAKE = '/socket.io/?EIO=4&transport=polling'
 
   /** The parser of the server under test, whose decoders hold their lazy names, so the client of the test does not read a planted one. */
-  const clientParser = (): never => (server as unknown as { _parser: never })._parser
+  const clientParser = (): never => Reflect.get(server, '_parser') as never
 
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
@@ -484,7 +484,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
   it.each(ANY_NAME)(
     'answers a request with %s planted by a 500 that names only a count',
     async (name) => {
-      const before = (server.engine as unknown as { clientsCount: number }).clientsCount
+      const before = server.engine.clientsCount
 
       const refused = await whilePlanted({ [name]: SECRET }, () => raw(port, 'GET', HANDSHAKE))
 
@@ -495,7 +495,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
       })
       expect(refused.body.toString()).not.toContain(name)
       expect(refused.body.toString()).not.toContain(SECRET)
-      expect((server.engine as unknown as { clientsCount: number }).clientsCount).toBe(before)
+      expect(server.engine.clientsCount).toBe(before)
     }
   )
 
@@ -572,12 +572,10 @@ describe('the WebSocket server, with any key planted outside the standard set', 
       }
       const serverSide = connected[0] as Socket
       serverSide.on('probe', () => calls.push('received'))
-      const engineSocket = serverSide.conn as unknown as {
-        onPacket: (packet: { type: string; data: string }) => void
-      }
+      const engineSocket = serverSide.conn
 
       await whileOverwritten(name, 1, async () => {
-        engineSocket.onPacket({ type: 'message', data: '2["probe","a text event"]' })
+        engineSocket['onPacket']({ type: 'message', data: '2["probe","a text event"]' })
         await settle()
       })
 
@@ -603,7 +601,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
         const socket = ioClient(`http://127.0.0.1:${ownPort}`, {
           transports: ['websocket'],
           reconnection: false,
-          parser: (own as unknown as { _parser: never })._parser
+          parser: Reflect.get(own, '_parser') as never
         })
         client = socket
         return new Promise<string>((resolve) => {

@@ -21,32 +21,31 @@ import { resolveAuthTenant } from '../utils/assert-identity'
 import { callHostMethod, hostMethod } from '../utils/read-host-key'
 import { ReauthenticationService } from '../services/reauthentication.service'
 import { reportDeliveryFailure } from '../utils/report-delivery-failure'
+import { unplant } from '../../../test/support/builtin-plant'
 import { validateOptions } from './validate-options'
 
 const authenticate = async (): Promise<null> => null
 
 /** `name` planted on `Object.prototype` while `call` runs; what it held before is put back afterwards. */
 function planted<T>(name: string, value: unknown, call: () => T): T {
-  const root = Object.prototype as unknown as Record<string, unknown>
   const before = Object.getOwnPropertyDescriptor(Object.prototype, name)
   Object.defineProperty(Object.prototype, name, { value, configurable: true, writable: true })
   try {
     return call()
   } finally {
-    if (before === undefined) delete root[name]
+    if (before === undefined) unplant(Object.prototype, name)
     else Object.defineProperty(Object.prototype, name, before)
   }
 }
 
 /** The same for a call whose effect lands later: the name stays planted until `call` has settled. */
 async function plantedAsync<T>(name: string, value: unknown, call: () => Promise<T>): Promise<T> {
-  const root = Object.prototype as unknown as Record<string, unknown>
   const before = Object.getOwnPropertyDescriptor(Object.prototype, name)
   Object.defineProperty(Object.prototype, name, { value, configurable: true, writable: true })
   try {
     return await call()
   } finally {
-    if (before === undefined) delete root[name]
+    if (before === undefined) unplant(Object.prototype, name)
     else Object.defineProperty(Object.prototype, name, before)
   }
 }
@@ -382,10 +381,11 @@ describe('the result of the authenticator', () => {
   it.each(FIELDS)('does not take a planted %s', (field, value) => {
     const kept = planted(field, value, () =>
       admitRooms(resolveAuthTenant({}, { userId: 'u1' } as never))
-    ) as unknown as Record<string, unknown>
+    )
 
     expect(kept.userId).toBe('u1')
-    for (const [name] of FIELDS.filter(([n]) => n !== 'userId')) expect(kept[name]).toBeUndefined()
+    for (const [name] of FIELDS.filter(([n]) => n !== 'userId'))
+      expect(Reflect.get(kept, name)).toBeUndefined()
     expect(Object.getPrototypeOf(kept)).toBeNull()
   })
 

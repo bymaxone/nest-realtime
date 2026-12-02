@@ -183,7 +183,7 @@ describe('withinDeadline', () => {
           configurable: true
         })
         return { unref: () => undefined, args }
-      }) as unknown as typeof setTimeout)
+      }) as never)
       let thrown: unknown
       try {
         withinDeadline(call, 50, { timeoutError: () => new Error('late'), onSettled })

@@ -3,17 +3,17 @@
  * call that replaces `Array.prototype.push` or the array iterator must not make a failure disappear.
  * @layer transport
  */
+import { plant } from '../../../../test/support/builtin-plant'
 import { CompositeTransport } from './composite.transport'
 
 const realThen = Promise.prototype.then
-const arrayProto = Array.prototype as unknown as Record<PropertyKey, unknown>
 const realPush = Array.prototype.push
 const realIterator = Array.prototype[Symbol.iterator]
 const REFUSED = Object.assign(new Error('bus refused'), { code: 'REALTIME_PUBSUB_UNAVAILABLE' })
 
 function restoreAll(): void {
-  arrayProto['push'] = realPush
-  arrayProto[Symbol.iterator] = realIterator
+  plant(Array.prototype, 'push', realPush)
+  plant(Array.prototype, Symbol.iterator, realIterator)
 }
 
 /** Waits with the intrinsic `then`, puts the slots back first, and reports whether the call rejected. */
@@ -38,34 +38,34 @@ const plants: Array<[string, () => void]> = [
   [
     'a one-shot push that does nothing',
     () => {
-      arrayProto['push'] = function () {
-        arrayProto['push'] = realPush
+      plant(Array.prototype, 'push', function () {
+        plant(Array.prototype, 'push', realPush)
         return 0
-      }
+      })
     }
   ],
   [
     'a push that always does nothing',
     () => {
-      arrayProto['push'] = () => 0
+      plant(Array.prototype, 'push', () => 0)
     }
   ],
   [
     'an array iterator that yields nothing',
     () => {
-      arrayProto[Symbol.iterator] = function* () {}
+      plant(Array.prototype, Symbol.iterator, function* () {})
     }
   ]
 ]
 
 afterEach(restoreAll)
 
-describe.each(plants)('with %s planted by a transport call', (_name, plant) => {
+describe.each(plants)('with %s planted by a transport call', (_name, install) => {
   // Scenario: the SSE side refuses and the WebSocket side resolves after planting. Expected: the call rejects.
   it('disconnect still rejects when one transport refused', (done) => {
     const composite = new CompositeTransport(
       { disconnect: () => Promise.reject(REFUSED) } as never,
-      { disconnect: async () => plant() } as never
+      { disconnect: async () => install() } as never
     )
 
     drive(() => composite.disconnect('c-remote', 'revoked'), true, done)
@@ -74,7 +74,7 @@ describe.each(plants)('with %s planted by a transport call', (_name, plant) => {
   // Scenario: both transports refuse and one plants. Expected: an emit that no transport took still rejects.
   it('emitToRoom still rejects when both transports refused', (done) => {
     const refuse = (): Promise<void> => {
-      plant()
+      install()
       return Promise.reject(REFUSED)
     }
     const composite = new CompositeTransport(
