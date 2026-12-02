@@ -11,7 +11,17 @@ import { IoAdapter } from '@nestjs/platform-socket.io'
 import { REALTIME_OPTIONS_TOKEN } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions } from '@bymax-one/nest-realtime/internal'
 import { lineOf } from '../../../../test/support/log-lines'
-import { RealtimeIoAdapter } from './realtime-io-adapter'
+import { RealtimeIoAdapter, awaitAdapterBoot } from './realtime-io-adapter'
+
+/** The refusal the boot window ended on, or nothing when the boot may go on. */
+async function adapterBootRefusal(server: unknown): Promise<Error | undefined> {
+  try {
+    await awaitAdapterBoot(server)
+  } catch (error) {
+    return error as Error
+  }
+  return undefined
+}
 
 // The Redis adapter's constructor is replaced, so the subscriber stand-ins below are all it is given.
 jest.mock('@socket.io/redis-adapter', () => ({ createAdapter: jest.fn().mockReturnValue({}) }), {
@@ -134,8 +144,120 @@ describe('RealtimeIoAdapter subscriber connection', () => {
 
       expect(warn.mock.calls.map((call) => lineOf(call[0]))).toEqual([
         'Redis adapter subscriber connection failed (TypeError)',
-        'Redis adapter subscriber command failed (RangeError)'
+        'Redis adapter subscriber SUBSCRIBE command failed (RangeError)'
       ])
+    })
+  })
+
+  describe('the boot window of the first SUBSCRIBE commands', () => {
+    const { createAdapter } = jest.requireMock('@socket.io/redis-adapter') as {
+      createAdapter: jest.Mock
+    }
+
+    /** The error class ioredis rejects an error reply with. */
+    class ReplyError extends Error {
+      override name = 'ReplyError'
+    }
+
+    /** Installs the adapter over `sub`, whose constructor sends `command` as the Redis adapter's own does. */
+    function bootWith(sub: Subscriber, command: 'subscribe' | 'psubscribe' | 'unsubscribe') {
+      createAdapter.mockImplementationOnce((_pub: unknown, subscriber: Subscriber) => {
+        void subscriber[command]('channel')
+        return {}
+      })
+      const adapter = adapterOver(callerClient(sub))
+      const server = adapter.createIOServer(0)
+      return { adapter, server }
+    }
+
+    // Scenario: the server refuses the adapter's SUBSCRIBE at boot. Expected: the boot refusal is the coded error that
+    // names SUBSCRIBE, and the warning names it too. Why: a refused SUBSCRIBE leaves the instance deaf, as on the SSE bus.
+    it('refuses the boot on a SUBSCRIBE the server refused, and names the command in the warning', async () => {
+      const sub = subscriber()
+      sub.subscribe.mockRejectedValue(new ReplyError('NOPERM no permissions'))
+      const { server } = bootWith(sub, 'subscribe')
+
+      const refusal = await adapterBootRefusal(server)
+
+      expect(refusal?.message).toMatch(/REALTIME_REDIS_ADAPTER_FAILED: .*refused SUBSCRIBE/)
+      expect(warn.mock.calls.map((call) => lineOf(call[0]))).toEqual([
+        'Redis adapter subscriber SUBSCRIBE command failed (ReplyError)'
+      ])
+    })
+
+    // Scenario: the refused command is the PSUBSCRIBE. Expected: it names PSUBSCRIBE. Why: the adapter sends both, and
+    // the operator has to know which one was refused.
+    it('refuses the boot on a PSUBSCRIBE the server refused', async () => {
+      const sub = subscriber()
+      sub.psubscribe.mockRejectedValue(new ReplyError('NOPERM'))
+      const { server } = bootWith(sub, 'psubscribe')
+
+      await expect(adapterBootRefusal(server)).resolves.toEqual(
+        expect.objectContaining({ message: expect.stringContaining('refused PSUBSCRIBE') })
+      )
+    })
+
+    // Scenario: the error reply carries a host and a credential. Expected: neither is in the warning or the refusal.
+    // Why: the operation name is added to the reduced text, and nothing else the client wrote is.
+    it('puts no text of the client into the warning or the refusal', async () => {
+      const sub = subscriber()
+      sub.subscribe.mockRejectedValue(new ReplyError('NOPERM redis://admin:hunter2@10.9.8.7:6379'))
+      const { server } = bootWith(sub, 'subscribe')
+
+      const refusal = await adapterBootRefusal(server)
+
+      const everything = JSON.stringify(warn.mock.calls) + String(refusal?.message)
+      for (const secret of ['hunter2', '10.9.8.7', 'admin'])
+        expect(everything).not.toContain(secret)
+    })
+
+    // Scenario: the UNSUBSCRIBE is refused. Expected: no boot refusal. Why: only the commands that make the instance
+    // hear the others are the boot's.
+    it('does not refuse the boot for an UNSUBSCRIBE', async () => {
+      jest.useFakeTimers()
+      const sub = subscriber(async () => 'OK')
+      sub.unsubscribe.mockRejectedValue(new ReplyError('NOPERM'))
+      const { server, adapter } = bootWith(sub, 'unsubscribe')
+
+      await jest.advanceTimersByTimeAsync(2_000)
+
+      await expect(adapterBootRefusal(server)).resolves.toBeUndefined()
+      await adapter.dispose()
+    })
+
+    // Scenario: a server with no Redis adapter, and a value that is no server. Expected: nothing to refuse. Why: an
+    // application without the Redis adapter has no window.
+    it('has nothing to refuse for a server without a Redis adapter', async () => {
+      await expect(adapterBootRefusal({})).resolves.toBeUndefined()
+      await expect(adapterBootRefusal(undefined)).resolves.toBeUndefined()
+    })
+
+    // Scenario: the adapter is disposed with a command unanswered. Expected: no timer is left. Why: a closed adapter
+    // holds no handle for a boot that is over.
+    it('leaves no timer when the adapter is disposed inside the window', async () => {
+      jest.useFakeTimers()
+      const sub = subscriber(async () => 'OK')
+      sub.subscribe.mockReturnValue(new Promise(() => undefined))
+      const { adapter } = bootWith(sub, 'subscribe')
+
+      await adapter.dispose()
+
+      expect(jest.getTimerCount()).toBe(0)
+    })
+
+    // Scenario: the install fails after the window opened. Expected: no timer is left. Why: a failed install has no
+    // dispose to end it.
+    it('leaves no timer when the install fails', () => {
+      jest.useFakeTimers()
+      createAdapter.mockImplementationOnce(() => {
+        throw new Error('adapter constructor exploded')
+      })
+
+      expect(() => adapterOver(callerClient(subscriber())).createIOServer(0)).toThrow(
+        /REALTIME_REDIS_ADAPTER_FAILED/
+      )
+
+      expect(jest.getTimerCount()).toBe(0)
     })
   })
 

@@ -142,7 +142,7 @@ describe('RealtimeIoAdapter rejected publishes', () => {
       [1, 3].map((count) => ({
         event: 'REALTIME_ADAPTER_PUBLISH_FAILED',
         message:
-          `Redis adapter publishes failed since the last report: ${count} (TypeError); other ` +
+          `Redis adapter PUBLISH commands failed since the last report: ${count} (TypeError); other ` +
           'instances may not have received those messages',
         count
       }))
