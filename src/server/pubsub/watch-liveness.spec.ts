@@ -58,6 +58,19 @@ describe('watchLiveness', () => {
     expect(silent).toHaveBeenCalledTimes(1)
   })
 
+  // Scenario: the watch is registered on a client that has not been ready. Expected: no PING, however long it waits.
+  // Why: a connection still handshaking is not a silent one; the handshake has its own timeout.
+  it('sends no PING before the client was ready', async () => {
+    const made = client(never)
+    const silent = jest.fn()
+    watchLiveness(made.redis, silent)
+
+    await jest.advanceTimersByTimeAsync(PROBE_INTERVAL_MS * 3 + PROBE_DEADLINE_MS)
+
+    expect(made.ping).not.toHaveBeenCalled()
+    expect(silent).not.toHaveBeenCalled()
+  })
+
   // Scenario: the server answers, with a reply or an error reply. Expected: no silence, and the
   // next interval asks again.
   it.each([

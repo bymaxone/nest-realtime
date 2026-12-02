@@ -129,6 +129,32 @@ describe('one module object and websocket.namespace (e2e)', () => {
     await expect(compile(library)).rejects.toThrow('REALTIME_INVALID_OPTIONS')
   })
 
+  // Scenario: an application context (no HTTP server, no gateway connected) holds a namespace, and the same module
+  // object is asked for another. Expected: refused until the context is closed, then accepted. Why: a context connects
+  // no gateway, so the first one's namespace is never released by connecting.
+  it('refuses another namespace while an application context holds the module object, until it closes', async () => {
+    let namespace = '/a'
+    const library = asyncModule(() => namespace)
+    class Root {}
+    Module({ imports: [library] })(Root)
+    const first = await NestFactory.createApplicationContext(Root, {
+      logger: false,
+      abortOnError: false
+    })
+    namespace = '/b'
+
+    await expect(
+      NestFactory.createApplicationContext(Root, { logger: false, abortOnError: false })
+    ).rejects.toThrow('REALTIME_INVALID_OPTIONS')
+    await first.close()
+
+    const second = await NestFactory.createApplicationContext(Root, {
+      logger: false,
+      abortOnError: false
+    })
+    await second.close()
+  })
+
   // Scenario: two applications made before either is initialized, one namespace written two ways. Expected: both serve it.
   it.each([
     ['/rt', 'rt', '/rt'],
@@ -250,6 +276,30 @@ describe('one module object and websocket.namespace (e2e)', () => {
       true,
       false
     ])
+  })
+
+  // Scenario: the gateway provider replaced, and a client connects to websocket.namespace under RealtimeIoAdapter.
+  // Expected (a documented limit): the namespace is open and the client connects without the authenticator being asked.
+  it('lets a client connect to the left-open namespace without authentication', async () => {
+    class Replacement extends RealtimeGateway {}
+    const port = await listen(
+      await compile(BymaxRealtimeWebSocketModule.forRoot(options('/rt')), (builder) =>
+        builder.overrideProvider(RealtimeGateway).useClass(Replacement)
+      )
+    )
+    const socket = ioClient(`http://127.0.0.1:${port}/rt`, {
+      transports: ['websocket'],
+      reconnection: false
+    })
+    clients.push(socket)
+
+    await new Promise<void>((resolve) => {
+      socket.once('connect', resolve)
+      socket.once('connect_error', () => resolve())
+    })
+
+    expect(socket.connected).toBe(true)
+    expect(authenticated).toBe(0)
   })
 
   // Scenario: `forRoot` twice in one application, on '/a' and '/b'. Expected (a documented limit): both namespaces are
