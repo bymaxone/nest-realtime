@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Hands a partial stand-in for an ioredis client to code that is typed to take one, for specs.
+ * @layer test
+ */
 import type { Redis } from 'ioredis'
 
 /**
