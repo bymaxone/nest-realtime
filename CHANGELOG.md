@@ -7,6 +7,22 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-02
+
+### Fixed
+
+- **A built-in the library reads after it loaded is the one it compared at load.**
+  - Before: the server and WebSocket code read the guarded statics (`Object.entries`, `Object.freeze`, `Number.isSafeInteger`, `Array.from` and the like) by name when they were used, so a getter on an options object or an authentication result that ran after the load-time comparison could swap one and have the library use the replacement. Observed: an unlisted origin admitted while `Array.prototype.includes` was swapped, an unfrozen admitted-rooms list, a fractional `sse.replayBufferSize` accepted, and a `pubsub` without `publish` accepted.
+  - After: those calls go through copies taken when the shared runtime loads, on the server and on the WebSocket path alike, and a test scans `src/server` and `src/websocket` for any read by name.
+  - **Apply to a derived backend:** nothing to change; upgrade and restart.
+
+### Changed
+
+- **`ws` is 8.23.0 in the development dependency tree** (GHSA-37g9-w4hg-h9qr: `ws` below 8.23.0 never bounds the queue of its answers to pings). Every path to `ws` in this repository's lockfile now resolves to that version. The package ships no dependencies and declares no `ws` peer, so no consumer receives `ws` from it.
+  - **Apply to a derived backend:** if your application depends on `socket.io` or `socket.io-client`, check that your own lockfile resolves `ws` to 8.23.0 or later; this release cannot change it.
+- **Internal: expressions inside type assertions were restructured so that mutation testing reaches them.** Casts that wrapped a conditional, a call or an object literal, and the option-name lists of the WebSocket server (declared `as const` before), are rewritten, with the same value for every input and the same errors. Optional chains that could never short-circuit were dropped (`websocket?.cors` in the shape check, `constructor?.name` in the adapter's kind lookup; a missing constructor still ends in `'Error'`). No public name, type or option changes, and `check:surface` is unchanged.
+  - **Apply to a derived backend:** nothing to change.
+
 ## [1.3.0] - 2026-11-29
 
 ### Changed
