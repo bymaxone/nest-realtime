@@ -300,11 +300,8 @@ describe('a getter is read once per registration', () => {
 describe.each(['sse', 'reauthenticationPolicy'])('a policy name in the %s group', (group) => {
   // Scenario: a group that has no origin policy holds one of its names set to nothing. Expected: dropped like any key.
   it.each(['allowedOrigins', 'websocketOnly'])('drops %s set to nothing', (name) => {
-    const kept = dropUnset({ [group]: { [name]: null } } as never) as unknown as Record<
-      string,
-      object
-    >
+    const kept = dropUnset({ [group]: { [name]: null } } as never)
 
-    expect(name in (kept[group] as object)).toBe(false)
+    expect(Reflect.has(Reflect.get(kept, group) as object, name)).toBe(false)
   })
 })

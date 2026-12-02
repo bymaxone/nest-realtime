@@ -80,7 +80,7 @@ describe('RealtimeIoAdapter rejected publishes', () => {
   function publisherFor(client: object, tally?: RealtimeMetricsTally): Client {
     const options = {
       websocket: { redisAdapter: { pubClient: client } }
-    } as unknown as BymaxRealtimeModuleOptions
+    } as BymaxRealtimeModuleOptions
     const provided = new Map<unknown, unknown>([
       [REALTIME_OPTIONS_TOKEN, options],
       [RealtimeMetricsTally, tally]

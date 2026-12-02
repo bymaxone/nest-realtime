@@ -14,6 +14,7 @@ import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import request from 'supertest'
 import { BymaxRealtimeModule } from '../server/realtime.module'
+import { unplant } from '../../test/support/builtin-plant'
 import { BymaxRealtimeWebSocketModule } from './realtime-websocket.module'
 import { RealtimeIoAdapter } from './transports/websocket/realtime-io-adapter'
 
@@ -45,7 +46,6 @@ const PLANTED: Readonly<Record<string, unknown>> = {
 
 /** `values` planted on `Object.prototype` while `run` runs; they are taken away again when it settles. */
 async function whilePlanted<T>(values: Record<string, unknown>, run: () => Promise<T>): Promise<T> {
-  const root = Object.prototype as unknown as Record<string, unknown>
   for (const [name, value] of Object.entries(values)) {
     Object.defineProperty(Object.prototype, name, {
       value,
@@ -57,7 +57,7 @@ async function whilePlanted<T>(values: Record<string, unknown>, run: () => Promi
   try {
     return await run()
   } finally {
-    for (const name of Object.keys(values)) delete root[name]
+    for (const name of Object.keys(values)) unplant(Object.prototype, name)
   }
 }
 

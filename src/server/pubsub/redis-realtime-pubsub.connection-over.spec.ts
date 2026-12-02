@@ -21,7 +21,7 @@ function connecting(status: string): EventEmitter & { status: string } {
 
 /** `publisherSettled` is private; the boot reaches it through `subscribe`, which needs a server. */
 function settled(pubsub: RedisRealtimePubSub): Promise<void> {
-  return (pubsub as unknown as { publisherSettled(): Promise<void> }).publisherSettled()
+  return pubsub['publisherSettled']()
 }
 
 afterEach(() => {

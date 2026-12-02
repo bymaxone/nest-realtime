@@ -634,7 +634,7 @@ describe('RedisRealtimePubSub', () => {
   // The default channel must be the 'bymax:realtime' string, not an empty string.
   it('publishes to the bymax:realtime channel when no channel option is provided', async () => {
     const { client } = build()
-    const publishSpy = jest.spyOn(client as unknown as { publish: jest.Mock }, 'publish')
+    const publishSpy = jest.spyOn(client, 'publish')
     const pubsub = new RedisRealtimePubSub({ client })
     await pubsub.publish(msg)
     expect(publishSpy).toHaveBeenCalledWith('bymax:realtime', expect.any(String))

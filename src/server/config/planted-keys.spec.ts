@@ -10,6 +10,7 @@
 import vm from 'node:vm'
 import { Test } from '@nestjs/testing'
 import { BymaxRealtimeModule } from '../realtime.module'
+import { unplant } from '../../../test/support/builtin-plant'
 import { applyDefaults } from './default-options'
 import { dropUnset } from './drop-unset'
 import { validateOptions } from './validate-options'
@@ -52,13 +53,12 @@ const PLANTED: Readonly<Record<string, unknown>> = {
  * put back, or the key taken away, before anything is asserted.
  */
 function withPlanted<T>(key: string, value: unknown, call: () => T): T {
-  const root = Object.prototype as unknown as Record<string, unknown>
   const before = Object.getOwnPropertyDescriptor(Object.prototype, key)
   Object.defineProperty(Object.prototype, key, { value, configurable: true, writable: true })
   try {
     return call()
   } finally {
-    if (before === undefined) delete root[key]
+    if (before === undefined) unplant(Object.prototype, key)
     else Object.defineProperty(Object.prototype, key, before)
   }
 }
@@ -69,13 +69,12 @@ async function withPlantedAsync<T>(
   value: unknown,
   call: () => Promise<T>
 ): Promise<T> {
-  const root = Object.prototype as unknown as Record<string, unknown>
   const before = Object.getOwnPropertyDescriptor(Object.prototype, key)
   Object.defineProperty(Object.prototype, key, { value, configurable: true, writable: true })
   try {
     return await call()
   } finally {
-    if (before === undefined) delete root[key]
+    if (before === undefined) unplant(Object.prototype, key)
     else Object.defineProperty(Object.prototype, key, before)
   }
 }
@@ -232,7 +231,7 @@ describe('the copies the module makes', () => {
       sse: {},
       reauthenticationPolicy: {},
       websocket: { cors: { origin: ['https://good.example'] } }
-    } as never) as unknown as Record<string, Record<string, unknown>>
+    })
 
     expect(Object.getPrototypeOf(read)).toBeNull()
     expect(Object.getPrototypeOf(read.sse)).toBeNull()

@@ -411,7 +411,9 @@ describe('WebSocketTransport', () => {
     expect(hooks.onDisconnect).toHaveBeenCalledWith(
       expect.not.objectContaining({ reason: expect.anything() })
     )
-    const [meta] = (hooks.onDisconnect as unknown as jest.Mock).mock.calls[0] as [object]
+    const meta: unknown = jest.mocked(hooks.onDisconnect)?.mock.calls[0]?.[0]
+    if (typeof meta !== 'object' || meta === null)
+      throw new TypeError('onDisconnect was not called with a meta object')
     expect(Object.hasOwn(meta, 'reason')).toBe(false)
   })
 

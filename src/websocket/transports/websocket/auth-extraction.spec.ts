@@ -23,10 +23,10 @@ function makeSocket(
     query?: Record<string, string>
   } = {}
 ) {
-  const capturedCtx: Record<string, unknown>[] = []
+  const capturedCtx: ConnectionAuthContext[] = []
   const authenticator: IConnectionAuthenticator = {
     authenticate: jest.fn(async (ctx: ConnectionAuthContext) => {
-      capturedCtx.push(ctx as unknown as Record<string, unknown>)
+      capturedCtx.push(ctx)
       return null
     })
   }
@@ -80,10 +80,10 @@ describe('RealtimeGateway — handshake auth extraction', () => {
 
   it('parses cookie header into ctx.cookies via parseCookieHeader', async () => {
     // The authenticator receives the parsed cookies map, not the raw string.
-    const capturedCtx: Record<string, unknown>[] = []
+    const capturedCtx: ConnectionAuthContext[] = []
     const authenticator: IConnectionAuthenticator = {
       authenticate: jest.fn(async (ctx) => {
-        capturedCtx.push(ctx as unknown as Record<string, unknown>)
+        capturedCtx.push(ctx)
         return null
       })
     }
@@ -101,10 +101,10 @@ describe('RealtimeGateway — handshake auth extraction', () => {
 
   it('normalizes auth.token into ctx.headers.authorization as Bearer', async () => {
     // socket.handshake.auth.token → 'Bearer <token>' in the built context.
-    const capturedCtx: Record<string, unknown>[] = []
+    const capturedCtx: ConnectionAuthContext[] = []
     const authenticator: IConnectionAuthenticator = {
       authenticate: jest.fn(async (ctx) => {
-        capturedCtx.push(ctx as unknown as Record<string, unknown>)
+        capturedCtx.push(ctx)
         return null
       })
     }
@@ -122,10 +122,10 @@ describe('RealtimeGateway — handshake auth extraction', () => {
 
   it('normalizes auth.ticket into ctx.query.ticket', async () => {
     // socket.handshake.auth.ticket → ctx.query.ticket for the ticket pattern.
-    const capturedCtx: Record<string, unknown>[] = []
+    const capturedCtx: ConnectionAuthContext[] = []
     const authenticator: IConnectionAuthenticator = {
       authenticate: jest.fn(async (ctx) => {
-        capturedCtx.push(ctx as unknown as Record<string, unknown>)
+        capturedCtx.push(ctx)
         return null
       })
     }
@@ -143,10 +143,10 @@ describe('RealtimeGateway — handshake auth extraction', () => {
 
   it('sets transport: websocket on the built context', async () => {
     // The authenticator always sees transport: 'websocket' for WS connections.
-    const capturedCtx: Record<string, unknown>[] = []
+    const capturedCtx: ConnectionAuthContext[] = []
     const authenticator: IConnectionAuthenticator = {
       authenticate: jest.fn(async (ctx) => {
-        capturedCtx.push(ctx as unknown as Record<string, unknown>)
+        capturedCtx.push(ctx)
         return null
       })
     }

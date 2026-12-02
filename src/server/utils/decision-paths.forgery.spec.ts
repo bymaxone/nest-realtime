@@ -30,6 +30,7 @@ import { OfflineQueueDeliveryService } from '../offline-queue/offline-queue-deli
 import { AuthenticationGate } from '../services/authentication-gate.service'
 import type { ConnectionAuthContext } from '../interfaces/connection-authenticator.interface'
 import { handledAtCreation } from '../../../test/support/handled-at-creation'
+import { plant } from '../../../test/support/builtin-plant'
 import { assertBuiltinsIntact } from './builtin-baseline'
 
 const CONTEXT: ConnectionAuthContext = {
@@ -125,14 +126,13 @@ describe.each(FORGED_BUILTINS)('with Promise.%s replaced after load', (kind) => 
 /** Runs `run` with `Promise.prototype.then` wrapped the way an APM does: it calls the real one and passes the value on. */
 async function withDelegatingThen<T>(run: () => Promise<T>): Promise<T> {
   const realThen = Promise.prototype.then
-  const proto = Promise.prototype as unknown as Record<string, unknown>
-  proto['then'] = function (this: Promise<unknown>, ...args: unknown[]) {
+  plant(Promise.prototype, 'then', function (this: Promise<unknown>, ...args: unknown[]) {
     return (realThen as (...a: unknown[]) => unknown).apply(this, args)
-  }
+  })
   try {
     return await run()
   } finally {
-    proto['then'] = realThen
+    plant(Promise.prototype, 'then', realThen)
   }
 }
 

@@ -15,6 +15,8 @@ import { RealtimeService } from '../../server/services/realtime.service'
 import { AuthenticationGate } from '../../server/services/authentication-gate.service'
 import { awaitable } from '../../server/utils/within-deadline'
 import { hostCallThatSwapsInside } from '../../../test/support/forged-promise'
+import { plant } from '../../../test/support/builtin-plant'
+import { transportFake } from '../../../test/support/partial-fakes'
 import { CompositeTransport } from './composite/composite.transport'
 import { RealtimeGateway } from './websocket/realtime.gateway'
 
@@ -23,7 +25,6 @@ const realConstructor = Object.getOwnPropertyDescriptor(
   Promise.prototype,
   'constructor'
 ) as PropertyDescriptor
-const proto = Promise.prototype as unknown as Record<string, unknown>
 const FORGED = { auth: { userId: 'attacker', tenantId: 't-victim', rooms: ['tenant:t-victim'] } }
 const BUS_REFUSED = Object.assign(new Error('bus refused'), { code: 'REALTIME_PUBSUB_UNAVAILABLE' })
 
@@ -35,7 +36,7 @@ interface Outcome {
 /** Puts every slot a row may have replaced back. */
 function restoreAll(): void {
   Object.defineProperty(Promise.prototype, 'constructor', realConstructor)
-  proto['then'] = realThen
+  plant(Promise.prototype, 'then', realThen)
 }
 
 /**
@@ -86,12 +87,16 @@ function refusalThatPlants(error: Error): () => Promise<void> {
         return function Fake() {}
       }
     })
-    proto['then'] = function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
-      proto['then'] = realThen
-      realThen.call(this, undefined, () => undefined)
-      onFulfilled?.(undefined)
-      return undefined
-    }
+    plant(
+      Promise.prototype,
+      'then',
+      function (this: Promise<unknown>, onFulfilled?: (v: unknown) => unknown) {
+        plant(Promise.prototype, 'then', realThen)
+        realThen.call(this, undefined, () => undefined)
+        onFulfilled?.(undefined)
+        return undefined
+      }
+    )
     return refused
   }
 }
@@ -166,18 +171,16 @@ describe('a revocation that the transport refused', () => {
       { disconnect: async () => undefined } as never
     )
     const realAllSettled = Promise.allSettled
-    ;(Promise as unknown as Record<string, unknown>)['allSettled'] = (
-      tasks: Promise<unknown>[]
-    ) => {
-      ;(Promise as unknown as Record<string, unknown>)['allSettled'] = realAllSettled
+    plant(Promise, 'allSettled', (tasks: Promise<unknown>[]) => {
+      plant(Promise, 'allSettled', realAllSettled)
       tasks.forEach((task) => realThen.call(task, undefined, () => undefined))
       return Promise.resolve(tasks.map(() => ({ status: 'fulfilled', value: undefined })))
-    }
+    })
 
     drive(
       () => composite.disconnect('c-remote', 'revoked'),
       (outcome) => {
-        ;(Promise as unknown as Record<string, unknown>)['allSettled'] = realAllSettled
+        plant(Promise, 'allSettled', realAllSettled)
         expect(outcome.ok).toBe(false)
       },
       done
@@ -191,15 +194,19 @@ describe('a revocation that the transport refused', () => {
       { disconnect: () => Promise.reject(BUS_REFUSED) } as never,
       { disconnect: async () => undefined } as never
     )
-    proto['then'] = function (
-      this: Promise<unknown>,
-      onFulfilled?: (v: unknown) => unknown,
-      onRejected?: (e: unknown) => unknown
-    ) {
-      return realThen.call(this, onFulfilled, (error: unknown) =>
-        onFulfilled ? onFulfilled(undefined) : onRejected?.(error)
-      )
-    }
+    plant(
+      Promise.prototype,
+      'then',
+      function (
+        this: Promise<unknown>,
+        onFulfilled?: (v: unknown) => unknown,
+        onRejected?: (e: unknown) => unknown
+      ) {
+        return realThen.call(this, onFulfilled, (error: unknown) =>
+          onFulfilled ? onFulfilled(undefined) : onRejected?.(error)
+        )
+      }
+    )
 
     drive(
       () => composite.disconnect('c-remote', 'revoked'),
@@ -224,9 +231,7 @@ describe('a room change or an emit that the transport refused', () => {
   describe.each(calls)('%s', (name, invoke) => {
     it('rejects when the transport refused', (done) => {
       const refuse = refusalThatPlants(BUS_REFUSED)
-      const transport = Object.fromEntries(
-        calls.map(([method]) => [method, refuse])
-      ) as unknown as ConstructorParameters<typeof RealtimeService>[0]
+      const transport = transportFake(Object.fromEntries(calls.map(([method]) => [method, refuse])))
       const service = new RealtimeService(transport)
 
       drive(
@@ -257,12 +262,12 @@ describe('what the engine says is a promise', () => {
   it('is taken once, so a replacement does not leave a promise unpinned', () => {
     const realIsPromise = types.isPromise
     const promise = Promise.resolve(1)
-    ;(types as unknown as Record<string, unknown>)['isPromise'] = () => false
+    plant(types, 'isPromise', () => false)
     let pinned: unknown
     try {
       pinned = awaitable(promise)
     } finally {
-      ;(types as unknown as Record<string, unknown>)['isPromise'] = realIsPromise
+      plant(types, 'isPromise', realIsPromise)
     }
 
     expect(Object.hasOwn(pinned as object, 'constructor')).toBe(true)

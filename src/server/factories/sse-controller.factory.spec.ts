@@ -36,7 +36,7 @@ function mkRes(): Response {
 
 function build(handler: SseSubscriptionHandler, endpoint: string): SseControllerInstance {
   const ControllerClass = createSseController(endpoint)
-  return new ControllerClass(handler) as unknown as SseControllerInstance
+  return new ControllerClass(handler) as SseControllerInstance
 }
 
 interface GuardInstance {

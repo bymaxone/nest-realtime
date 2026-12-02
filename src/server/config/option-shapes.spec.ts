@@ -8,6 +8,7 @@
  * failing later as a raw `TypeError` or being read as the opposite of what they say.
  */
 import { BymaxRealtimeModule } from '../realtime.module'
+import { plant } from '../../../test/support/builtin-plant'
 import { validateOptions } from './validate-options'
 import { validateShapes } from './validate-shapes'
 
@@ -95,7 +96,7 @@ describe.each([
   it('is accepted as a class instance whose functions are on the prototype', () => {
     class Implementation {}
     for (const key of required) {
-      ;(Implementation.prototype as unknown as Record<string, unknown>)[key] = noop
+      plant(Implementation.prototype, key, noop)
     }
 
     expect(() => validateOptions(optionsWith(name, new Implementation()))).not.toThrow()

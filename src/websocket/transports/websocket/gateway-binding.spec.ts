@@ -27,15 +27,14 @@ function connect(gateway: Instance): void {
   const quiet = (['error', 'log'] as const).map((level) =>
     jest.spyOn(Logger.prototype, level).mockImplementation(() => undefined)
   )
-  const instance = gateway as unknown as { transport: object }
-  Object.assign(instance.transport, { setServer: () => undefined })
+  Object.assign(gateway['transport'], { setServer: () => undefined })
   gateway.afterInit({ use: () => undefined } as never)
   for (const spy of quiet) spy.mockRestore()
 }
 
 /** What Nest does when it closes the application. */
 function destroy(gateway: Instance): void {
-  ;(gateway as unknown as { onModuleDestroy: () => void }).onModuleDestroy()
+  Reflect.apply(Reflect.get(gateway, 'onModuleDestroy'), gateway, [])
 }
 
 describe('gatewayBoundToNamespace', () => {

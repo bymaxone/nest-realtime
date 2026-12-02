@@ -115,7 +115,7 @@ describe('ConnectionRegistry', () => {
   // Unregister is a safe no-op against an index entry that was already pruned.
   it('tolerates a missing user index on unregister', () => {
     registry.register(mkRecord({ connectionId: 'c1', userId: 'u1' }))
-    ;(registry as unknown as { byUserId: Map<string, Set<string>> }).byUserId.delete('u1')
+    registry['byUserId'].delete('u1')
     expect(() => registry.unregister('c1')).not.toThrow()
     expect(registry.get('c1')).toBeUndefined()
   })
@@ -124,7 +124,7 @@ describe('ConnectionRegistry', () => {
   it('cleans up the byTenantId map entry after unregistering the last connection', () => {
     registry.register(mkRecord({ connectionId: 'c1', userId: 'u1', tenantId: 't1' }))
     registry.unregister('c1')
-    const byTenantId = (registry as unknown as { byTenantId: Map<string, Set<string>> }).byTenantId
+    const byTenantId = registry['byTenantId']
     expect(byTenantId.has('t1')).toBe(false)
   })
 })

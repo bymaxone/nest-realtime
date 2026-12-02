@@ -16,6 +16,7 @@ import { mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } f
 import { EventEmitter } from 'node:events'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { unplant } from '../../../../test/support/builtin-plant'
 import {
   COMPRESSION_OWN_NAMES,
   COOKIE_OWN_NAMES,
@@ -277,16 +278,14 @@ describe('the keys the WebSocket server accepts on Object.prototype', () => {
   // Scenario: nothing planted, then keys planted one at a time. Expected: none counts, then each key counts once, and a key
   // taken away stops counting.
   it('count the keys outside the standard set', () => {
-    const root = Object.prototype as unknown as Record<string, unknown>
-
     expect(plantedKeyCount()).toBe(0)
     Object.defineProperty(Object.prototype, 'zzOne', { value: 1, configurable: true })
     Object.defineProperty(Object.prototype, 'zzTwo', { value: 2, configurable: true })
     try {
       expect(plantedKeyCount()).toBe(2)
     } finally {
-      delete root.zzOne
-      delete root.zzTwo
+      unplant(Object.prototype, 'zzOne')
+      unplant(Object.prototype, 'zzTwo')
     }
     expect(plantedKeyCount()).toBe(0)
   })
@@ -298,8 +297,7 @@ describe('the keys the WebSocket server accepts on Object.prototype', () => {
     run: () => T
   ): T => {
     const before = Object.getOwnPropertyDescriptor(Object.prototype, name)
-    if (descriptor === undefined)
-      delete (Object.prototype as unknown as Record<string, unknown>)[name]
+    if (descriptor === undefined) unplant(Object.prototype, name)
     else Object.defineProperty(Object.prototype, name, descriptor)
     try {
       return run()

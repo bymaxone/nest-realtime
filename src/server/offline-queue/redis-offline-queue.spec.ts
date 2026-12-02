@@ -239,7 +239,7 @@ describe('RedisOfflineQueue', () => {
   // zrem must not be called when no events match the acknowledge range (avoids spreading empty array).
   it('does not call zrem when acknowledge finds an empty match set', async () => {
     const { queue, client } = build()
-    const zremSpy = jest.spyOn(client as unknown as { zrem: jest.Mock }, 'zrem')
+    const zremSpy = jest.spyOn(client, 'zrem')
     await queue.acknowledge('u1', '999-999999')
     expect(zremSpy).not.toHaveBeenCalled()
     zremSpy.mockRestore()

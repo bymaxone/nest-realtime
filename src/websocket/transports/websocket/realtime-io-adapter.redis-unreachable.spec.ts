@@ -32,7 +32,7 @@ describe('RealtimeIoAdapter — Redis unreachable at boot', () => {
   it('boots and registers the adapter when Redis never answers', () => {
     const options = {
       websocket: { redisAdapter: { pubClient: unreachableClient() } }
-    } as unknown as BymaxRealtimeModuleOptions
+    } as BymaxRealtimeModuleOptions
     const app = { get: (token: symbol) => (token === REALTIME_OPTIONS_TOKEN ? options : undefined) }
 
     const server = new RealtimeIoAdapter(app as never).createIOServer(0) as Server

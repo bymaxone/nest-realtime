@@ -17,6 +17,7 @@ import type { Socket as ClientSocket } from 'socket.io-client'
 import type { IConnectionLifecycleHooks } from '../../src/server/interfaces/connection-lifecycle-hooks.interface'
 import { BymaxRealtimeWebSocketModule } from '../../src/websocket/realtime-websocket.module'
 import { RealtimeIoAdapter } from '../../src/websocket/transports/websocket/realtime-io-adapter'
+import { unplant } from '../support/builtin-plant'
 
 jest.setTimeout(20_000)
 
@@ -25,14 +26,13 @@ async function plantedValues(
   values: Record<string, unknown>,
   run: () => Promise<void>
 ): Promise<void> {
-  const root = Object.prototype as unknown as Record<string, unknown>
   for (const [name, value] of Object.entries(values)) {
     Object.defineProperty(Object.prototype, name, { value, configurable: true, writable: true })
   }
   try {
     await run()
   } finally {
-    for (const name of Object.keys(values)) delete root[name]
+    for (const name of Object.keys(values)) unplant(Object.prototype, name)
   }
 }
 
