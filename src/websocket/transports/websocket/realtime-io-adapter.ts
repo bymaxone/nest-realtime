@@ -139,6 +139,14 @@ export function policyMismatch(
 const ADAPTER_COMMANDS = ['subscribe', 'psubscribe', 'unsubscribe', 'punsubscribe'] as const
 
 /**
+ * The subscriber the Redis adapter is given: what closing it needs, the `error` listener the guard attaches, and the four
+ * commands the adapter calls, each of which may be missing on a client that does not offer it.
+ */
+type AdapterSubscriber = QuitableClient & {
+  on?: (event: 'error', listener: (error: unknown) => void) => unknown
+} & { [name in (typeof ADAPTER_COMMANDS)[number]]?: (...args: unknown[]) => unknown }
+
+/**
  * What the subscriber connection does not take from the host client. The adapter sends each
  * SUBSCRIBE once and never again, so one that is refused locally, dropped after a number of
  * retries or not restored after a reconnect leaves this instance deaf to the others: it queues
@@ -266,9 +274,8 @@ export class RealtimeIoAdapter extends IoAdapter {
       pingTimeout: wsOpts.pingTimeoutMs ?? 20_000,
       maxHttpBufferSize: wsOpts.maxHttpBufferSize ?? 1_000_000
     })
-    const mergedOpts = merged as unknown as ServerOptions
 
-    const server = super.createIOServer(port, mergedOpts) as GuardedServer
+    const server = super.createIOServer(port, merged) as GuardedServer
     installGuards(server)
     if (policy) this.installSidGuard(server)
     const isLibraryServer = port === 0 && opts?.path === undefined
@@ -383,7 +390,7 @@ export class RealtimeIoAdapter extends IoAdapter {
    * A connection error and a failed command are each logged once per connection, by class only: the
    * message of such an error can carry the host or a credential.
    */
-  private guardSubscriber(sub: QuitableClient): void {
+  private guardSubscriber(sub: AdapterSubscriber): void {
     const reported = new Set<string>()
     const report = (what: 'command' | 'connection', error: unknown): void => {
       if (reported.has(what)) return
@@ -396,15 +403,11 @@ export class RealtimeIoAdapter extends IoAdapter {
         `Redis adapter subscriber ${what} failed (${kind})`
       )
     }
-    const events = sub as unknown as {
-      on?: (event: 'error', listener: (error: unknown) => void) => void
-    }
-    events.on?.('error', (error) => report('connection', error))
-    const commands = sub as unknown as Record<string, ((...args: unknown[]) => unknown) | undefined>
+    sub.on?.('error', (error) => report('connection', error))
     for (const name of ADAPTER_COMMANDS) {
-      const original = commands[name]
+      const original = sub[name]
       if (original === undefined) continue
-      commands[name] = (...args: unknown[]) => {
+      sub[name] = (...args: unknown[]) => {
         const pending = original.apply(sub, args)
         Promise.resolve(pending).catch((error: unknown) => report('command', error))
         return pending
@@ -424,11 +427,11 @@ export class RealtimeIoAdapter extends IoAdapter {
    * is not one; reconnecting stays with the client.
    */
   private installRedisAdapter(server: { adapter: (a: unknown) => void }, pubClient: unknown): void {
-    let sub: QuitableClient | undefined
+    let sub: AdapterSubscriber | undefined
     try {
       const { createAdapter } = require('@socket.io/redis-adapter') as RedisAdapterModule
       const pub = pubClient as { duplicate: (overrides: object) => unknown }
-      sub = pub.duplicate(SUBSCRIBER_OVERRIDES) as QuitableClient
+      sub = pub.duplicate(SUBSCRIBER_OVERRIDES) as AdapterSubscriber
       this.subscribers.add(sub)
       this.guardSubscriber(sub)
       const publisher = guardPublish(pubClient as object, (error) => this.publishFailed(error))
