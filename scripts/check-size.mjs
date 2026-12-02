@@ -130,6 +130,9 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     code call taken when the shared runtime loads, measured on 2026-11-30; each budget is 30 B above.
 //     internal measures 29,160 B with every expression that carries logic kept outside a type assertion,
 //     where mutation testing reaches it, measured on 2026-12-01; its budget is 30 B above.
+//     internal measures 29,194 B and websocket 11,241 B with an own `__proto__` key left out of the copy of the
+//     options and of the blocks handed to cors, Socket.IO, cookie and the compression options, measured on
+//     2026-12-02; each budget is 30 B above.
 //
 // What an SSE application pays on the server is `server` + `internal`, since the
 // root imports the shared runtime rather than inlining it: two bundles, one
@@ -141,8 +144,8 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 // code that has to exist; the ceiling is what must never move.
 const BUDGETS = [
   { name: 'server (root facade)', path: 'dist/server/index.mjs', brotli: 265 },
-  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 29_190 },
-  { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 11_226 },
+  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 29_224 },
+  { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 11_271 },
   {
     name: 'observability (metrics contributor)',
     path: 'dist/observability/index.mjs',
