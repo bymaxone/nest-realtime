@@ -63,7 +63,7 @@ export class RealtimeTracing implements OnModuleInit {
   /** Load the API once, at start-up; a package that is not there leaves the seam inert. */
   async onModuleInit(): Promise<void> {
     try {
-      this.#api = (await import('@opentelemetry/api')) as unknown as OtelApi
+      this.#api = await import('@opentelemetry/api')
     } catch {
       // The package is not installed: the seam stays inert.
     }
