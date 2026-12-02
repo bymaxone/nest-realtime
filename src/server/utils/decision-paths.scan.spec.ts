@@ -307,6 +307,12 @@ const EXEMPT: Record<string, readonly Site[]> = {
       'the call was started by `started`, which gave it its own constructor, so the await reads no slot'
     ]
   ],
+  'websocket/transports/websocket/adapter-boot-window.ts': [
+    [
+      'newPromise',
+      'the end of the boot window; it settles with no value, and the refusal is read from a variable the window sets'
+    ]
+  ],
   'websocket/transports/websocket/guard-publish.ts': [
     ['Promise.resolve', 'attaches the handler to a publish the Redis adapter never awaits'],
     ['.catch(', 'reports a rejected publish; the promise handed back still rejects']
@@ -331,7 +337,11 @@ const EXEMPT: Record<string, readonly Site[]> = {
       'wraps the discarded command promise so its rejection is logged; it reads no answer'
     ],
     ['await Promise.allSettled', 'disposal above'],
-    ['await super.dispose', "the framework's own shutdown; no answer is read"]
+    ['await super.dispose', "the framework's own shutdown; no answer is read"],
+    [
+      'await window.ended',
+      'the end of the boot window, which carries no value; the refusal is read from the window afterwards'
+    ]
   ],
   'websocket/transports/websocket/realtime.gateway.ts': [
     [

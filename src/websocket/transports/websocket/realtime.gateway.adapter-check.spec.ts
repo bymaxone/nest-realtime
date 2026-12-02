@@ -29,6 +29,11 @@ function buildModule(optionsOverrides: Partial<BymaxRealtimeModuleOptions> = {})
   }).compile()
 }
 
+// The Redis adapter's constructor is replaced, so the subscriber stand-in below is all it is given.
+jest.mock('@socket.io/redis-adapter', () => ({ createAdapter: jest.fn().mockReturnValue({}) }), {
+  virtual: true
+})
+
 describe('RealtimeGateway', () => {
   let gateway: RealtimeGateway
 
@@ -113,6 +118,7 @@ describe('RealtimeGateway', () => {
       gateway.afterInit({ use: jest.fn() } as never)
 
       expect(() => gateway.onApplicationBootstrap()).not.toThrow()
+      expect(gateway.onApplicationBootstrap()).toBeUndefined()
     })
 
     it('only logs when websocketOnly is false', async () => {
@@ -264,5 +270,57 @@ describe('RealtimeGateway', () => {
         superSpy.mockRestore()
       }
     })
+
+    // Scenario: the server came from RealtimeIoAdapter and the Redis server refused the Redis adapter's first SUBSCRIBE.
+    // Expected: the boot fails from onApplicationBootstrap with the adapter's coded error, and an unrefused boot does
+    // not. Why: as on the SSE bus, a refusal inside the window fails the boot instead of leaving the instance deaf.
+    it.each([
+      ['refused', true],
+      ['answered', false]
+    ])(
+      'settles the boot from onApplicationBootstrap by the answer to the first SUBSCRIBE: %s',
+      async (_name, refused) => {
+        const { createAdapter } = jest.requireMock('@socket.io/redis-adapter') as {
+          createAdapter: jest.Mock
+        }
+        const reply = Object.assign(new Error('NOPERM'), { name: 'ReplyError' })
+        const sub = {
+          subscribe: jest.fn(() => (refused ? Promise.reject(reply) : Promise.resolve(1))),
+          quit: jest.fn(),
+          disconnect: jest.fn()
+        }
+        createAdapter.mockImplementationOnce((_pub: unknown, subscriber: typeof sub) => {
+          void subscriber.subscribe()
+          return {}
+        })
+        const stub: Record<string, unknown> = {
+          adapter: jest.fn(),
+          use: jest.fn(),
+          on: jest.fn(),
+          of: () => stub
+        }
+        const superSpy = jest
+          .spyOn(IoAdapter.prototype, 'createIOServer')
+          .mockReturnValue(stub as never)
+        try {
+          const pubClient = { duplicate: () => sub }
+          const app = {
+            get: jest.fn().mockReturnValue({ sse: {}, websocket: { redisAdapter: { pubClient } } })
+          }
+          const server = new RealtimeIoAdapter(app as never).createIOServer(3000)
+          gateway.afterInit(server as never)
+
+          const booting = gateway.onApplicationBootstrap()
+
+          if (refused)
+            await expect(booting).rejects.toThrow(
+              /REALTIME_REDIS_ADAPTER_FAILED.*refused SUBSCRIBE/
+            )
+          else await expect(booting).resolves.toBeUndefined()
+        } finally {
+          superSpy.mockRestore()
+        }
+      }
+    )
   })
 })

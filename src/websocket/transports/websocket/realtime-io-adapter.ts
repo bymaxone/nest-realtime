@@ -9,6 +9,7 @@ import { IoAdapter } from '@nestjs/platform-socket.io'
 import type { createAdapter as CreateAdapterFn } from '@socket.io/redis-adapter'
 import type { ServerOptions } from 'socket.io'
 import {
+  assertBuiltinsIntact,
   logEvent,
   quitWithin,
   REALTIME_ERROR_CODES,
@@ -28,6 +29,7 @@ import {
   wantsPolicy
 } from './origin-policy'
 import type { AllowRequest } from './origin-policy'
+import { AdapterBootWindow } from './adapter-boot-window'
 import { guardPublish } from './guard-publish'
 import {
   corsWithOwnNames,
@@ -176,6 +178,22 @@ function kindOf(error: unknown): string {
 
 const realtimeServers = new WeakSet<object>()
 
+/** For each server with a Redis adapter, the window in which the adapter's first SUBSCRIBE commands can refuse the boot. */
+const bootWindows = new WeakMap<object, AdapterBootWindow>()
+
+/**
+ * Waits for the end of the boot window of the server's Redis adapter, and rejects with its coded refusal when the Redis
+ * server refused a SUBSCRIBE inside it. Nothing is awaited for a server without a Redis adapter.
+ */
+export async function awaitAdapterBoot(server: unknown): Promise<void> {
+  const window = typeof server === 'object' && server !== null ? bootWindows.get(server) : undefined
+  if (window === undefined) return
+  assertBuiltinsIntact()
+  await window.ended
+  const refusal = window.refusal()
+  if (refusal !== undefined) throw refusal
+}
+
 /** The servers of an application's port and default path, which is where the library's gateway listens. */
 const libraryServers = new WeakSet<object>()
 
@@ -220,6 +238,8 @@ export class RealtimeIoAdapter extends IoAdapter {
   private readonly options: BymaxRealtimeModuleOptions
   /** The subscriber connections this adapter opened for the Redis adapter, closed with it. */
   private readonly subscribers = new Set<QuitableClient>()
+  /** The boot windows of the Redis adapters this adapter installed, ended with it. */
+  private readonly windows = new Set<AdapterBootWindow>()
   private reportedOutside = false
   private readonly tally: RealtimeMetricsTally | undefined
   private readonly publishFailures = windowedReport(
@@ -229,7 +249,7 @@ export class RealtimeIoAdapter extends IoAdapter {
         this.adapterLogger,
         'warn',
         'REALTIME_ADAPTER_PUBLISH_FAILED',
-        `Redis adapter publishes failed since the last report: ${count} (${String(last)}); other instances may not ` +
+        `Redis adapter PUBLISH commands failed since the last report: ${count} (${String(last)}); other instances may not ` +
           'have received those messages',
         { count }
       )
@@ -372,6 +392,8 @@ export class RealtimeIoAdapter extends IoAdapter {
     await super.dispose()
     const closing = [...this.subscribers].map((sub) => quitWithin(sub))
     this.subscribers.clear()
+    for (const window of this.windows) window.end()
+    this.windows.clear()
     await Promise.allSettled(closing)
     this.publishFailures.stop()
   }
@@ -390,9 +412,9 @@ export class RealtimeIoAdapter extends IoAdapter {
    * A connection error and a failed command are each logged once per connection, by class only: the
    * message of such an error can carry the host or a credential.
    */
-  private guardSubscriber(sub: AdapterSubscriber): void {
+  private guardSubscriber(sub: AdapterSubscriber, boot: AdapterBootWindow): void {
     const reported = new Set<string>()
-    const report = (what: 'command' | 'connection', error: unknown): void => {
+    const report = (what: 'command' | 'connection', error: unknown, command?: string): void => {
       if (reported.has(what)) return
       reported.add(what)
       const kind = kindOf(error)
@@ -400,7 +422,7 @@ export class RealtimeIoAdapter extends IoAdapter {
         this.adapterLogger,
         'warn',
         'REALTIME_ADAPTER_COMMAND_FAILED',
-        `Redis adapter subscriber ${what} failed (${kind})`
+        `Redis adapter subscriber ${command === undefined ? '' : `${command} `}${what} failed (${kind})`
       )
     }
     sub.on?.('error', (error) => report('connection', error))
@@ -409,7 +431,9 @@ export class RealtimeIoAdapter extends IoAdapter {
       if (original === undefined) continue
       sub[name] = (...args: unknown[]) => {
         const pending = original.apply(sub, args)
-        Promise.resolve(pending).catch((error: unknown) => report('command', error))
+        const command = name.toUpperCase()
+        Promise.resolve(pending).catch((error: unknown) => report('command', error, command))
+        if (name === 'subscribe' || name === 'psubscribe') boot.track(command, pending)
         return pending
       }
     }
@@ -428,15 +452,20 @@ export class RealtimeIoAdapter extends IoAdapter {
    */
   private installRedisAdapter(server: { adapter: (a: unknown) => void }, pubClient: unknown): void {
     let sub: AdapterSubscriber | undefined
+    const boot = new AdapterBootWindow(RealtimeIoAdapter.name)
     try {
       const { createAdapter } = require('@socket.io/redis-adapter') as RedisAdapterModule
       const pub = pubClient as { duplicate: (overrides: object) => unknown }
       sub = pub.duplicate(SUBSCRIBER_OVERRIDES) as AdapterSubscriber
       this.subscribers.add(sub)
-      this.guardSubscriber(sub)
+      this.guardSubscriber(sub, boot)
       const publisher = guardPublish(pubClient as object, (error) => this.publishFailed(error))
       server.adapter(createAdapter(publisher as never, sub as never))
+      boot.seal()
+      this.windows.add(boot)
+      bootWindows.set(server, boot)
     } catch (err) {
+      boot.end()
       // A connection opened for an adapter that failed to install has no owner left to close it.
       if (sub !== undefined) {
         this.subscribers.delete(sub)

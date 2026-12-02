@@ -7,6 +7,15 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+### Changed
+
+- **A Redis server that refuses the WebSocket adapter's first SUBSCRIBE now fails the boot.**
+  - Before: when the adapter's subscriber was refused, such as by an ACL without the permission, the application booted, logged `REALTIME_ADAPTER_COMMAND_FAILED`, and that instance silently received nothing the others emitted.
+  - After: an error reply to the first SUBSCRIBE or PSUBSCRIBE within 2,000 ms of the install rejects the boot with `REALTIME_REDIS_ADAPTER_FAILED`, as the SSE bus already did. A failure that is not an error reply, no answer in that time, and a refusal after it keep the old behavior: the boot goes on and the event is logged.
+  - **Apply to a derived backend:** if a deployment boots against a Redis user without the subscribe permission, grant it before upgrading; the application no longer starts without it.
+- **The adapter subscriber's warning and refusal name the command.** The warning reads `Redis adapter subscriber SUBSCRIBE command failed (...)`, and the publish warning reads `Redis adapter PUBLISH commands failed since the last report`. The command name is a fixed constant of the library; no text of the client is added.
+  - **Apply to a derived backend:** if you match these log lines, update the match.
+
 ## [1.3.1] - 2026-12-02
 
 ### Fixed
