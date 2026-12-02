@@ -118,6 +118,7 @@ describe('RealtimeGateway', () => {
       gateway.afterInit({ use: jest.fn() } as never)
 
       expect(() => gateway.onApplicationBootstrap()).not.toThrow()
+      expect(gateway.onApplicationBootstrap()).toBeUndefined()
     })
 
     it('only logs when websocketOnly is false', async () => {

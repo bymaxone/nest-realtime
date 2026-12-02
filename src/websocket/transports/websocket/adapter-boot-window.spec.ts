@@ -163,4 +163,65 @@ describe('AdapterBootWindow', () => {
     window.end()
     created.mockRestore()
   })
+
+  // Scenario: a command is answered before the install has issued the next one. Expected: the window stays open and the
+  // later command's refusal still fails the boot. Why: the window may end only once the install is sealed.
+  it('stays open for a command issued after an earlier one was answered', async () => {
+    const window = new AdapterBootWindow('RealtimeIoAdapter')
+    window.track('PSUBSCRIBE', Promise.resolve(1))
+    await Promise.resolve()
+    await Promise.resolve()
+    window.track('SUBSCRIBE', Promise.reject(replyError('NOPERM')))
+    window.seal()
+
+    expect((await outcome(window))?.message).toContain('refused SUBSCRIBE')
+  })
+
+  // Scenario: the install is sealed while two commands are open and one is answered. Expected: the window waits for
+  // the other, whose refusal fails the boot. Why: the window ends when every command is answered, not the first.
+  it('waits for every open command once sealed', async () => {
+    const window = new AdapterBootWindow('RealtimeIoAdapter')
+    const first = deferred()
+    const second = deferred()
+    window.track('PSUBSCRIBE', first.promise)
+    window.track('SUBSCRIBE', second.promise)
+    window.seal()
+
+    first.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+    second.reject(replyError('NOPERM'))
+
+    expect((await outcome(window))?.message).toContain('refused SUBSCRIBE')
+  })
+
+  // Scenario: end is called twice, the first time with a refusal. Expected: the refusal stands. Why: the first end
+  // decides the window; a later stop must not erase what the server answered.
+  it('keeps the refusal when it is ended again', async () => {
+    const window = new AdapterBootWindow('RealtimeIoAdapter')
+    window.track('SUBSCRIBE', Promise.reject(replyError('NOPERM')))
+    window.seal()
+    await window.ended
+
+    window.end()
+
+    expect(window.refusal()?.message).toContain('refused SUBSCRIBE')
+  })
+
+  // Scenario: a command is tracked after the window ended. Expected: its answer is never read. Why: nothing can change
+  // after the end, and a late command must not be touched.
+  it('does not read a command tracked after the window ended', () => {
+    const window = new AdapterBootWindow('RealtimeIoAdapter')
+    window.end()
+    const read = jest.fn()
+
+    window.track('SUBSCRIBE', {
+      get then() {
+        read()
+        return undefined
+      }
+    })
+
+    expect(read).not.toHaveBeenCalled()
+  })
 })
