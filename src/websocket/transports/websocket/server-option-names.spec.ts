@@ -424,6 +424,46 @@ describe('corsWithOwnNames and serverOptionsWithOwnNames', () => {
     expect(second[1]).toBe(false)
   })
 
+  // Scenario: a cors block, server options, cookie, deflate and compression blocks that each carry an own `__proto__`
+  // key (as JSON.parse makes it), and a cors function that answers one. Expected: the copy handed on has no such key,
+  // and the merge `cors` and engine.io do (`assign`) leaves the target with its own prototype and no foreign names.
+  it('hands on no own __proto__ key, so a merge cannot take a prototype from it', () => {
+    const parsed = (text: string): Record<string, unknown> =>
+      JSON.parse(`{"origin":"https://a.example","__proto__":{"methods":"FOREIGN"},${text}}`)
+    const merged = (copy: unknown): Record<string, unknown> =>
+      Object.assign({}, { origin: '*' }, copy as object)
+    const clean = (target: Record<string, unknown>): void => {
+      expect(Object.getPrototypeOf(target)).toBe(Object.prototype)
+      expect(target.methods).toBeUndefined()
+    }
+
+    const cors = corsWithOwnNames(parsed('"credentials":true'))
+    expect(Object.keys(cors as object)).not.toContain('__proto__')
+    clean(merged(cors))
+
+    const answers: unknown[][] = []
+    ;(
+      corsWithOwnNames((_request: unknown, done: (error: unknown, options?: unknown) => void) =>
+        done(null, parsed('"credentials":true'))
+      ) as (request: unknown, done: (...args: unknown[]) => void) => void
+    )('request', (...args) => answers.push(args))
+    clean(merged((answers[0] as unknown[])[1]))
+
+    const server = serverOptionsWithOwnNames(
+      JSON.parse(
+        '{"pingTimeout":1,"__proto__":{"methods":"FOREIGN"},' +
+          '"cookie":{"name":"c","__proto__":{"methods":"FOREIGN"}},' +
+          '"perMessageDeflate":{"threshold":1,"__proto__":{"methods":"FOREIGN"}},' +
+          '"httpCompression":{"threshold":1,"__proto__":{"methods":"FOREIGN"}}}'
+      )
+    )
+    for (const part of [server, server.cookie, server.perMessageDeflate, server.httpCompression]) {
+      expect(Object.keys(part as object)).not.toContain('__proto__')
+      clean(merged(part))
+    }
+    expect(server.pingTimeout).toBe(1)
+  })
+
   // Scenario: server options with some names set, and one the lists do not hold. Expected: the same, without losing the
   // one that is not listed.
   it('give the server options an own key for each name and keep the rest', () => {

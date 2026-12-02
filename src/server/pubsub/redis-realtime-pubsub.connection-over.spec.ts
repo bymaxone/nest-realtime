@@ -4,8 +4,8 @@
  * @layer test
  */
 import { EventEmitter } from 'node:events'
-import type Redis from 'ioredis'
 import { settlesInThisTurn } from '../../../test/support/settles-in-this-turn'
+import { redisFake } from '../../../test/support/redis-fake'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 
 /** How long the adapter waits for the publisher before it boots without it. */
@@ -36,7 +36,7 @@ describe('the end of a first connection attempt', () => {
         doNotFake: ['setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask']
       })
       const pub = connecting('connecting')
-      const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
+      const pubsub = new RedisRealtimePubSub({ client: redisFake(pub) })
 
       const waiting = settlesInThisTurn(() => {
         const settling = settled(pubsub)
@@ -56,7 +56,7 @@ describe('the end of a first connection attempt', () => {
       doNotFake: ['setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask']
     })
     const pub = connecting('connecting')
-    const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
+    const pubsub = new RedisRealtimePubSub({ client: redisFake(pub) })
 
     const outcome = await settlesInThisTurn(() => settled(pubsub))
     expect(outcome).toEqual({ status: 'pending' })
@@ -67,7 +67,7 @@ describe('the end of a first connection attempt', () => {
 
   it('does not wait on a client that is not connecting', async () => {
     const pub = connecting('ready')
-    const pubsub = new RedisRealtimePubSub({ client: pub as unknown as Redis })
+    const pubsub = new RedisRealtimePubSub({ client: redisFake(pub) })
 
     expect(await settlesInThisTurn(() => settled(pubsub))).toEqual({
       status: 'fulfilled',

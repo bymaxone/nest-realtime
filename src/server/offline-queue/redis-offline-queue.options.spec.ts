@@ -8,10 +8,10 @@
  * which leaves untrimmed entries or a key with no expiry. A numeric string concatenates in
  * `-(maxPerUser + 1)`. Each is refused at construction instead, where the host can see it.
  */
-import type { Redis } from 'ioredis'
+import { redisFake } from '../../../test/support/redis-fake'
 import { RedisOfflineQueue } from './redis-offline-queue'
 
-const client = {} as unknown as Redis
+const client = redisFake({})
 
 /** The ceilings: what Redis accepts for `EXPIRE` is measured, and a queue past 100,000 events per user is memory, not a queue. */
 const MAX_PER_USER_CEILING = 100_000
@@ -84,7 +84,7 @@ describe.each(CASES)('RedisOfflineQueue $name', ({ name, least, most }) => {
       exec: jest.fn().mockResolvedValue([])
     }
     const queue = new RedisOfflineQueue({
-      client: { pipeline: jest.fn().mockReturnValue(pipeline) } as unknown as Redis,
+      client: redisFake({ pipeline: jest.fn().mockReturnValue(pipeline) }),
       [name]: value
     } as never)
 

@@ -10,7 +10,7 @@ import { assertBuiltinsIntact } from './builtin-baseline'
 import { readHostKey } from './read-host-key'
 import { realtimeError } from './realtime-error'
 import { absorbed, shielded } from './within-deadline'
-import { defineProperty } from './captured-builtins'
+import { create, defineProperty } from './captured-builtins'
 
 /**
  * True when a trait carries no identity.
@@ -98,7 +98,9 @@ function absorbRejection(value: unknown): void {
 
 /** The fields of a result the library keeps, besides the tenant: the ones it names, read once and left out when absent. */
 function keepByName(auth: AuthenticationResult): AuthenticationResult {
-  const kept = { __proto__: null } as unknown as AuthenticationResult
+  // `create(null)` and not a `{ __proto__: null }` literal: a literal written into a typed binding is checked for names,
+  // and `__proto__` in one sets the prototype, it is not a property of the type.
+  const kept: Partial<AuthenticationResult> = create(null)
   for (const key of ['userId', 'roles', 'rooms', 'metadata'] as const) {
     const value: unknown = readHostKey(auth, key)
     if (value === undefined) continue
@@ -112,7 +114,9 @@ function keepByName(auth: AuthenticationResult): AuthenticationResult {
       configurable: true
     } as PropertyDescriptor)
   }
-  return kept
+  // A field the host did not supply is left out, so the record is a `Partial` until the checks that follow
+  // (`assertIdentityIsNotBlank` and the shape checks) have tested what is there.
+  return kept as AuthenticationResult
 }
 
 /**

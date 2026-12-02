@@ -6,6 +6,7 @@ import { inspect } from 'node:util'
 import RedisMock from 'ioredis-mock'
 import type { Redis } from 'ioredis'
 import type { OfflineQueuedEvent } from '../interfaces/offline-queue-storage.interface'
+import { redisFake } from '../../../test/support/redis-fake'
 import { RedisOfflineQueue } from './redis-offline-queue'
 
 /** Minimal pipeline fake — implement only the methods append uses. */
@@ -21,9 +22,9 @@ function makeFakePipeline(execResult: [Error | null, unknown][] | null) {
 /** Wrap a fake pipeline factory into a minimal fake Redis client. Cast once at boundary. */
 function fakeClientWithPipeline(execResult: [Error | null, unknown][] | null): Redis {
   const pipeline = makeFakePipeline(execResult)
-  return {
+  return redisFake({
     pipeline: jest.fn().mockReturnValue(pipeline)
-  } as unknown as Redis
+  })
 }
 
 function mkEvent(id: string, event = 'foo'): OfflineQueuedEvent {
@@ -31,7 +32,7 @@ function mkEvent(id: string, event = 'foo'): OfflineQueuedEvent {
 }
 
 // Shared client reset between tests — ioredis-mock uses a global in-process store.
-const sharedClient = new RedisMock() as unknown as Redis
+const sharedClient = redisFake(new RedisMock())
 
 beforeEach(async () => {
   await sharedClient.flushall()
@@ -248,7 +249,7 @@ describe('RedisOfflineQueue', () => {
     // queue is referenced from the module options, so exposing the client leads
     // a structured logger or an error reporter straight to the credentials.
     const password = 'r3d1s-canary'
-    const client = { options: { password } } as unknown as Redis
+    const client = redisFake({ options: { password } })
     const queue = new RedisOfflineQueue({ client })
 
     expect(JSON.stringify(queue)).not.toContain(password)

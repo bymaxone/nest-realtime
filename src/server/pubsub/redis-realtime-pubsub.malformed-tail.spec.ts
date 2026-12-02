@@ -4,8 +4,8 @@
  * @layer test
  */
 import { Logger } from '@nestjs/common'
-import type { Redis } from 'ioredis'
 import IORedisMock from 'ioredis-mock'
+import { redisFake } from '../../../test/support/redis-fake'
 import { RedisRealtimePubSub } from './redis-realtime-pubsub'
 
 const report = (count: number) =>
@@ -15,7 +15,7 @@ const report = (count: number) =>
 async function burst(channel: string) {
   const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
-  const client = new IORedisMock() as unknown as Redis
+  const client = redisFake(new IORedisMock())
   const pubsub = new RedisRealtimePubSub({ client, channel })
   const unsubscribe = await pubsub.subscribe(jest.fn())
   jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })

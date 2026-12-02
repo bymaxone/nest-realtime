@@ -83,7 +83,8 @@ function withOwn(names: readonly string[], base: object): Record<string, unknown
   const held = clean.keys(base)
   for (let i = 0; i < held.length; i += 1) {
     const name = held[i] as string
-    own[name] = (base as Record<string, unknown>)[name]
+    // The copy is read by `assign`, which would take an own `__proto__` as the prototype of its target.
+    if (name !== '__proto__') own[name] = (base as Record<string, unknown>)[name]
   }
   return own
 }
