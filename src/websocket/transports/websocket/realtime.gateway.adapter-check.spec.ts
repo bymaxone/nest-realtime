@@ -278,7 +278,7 @@ describe('RealtimeGateway', () => {
       ['refused', true],
       ['answered', false]
     ])(
-      'fails the boot from onApplicationBootstrap when the first SUBSCRIBE is %s',
+      'settles the boot from onApplicationBootstrap by the answer to the first SUBSCRIBE: %s',
       async (_name, refused) => {
         const { createAdapter } = jest.requireMock('@socket.io/redis-adapter') as {
           createAdapter: jest.Mock
