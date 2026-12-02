@@ -1640,7 +1640,8 @@ First published release.
   rather than by the manual sweep that raised the NestJS floors — that sweep
   asked about NestJS and never put the same question to the other ten peers.
 
-[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/bymaxone/nest-realtime/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/bymaxone/nest-realtime/compare/v1.2.40...v1.3.0
 [1.2.40]: https://github.com/bymaxone/nest-realtime/compare/v1.2.39...v1.2.40
 [1.2.39]: https://github.com/bymaxone/nest-realtime/compare/v1.2.38...v1.2.39
