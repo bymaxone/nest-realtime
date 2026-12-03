@@ -1,10 +1,10 @@
 /**
- * @fileoverview Behaviour specs for four coded log events whose emit was asserted only by message text.
+ * @fileoverview Behaviour specs for four coded log events: each is logged under its `event` code.
  * @layer infrastructure
  *
  * Each case drives the real path that logs the event and captures the line from the logger. The
- * assertion is on the `event` code and its key fields, which is what an operator's alert keys on. A
- * rewritten message passes a message-only assertion; a changed or dropped code does not pass this one.
+ * assertion is on the `event` code and its key fields, which is what an operator's alert keys on, so a
+ * changed or dropped code fails here even when the message text is unchanged.
  */
 import { Logger } from '@nestjs/common'
 import {
