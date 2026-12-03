@@ -2572,9 +2572,9 @@ Proxies/load balancers with timeout < 30s will drop SSE connections during silen
 
 Events for the same user are delivered in order. Cross-event/cross-user ordering is not guaranteed (especially in multi-instance pub/sub mode).
 
-### 18.7 No server-side backpressure
+### 18.7 The producer is not slowed, and a slow SSE client is bounded
 
-If the client is slow and the server emits fast, events may accumulate in the RxJS Subject buffer. The lib does not block the producer. Recommendation: emit moderately (do not use realtime for high-frequency streams — use HTTP polling or another solution).
+The library does not block the producer: an emit does not wait for a slow client. On SSE, each connection is bounded instead: when the events and bytes queued for it pass `sse.maxQueuedEvents` or `sse.maxQueuedBytes`, or its socket takes no byte for `sse.stallHeartbeats` heartbeats in a row, only that connection is closed with the reason `REALTIME_SLOW_CONSUMER`, and the client reconnects and replays from `Last-Event-ID`. A connection whose response has no socket to measure is not bounded (README, the SSE backpressure paragraph). Recommendation: emit moderately (do not use realtime for high-frequency streams — use HTTP polling or another solution).
 
 ### 18.8 WebSocket fallback transports
 

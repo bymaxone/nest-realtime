@@ -7,17 +7,29 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-03
+
+### Fixed
+
+- **An own `__proto__` key in the options is dropped before it reaches a third party.**
+  - Before: options parsed from JSON could carry an own `__proto__` key, and the copy handed to a third party's `assign` could take it as the prototype of its target.
+  - After: the key is left out of the copy of the options and of the blocks passed on, so it is read as no option.
+  - **Apply to a derived backend:** nothing to change; upgrade and restart.
+
 ### Changed
 
 - **A Redis server that refuses the WebSocket adapter's first SUBSCRIBE now fails the boot.**
   - Before: when the adapter's subscriber was refused, such as by an ACL without the permission, the application booted, logged `REALTIME_ADAPTER_COMMAND_FAILED`, and that instance silently received nothing the others emitted.
   - After: an error reply to the first SUBSCRIBE or PSUBSCRIBE within 2,000 ms of the install rejects the boot with `REALTIME_REDIS_ADAPTER_FAILED`, as the SSE bus already did. A failure that is not an error reply, no answer in that time, and a refusal after it keep the old behavior: the boot goes on and the event is logged.
   - **Apply to a derived backend:** if a deployment boots against a Redis user without the subscribe permission, grant it before upgrading; the application no longer starts without it.
+  - **Public type change:** `RealtimeGateway.onApplicationBootstrap()` now returns `Promise<void> | undefined` instead of `void`. A subclass that overrides it with `(): void`, such as one installed with `overrideProvider(RealtimeGateway).useClass(...)`, stops compiling (TS2416). Give the override the new return type, and return `super.onApplicationBootstrap()` from it: an override that does not call it loses the boot refusal.
 - **The adapter subscriber's warning and refusal name the command.** The warning reads `Redis adapter subscriber SUBSCRIBE command failed (...)`, and the publish warning reads `Redis adapter PUBLISH commands failed since the last report`. The command name is a fixed constant of the library; no text of the client is added.
   - **Apply to a derived backend:** if you match these log lines, update the match.
 
 - **The SSE bus's reduced Redis error names the command.** The message of a rejected `PUBLISH` or `SUBSCRIBE` now ends with ` on PUBLISH` or ` on SUBSCRIBE`, for example `the Redis server replied NOPERM on SUBSCRIBE`. The name is a fixed constant of the library; no text of the client is added. A failure of the connection itself names no command.
   - **Apply to a derived backend:** if you match the old message text, such as `the Redis client failed`, match the start of the text or add the suffix.
+- **Internal: the private `as const` tables are now pinned whole by a spec, and the operand of a type assertion around logic is now visible to mutation testing.** The mutation tool generates no mutants inside `expr as T`, so logic under a cast was never tested. The casts around logic are now the angle-bracket form or hold their operand in a typed binding, and the tables are checked whole. This item changes no runtime logic, no declaration file and no package export.
+  - **Apply to a derived backend:** nothing to change.
 
 ## [1.3.1] - 2026-12-02
 
@@ -1652,7 +1664,8 @@ First published release.
   rather than by the manual sweep that raised the NestJS floors — that sweep
   asked about NestJS and never put the same question to the other ten peers.
 
-[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/bymaxone/nest-realtime/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/bymaxone/nest-realtime/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/bymaxone/nest-realtime/compare/v1.2.40...v1.3.0
 [1.2.40]: https://github.com/bymaxone/nest-realtime/compare/v1.2.39...v1.2.40
