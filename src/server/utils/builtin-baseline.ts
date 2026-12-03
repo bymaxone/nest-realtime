@@ -178,8 +178,8 @@ const ABSENT: readonly BuiltinSlot[] = [
 
 /** The prototypes behind `for...of`, spread and destructuring, which no name in the source calls. */
 function iteratorSlots(): BuiltinSlot[] {
-  const arrayIterator: unknown = Object.getPrototypeOf([][Symbol.iterator]())
-  const stringIterator: unknown = Object.getPrototypeOf(''[Symbol.iterator]())
+  const arrayIterator: unknown = Object.getPrototypeOf(Array()[Symbol.iterator]())
+  const stringIterator: unknown = Object.getPrototypeOf(String()[Symbol.iterator]())
   const setIterator: unknown = Object.getPrototypeOf(new Set()[Symbol.iterator]())
   const mapIterator: unknown = Object.getPrototypeOf(new Map()[Symbol.iterator]())
   return [
