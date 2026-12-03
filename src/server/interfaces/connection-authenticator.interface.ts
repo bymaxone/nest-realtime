@@ -62,6 +62,13 @@ export interface AuthenticationResult {
    * The authenticated account. Must be a non-empty string: a blank one indexes
    * every such connection under a single key and joins them all to the room
    * `user:`, so it is refused at connection bootstrap rather than registered.
+   *
+   * Must be unique across tenants, not only inside one. The `user:{userId}` room, the
+   * connection registry, the SSE replay buffer and the offline queue are all keyed on
+   * `userId` alone, so two tenants that each have a user `42` share one room, one replay
+   * ring and one offline queue: an event for one reaches the other, live and again when a
+   * reconnecting client replays what it missed. When ids are only unique per tenant,
+   * return a composite such as `${tenantId}:${id}` here.
    */
   readonly userId: string
   /**
