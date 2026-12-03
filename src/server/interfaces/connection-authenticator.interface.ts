@@ -68,7 +68,8 @@ export interface AuthenticationResult {
    * `userId` alone, so two tenants that each have a user `42` share one room, one replay
    * ring and one offline queue: an event for one reaches the other, live and again when a
    * reconnecting client replays what it missed. When ids are only unique per tenant,
-   * return a composite such as `${tenantId}:${id}` here.
+   * return an unambiguous composite such as `JSON.stringify([tenantId, id])` here; a plain
+   * `${tenantId}:${id}` join collides when either part can contain the separator.
    */
   readonly userId: string
   /**
