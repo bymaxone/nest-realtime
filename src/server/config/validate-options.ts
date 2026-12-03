@@ -133,7 +133,7 @@ function validateHookTimeout(options: BymaxRealtimeModuleOptions): void {
 const MAX_INTERVAL_SECONDS = Math.floor(MAX_TIMER_MS / 1000)
 
 /** The integer options of the re-authentication policy, the least each may be and, for a timer, the most. */
-const REAUTH_INTEGER_OPTIONS = [
+export const REAUTH_INTEGER_OPTIONS = [
   ['intervalSeconds', 1, MAX_INTERVAL_SECONDS],
   ['cacheTtlMs', 0, undefined],
   ['revalidateTimeoutMs', 1, MAX_TIMER_MS],
@@ -175,7 +175,11 @@ function validateSseOptions(options: BymaxRealtimeModuleOptions): void {
   assertInteger('sse.replayBufferSize', sse?.replayBufferSize, 0, MAX_REPLAY_EVENTS)
   assertInteger('sse.replayTtlMs', sse?.replayTtlMs, 1, MAX_TIMER_MS)
   assertInteger('sse.replayMaxIdleUsers', sse?.replayMaxIdleUsers, 1)
-  for (const name of ['maxQueuedBytes', 'maxQueuedEvents', 'stallHeartbeats'] as const) {
+  for (const name of [
+    'maxQueuedBytes',
+    'maxQueuedEvents',
+    'stallHeartbeats'
+  ] satisfies (keyof NonNullable<BymaxRealtimeModuleOptions['sse']>)[]) {
     const value: unknown = sse?.[name]
     if (value !== undefined && !(typeof value === 'number' && isSafeInteger(value) && value >= 0)) {
       throw realtimeError(

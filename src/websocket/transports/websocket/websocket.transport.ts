@@ -61,7 +61,7 @@ const DEFAULT_MAX_CONNECTIONS_PER_USER = 5
  */
 @Injectable()
 export class WebSocketTransport implements ITransport {
-  readonly kind = 'websocket' as const
+  readonly kind = <'websocket'>'websocket'
   private readonly logger = new Logger(WebSocketTransport.name)
   /** Nullable until the gateway's afterInit wires the instance. */
   private server: Server | null = null
@@ -314,7 +314,7 @@ export class WebSocketTransport implements ITransport {
       tenantId: record.tenantId,
       roles: record.originalAuth.roles,
       metadata: record.originalAuth.metadata,
-      transport: 'websocket' as const,
+      transport: <'websocket'>'websocket',
       ip: record.ip,
       userAgent: record.userAgent,
       connectedAt: record.connectedAt,

@@ -52,7 +52,7 @@ interface Outcomes {
  */
 @Injectable()
 export class CompositeTransport implements ITransport {
-  readonly kind = 'sse' as const
+  readonly kind = <'sse'>'sse'
   private readonly logger = new Logger(CompositeTransport.name)
 
   constructor(

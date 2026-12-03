@@ -390,7 +390,7 @@ function buildResolver(
 }
 
 /** The hook table of a host that gave none: it holds no hook and has no prototype to inherit one from. */
-const NO_HOOKS = { __proto__: null } as IConnectionLifecycleHooks
+const NO_HOOKS = <IConnectionLifecycleHooks>{ __proto__: null }
 
 /** A host array copied, or the value as it is when it is not an array, so the checks that follow can refuse it. */
 const copied = (value: unknown): unknown => (isArray(value) ? [...(value as unknown[])] : value)

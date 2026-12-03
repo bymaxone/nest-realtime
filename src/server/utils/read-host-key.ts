@@ -19,7 +19,7 @@ function isPlanted(source: object, key: string): boolean {
   let holder: object | null = source
   while (holder !== null) {
     const owned: unknown = apply(hasOwnProperty, holder, [key])
-    if (owned as boolean) break
+    if (<boolean>owned) break
     holder = getPrototypeOf(holder) as object | null
   }
   return holder !== null && holder !== source && getPrototypeOf(holder) === null

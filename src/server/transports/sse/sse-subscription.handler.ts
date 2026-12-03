@@ -146,7 +146,7 @@ function buildMeta(record: ConnectionRecord) {
     tenantId: record.tenantId,
     roles: record.originalAuth.roles,
     metadata: record.originalAuth.metadata,
-    transport: 'sse' as const,
+    transport: <'sse'>'sse',
     ip: record.ip,
     userAgent: record.userAgent,
     connectedAt: record.connectedAt

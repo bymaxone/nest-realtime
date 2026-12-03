@@ -76,7 +76,7 @@ const SENTINEL_RETRY_MS = 1_000
 const SENTINEL_COMMAND_TIMEOUT_MS = 5_000
 
 /** The events that name a status other than connecting: each ends a first connection attempt. */
-const CONNECTION_OVER = ['ready', 'close', 'reconnecting', 'end'] as const
+export const CONNECTION_OVER = ['ready', 'close', 'reconnecting', 'end'] as const
 
 /** Options for RedisRealtimePubSub. */
 export interface RedisRealtimePubSubOptions {
@@ -420,7 +420,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
           assertBuiltinsIntact()
           try {
             await first
-            return 'subscribed' as const
+            return <'subscribed'>'subscribed'
           } catch (err) {
             if (isErrorReply(err)) throw redisFailure(err, 'SUBSCRIBE')
             // The last statement before an object return, which asks the object for a `then`.
