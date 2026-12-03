@@ -15,6 +15,10 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
   - Before: options parsed from JSON could carry an own `__proto__` key, and the copy handed to a third party's `assign` could take it as the prototype of its target.
   - After: the key is left out of the copy of the options and of the blocks passed on, so it is read as no option.
   - **Apply to a derived backend:** nothing to change; upgrade and restart.
+- **A boot refused by the Redis server releases the WebSocket adapter's subscriber connection.**
+  - Before: when the adapter's first SUBSCRIBE was refused and the boot failed with `REALTIME_REDIS_ADAPTER_FAILED`, the subscriber connection the adapter had opened stayed open until `app.close()`, while the SSE bus already released its own.
+  - After: that rejection disconnects the subscriber the library opened. The `pubClient` you pass is the caller's and is never closed by the library.
+  - **Apply to a derived backend:** nothing to change; upgrade and restart.
 
 ### Changed
 

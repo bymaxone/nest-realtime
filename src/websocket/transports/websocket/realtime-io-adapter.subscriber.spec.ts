@@ -185,6 +185,44 @@ describe('RealtimeIoAdapter subscriber connection', () => {
       ])
     })
 
+    // Scenario: the boot is refused by the server's error reply. Expected: the subscriber the library duplicated is
+    // disconnected once, and the caller's own client is neither quit nor disconnected. A later dispose does not close
+    // the subscriber a second time. Why: a boot that fails never reaches the close of the application on its own, and
+    // the SSE bus releases its subscriber on the same refusal.
+    it('releases the subscriber it opened when the boot is refused, and never the caller client', async () => {
+      const sub = subscriber()
+      sub.subscribe.mockRejectedValue(new ReplyError('NOPERM no permissions'))
+      const pub = callerClient(sub)
+      createAdapter.mockImplementationOnce((_pub: unknown, subscriber: Subscriber) => {
+        void subscriber.subscribe('channel')
+        return {}
+      })
+      const adapter = adapterOver(pub)
+      const server = adapter.createIOServer(0)
+
+      await expect(adapterBootRefusal(server)).resolves.toBeInstanceOf(Error)
+      expect(sub.disconnect).toHaveBeenCalledTimes(1)
+      await adapter.dispose()
+
+      expect(sub.disconnect).toHaveBeenCalledTimes(1)
+      expect(sub.quit).not.toHaveBeenCalled()
+      expect(pub.quit).not.toHaveBeenCalled()
+      expect(pub.disconnect).not.toHaveBeenCalled()
+    })
+
+    // Scenario: the boot goes on, because the answer was no error reply. Expected: the subscriber stays open until the
+    // adapter closes. Why: the release belongs to the refusal and to nothing else.
+    it('keeps the subscriber when the boot is not refused', async () => {
+      const sub = subscriber(async () => 'OK')
+      const { adapter, server } = bootWith(sub, 'subscribe')
+
+      await expect(adapterBootRefusal(server)).resolves.toBeUndefined()
+      expect(sub.disconnect).not.toHaveBeenCalled()
+      await adapter.dispose()
+
+      expect(sub.quit).toHaveBeenCalledTimes(1)
+    })
+
     // Scenario: the refused command is the PSUBSCRIBE. Expected: it names PSUBSCRIBE. Why: the adapter sends both, and
     // the operator has to know which one was refused.
     it('refuses the boot on a PSUBSCRIBE the server refused', async () => {
