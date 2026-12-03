@@ -176,17 +176,24 @@ const ABSENT: readonly BuiltinSlot[] = [
   [Function.prototype, 'then']
 ]
 
-/** The prototypes behind `for...of`, spread and destructuring, which no name in the source calls. */
+/** The method every iterator prototype is listed by. */
+const NEXT = 'next'
+
+/**
+ * The prototypes behind `for...of`, spread and destructuring, which no name in the source calls. The array and the string
+ * iterator come from values this module already holds, so no global constructor is read and no literal exists only to be
+ * iterated.
+ */
 function iteratorSlots(): BuiltinSlot[] {
-  const arrayIterator: unknown = Object.getPrototypeOf(Array()[Symbol.iterator]())
-  const stringIterator: unknown = Object.getPrototypeOf(String()[Symbol.iterator]())
+  const arrayIterator: unknown = Object.getPrototypeOf(NAMED[Symbol.iterator]())
+  const stringIterator: unknown = Object.getPrototypeOf(NEXT[Symbol.iterator]())
   const setIterator: unknown = Object.getPrototypeOf(new Set()[Symbol.iterator]())
   const mapIterator: unknown = Object.getPrototypeOf(new Map()[Symbol.iterator]())
   return [
-    [arrayIterator as object, 'next'],
-    [stringIterator as object, 'next'],
-    [setIterator as object, 'next'],
-    [mapIterator as object, 'next']
+    [arrayIterator as object, NEXT],
+    [stringIterator as object, NEXT],
+    [setIterator as object, NEXT],
+    [mapIterator as object, NEXT]
   ]
 }
 
