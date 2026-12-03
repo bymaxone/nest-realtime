@@ -179,19 +179,24 @@ function kindOf(error: unknown): string {
 const realtimeServers = new WeakSet<object>()
 
 /** For each server with a Redis adapter, the window in which the adapter's first SUBSCRIBE commands can refuse the boot. */
-const bootWindows = new WeakMap<object, AdapterBootWindow>()
+const bootWindows = new WeakMap<object, { window: AdapterBootWindow; release: () => void }>()
 
 /**
  * Waits for the end of the boot window of the server's Redis adapter, and rejects with its coded refusal when the Redis
  * server refused a SUBSCRIBE inside it. Nothing is awaited for a server without a Redis adapter.
  */
 export async function awaitAdapterBoot(server: unknown): Promise<void> {
-  const window = typeof server === 'object' && server !== null ? bootWindows.get(server) : undefined
-  if (window === undefined) return
+  const booting =
+    typeof server === 'object' && server !== null ? bootWindows.get(server) : undefined
+  if (booting === undefined) return
   assertBuiltinsIntact()
+  const { window, release } = booting
   await window.ended
   const refusal = window.refusal()
-  if (refusal !== undefined) throw refusal
+  if (refusal === undefined) return
+  // A boot that fails never reaches the close of the application, so the subscriber is released here.
+  release()
+  throw refusal
 }
 
 /** The servers of an application's port and default path, which is where the library's gateway listens. */
@@ -445,6 +450,16 @@ export class RealtimeIoAdapter extends IoAdapter {
     this.publishFailures(({ count }) => ({ count: count + 1, last: kindOf(error) }))
   }
 
+  /** Disconnects a subscriber this adapter opened and forgets it; a failed release is not reported, the failure that caused it is. */
+  private releaseSubscriber(sub: AdapterSubscriber): void {
+    this.subscribers.delete(sub)
+    try {
+      sub.disconnect()
+    } catch {
+      // The refusal or the install failure is the one to report; a failed release must not replace it.
+    }
+  }
+
   /**
    * Install `@socket.io/redis-adapter`. A deterministic failure fails the boot: a
    * silent single-instance server drops cross-node messages. An unreachable Redis
@@ -463,18 +478,12 @@ export class RealtimeIoAdapter extends IoAdapter {
       server.adapter(createAdapter(publisher as never, sub as never))
       boot.seal()
       this.windows.add(boot)
-      bootWindows.set(server, boot)
+      const opened = sub
+      bootWindows.set(server, { window: boot, release: () => this.releaseSubscriber(opened) })
     } catch (err) {
       boot.end()
       // A connection opened for an adapter that failed to install has no owner left to close it.
-      if (sub !== undefined) {
-        this.subscribers.delete(sub)
-        try {
-          sub.disconnect()
-        } catch {
-          // The install failure below is the one to report; a failed release must not replace it.
-        }
-      }
+      if (sub !== undefined) this.releaseSubscriber(sub)
       throw realtimeError(
         REALTIME_ERROR_CODES.REDIS_ADAPTER_FAILED,
         'websocket.redisAdapter is set but the Socket.IO Redis adapter could not be installed. ' +
