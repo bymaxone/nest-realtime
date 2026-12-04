@@ -871,7 +871,7 @@ Reference implementations shipped: `InMemoryPubSub` (default), `RedisRealtimePub
 
 #### Identity must be present or absent, never blank
 
-`userId` must be a non-empty string, and `tenantId` either absent or a non-empty string. A connection whose authenticator, or whose `tenantResolver`, yields a blank one is **refused at bootstrap** as a server fault, not a `401`: blank is not missing. Every connection carrying `''` lands under the same registry key and joins the same `user:` or `tenant:` room, and a later emit reaches all of them. Whitespace counts as blank.
+`userId` must be a non-empty string that is unique across tenants: the `user:` room, the connection registry, the replay buffer and the offline queue are keyed on `userId` alone, so two tenants that each have a user `42` would share events, live and in the replay after a reconnect. A host whose ids are only unique inside a tenant returns an unambiguous composite id such as `JSON.stringify([tenantId, id])`; a plain `${tenantId}:${id}` join collides when either part can contain the colon. `tenantId` must be either absent or a non-empty string. A connection whose authenticator, or whose `tenantResolver`, yields a blank one is **refused at bootstrap** as a server fault, not a `401`: blank is not missing. Every connection carrying `''` lands under the same registry key and joins the same `user:` or `tenant:` room, and a later emit reaches all of them. Whitespace counts as blank.
 
 To place a connection in no tenant, **omit `tenantId`**. The runtime also accepts `undefined` or `null`, but whether those type-check depends on the consumer's `tsconfig` (`exactOptionalPropertyTypes` rejects `undefined`, `strictNullChecks` rejects `null`), so omission is the only form that compiles everywhere.
 
