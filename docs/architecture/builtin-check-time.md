@@ -28,14 +28,14 @@ hold only types and constants, and no check of the built-ins runs there.
 These reads go through a name or a prototype at the moment of use. Closing them changes the code style of most files, so
 it is planned for the next major version rather than a patch.
 
-| Class | What is read on use |
-| --- | --- |
-| Name only | A member read through a guarded global name, whose own slot is not compared: constructors (`new Error`, `new Map`, `new Set`), conversions (`Number()`, `String()`), `Math.max`, numeric constants, `Reflect.get` |
-| `Promise` statics | `Promise.resolve`, `all`, `race`, `allSettled` and `new Promise`. These look up `then` on each call, and `Promise.prototype.then` is left out of the comparison on purpose |
-| Not compared | Globals the guard does not record: `Buffer.byteLength`, `JSON.parse`, `new Date` |
-| Prototype dispatch | Iteration (`for...of`, spread, destructuring) and method calls whose name a compared prototype slot also has, many of them on host objects |
+| Class              | What is read on use                                                                                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name only          | A member read through a guarded global name, whose own slot is not compared: constructors (`new Error`, `new Map`, `new Set`), conversions (`Number()`, `String()`), `Math.max`, numeric constants, `Reflect.get` |
+| `Promise` statics  | `Promise.resolve`, `all`, `race`, `allSettled` and `new Promise`. These look up `then` on each call, and `Promise.prototype.then` is left out of the comparison on purpose                                        |
+| Not compared       | Globals the guard does not record: `Buffer.byteLength`, `JSON.parse`, `new Date`                                                                                                                                  |
+| Prototype dispatch | Iteration (`for...of`, spread, destructuring) and method calls whose name a compared prototype slot also has, many of them on host objects                                                                        |
 
-| Version | Plan |
-| --- | --- |
-| v1 | The statics above are read at load; the rest of this table is documented, not changed |
-| v2.0 | Read the remaining classes at load where a copy can stand in for the use, and state the check-time limit for the ones that cannot, such as the `Promise` statics |
+| Version | Plan                                                                                                                                                             |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1      | The statics above are read at load; the rest of this table is documented, not changed                                                                            |
+| v2.0    | Read the remaining classes at load where a copy can stand in for the use, and state the check-time limit for the ones that cannot, such as the `Promise` statics |

@@ -47,20 +47,20 @@ Tests run under a `jsdom` Jest project with a reusable `EventSource` mock and a 
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 5.1 | `useRealtime` — SSE path (`EventSource`) | ✅ Done | P0 | M | 1.6 |
-| 5.2 | `useRealtime` — WS path with dynamic `socket.io-client` import | ✅ Done | P0 | M | 5.1 |
-| 5.3 | Universal `useRealtime` + `useRealtimeConnection` + `RealtimeProvider` | ✅ Done | P0 | M | 5.1, 5.2 |
-| 5.4 | `usePresence` (optional, requires backend `IPresenceStorage`) | ✅ Done | P1 | S | 5.3 |
-| 5.5 | `src/react/index.ts` barrel | ✅ Done | P1 | S | 5.3, 5.4 |
-| 5.6 | Bundle validation — `socket.io-client` excluded from the static graph | ✅ Done | P0 | S | 5.5 |
-| 5.7 | `jsdom` Jest project + `EventSource` / `socket.io-client` mocks | ✅ Done | P0 | M | 1.4 |
-| 5.8 | Tests — `useRealtimeSse` (`EventSource` mock) | ✅ Done | P0 | M | 5.1, 5.7 |
-| 5.9 | Tests — `useRealtimeWs` (dynamic-import mock) | ✅ Done | P0 | M | 5.2, 5.7 |
-| 5.10 | Tests — universal `useRealtime` + `RealtimeProvider` + `useRealtimeConnection` | ✅ Done | P1 | M | 5.3, 5.8, 5.9 |
-| 5.11 | Tests — `usePresence` | ✅ Done | P1 | S | 5.4 |
-| 5.12 | Phase 5 consolidated validation | ✅ Done | P0 | S | 5.1…5.11 |
+| ID   | Task                                                                           | Status  | Priority | Size | Depends on    |
+| ---- | ------------------------------------------------------------------------------ | ------- | -------- | ---- | ------------- |
+| 5.1  | `useRealtime` — SSE path (`EventSource`)                                       | ✅ Done | P0       | M    | 1.6           |
+| 5.2  | `useRealtime` — WS path with dynamic `socket.io-client` import                 | ✅ Done | P0       | M    | 5.1           |
+| 5.3  | Universal `useRealtime` + `useRealtimeConnection` + `RealtimeProvider`         | ✅ Done | P0       | M    | 5.1, 5.2      |
+| 5.4  | `usePresence` (optional, requires backend `IPresenceStorage`)                  | ✅ Done | P1       | S    | 5.3           |
+| 5.5  | `src/react/index.ts` barrel                                                    | ✅ Done | P1       | S    | 5.3, 5.4      |
+| 5.6  | Bundle validation — `socket.io-client` excluded from the static graph          | ✅ Done | P0       | S    | 5.5           |
+| 5.7  | `jsdom` Jest project + `EventSource` / `socket.io-client` mocks                | ✅ Done | P0       | M    | 1.4           |
+| 5.8  | Tests — `useRealtimeSse` (`EventSource` mock)                                  | ✅ Done | P0       | M    | 5.1, 5.7      |
+| 5.9  | Tests — `useRealtimeWs` (dynamic-import mock)                                  | ✅ Done | P0       | M    | 5.2, 5.7      |
+| 5.10 | Tests — universal `useRealtime` + `RealtimeProvider` + `useRealtimeConnection` | ✅ Done | P1       | M    | 5.3, 5.8, 5.9 |
+| 5.11 | Tests — `usePresence`                                                          | ✅ Done | P1       | S    | 5.4           |
+| 5.12 | Phase 5 consolidated validation                                                | ✅ Done | P0       | S    | 5.1…5.11      |
 
 ---
 
@@ -1014,7 +1014,7 @@ React Testing Library specs for `useRealtimeSse` against the `EventSource` mock,
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on @bymax-one/nest-realtime. Use the project's `tester`
 discipline: every `it()` carries a comment, real branches, no fake assertions.
 
@@ -1062,7 +1062,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 5.8 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1177,7 +1177,7 @@ Specs for the composition layer: transport auto-detection and override in the un
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on @bymax-one/nest-realtime. Use the `tester` discipline.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime; React 19 `./react` subpath.
@@ -1233,7 +1233,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 5.10 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1264,7 +1264,7 @@ Specs for `usePresence`: the provider guard, the empty initial state, and online
 
 #### Agent prompt
 
-````
+```
 You are a senior test engineer working on @bymax-one/nest-realtime. Use the `tester` discipline.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime; React 19 `./react` subpath.
@@ -1309,7 +1309,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 5.11 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 

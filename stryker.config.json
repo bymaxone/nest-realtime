@@ -2,16 +2,11 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "packageManager": "pnpm",
   "testRunner": "jest",
-  "plugins": [
-    "@stryker-mutator/jest-runner",
-    "@stryker-mutator/typescript-checker"
-  ],
+  "plugins": ["@stryker-mutator/jest-runner", "@stryker-mutator/typescript-checker"],
   "jest": {
     "configFile": "jest.stryker.config.ts"
   },
-  "checkers": [
-    "typescript"
-  ],
+  "checkers": ["typescript"],
   "tsconfigFile": "tsconfig.json",
   "coverageAnalysis": "perTest",
   "concurrency": 2,
@@ -32,11 +27,7 @@
     "low": 100,
     "break": 100
   },
-  "reporters": [
-    "html",
-    "clear-text",
-    "progress"
-  ],
+  "reporters": ["html", "clear-text", "progress"],
   "tempDirName": ".stryker-tmp",
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json"

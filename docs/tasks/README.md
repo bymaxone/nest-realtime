@@ -11,28 +11,28 @@ Tasks live **one file per phase** in this folder (`phase-NN-<slug>.md`), followi
 
 ## Phase files (folder index)
 
-| Phase | File | Tasks | Status |
-|---|---|---|---|
-| 1 | [`phase-01-foundation-sse.md`](./phase-01-foundation-sse.md) | 16 / 16 | ✅ Done |
-| 2 | [`phase-02-auth-last-event-id.md`](./phase-02-auth-last-event-id.md) | 12 / 12 | ✅ Done |
-| 3 | [`phase-03-horizontal-scaling-sse.md`](./phase-03-horizontal-scaling-sse.md) | 11 / 11 | ✅ Done |
-| 4 | [`phase-04-websocket-transport.md`](./phase-04-websocket-transport.md) | 12 / 12 | ✅ Done |
-| 5 | [`phase-05-frontend-react.md`](./phase-05-frontend-react.md) | 12 / 12 | ✅ Done |
-| 6 | [`phase-06-release.md`](./phase-06-release.md) | 9 / 10 | 🟡 Partial |
-| | **Total** | **72 / 73** | 🔄 99% (5/6 phases) |
+| Phase | File                                                                         | Tasks       | Status              |
+| ----- | ---------------------------------------------------------------------------- | ----------- | ------------------- |
+| 1     | [`phase-01-foundation-sse.md`](./phase-01-foundation-sse.md)                 | 16 / 16     | ✅ Done             |
+| 2     | [`phase-02-auth-last-event-id.md`](./phase-02-auth-last-event-id.md)         | 12 / 12     | ✅ Done             |
+| 3     | [`phase-03-horizontal-scaling-sse.md`](./phase-03-horizontal-scaling-sse.md) | 11 / 11     | ✅ Done             |
+| 4     | [`phase-04-websocket-transport.md`](./phase-04-websocket-transport.md)       | 12 / 12     | ✅ Done             |
+| 5     | [`phase-05-frontend-react.md`](./phase-05-frontend-react.md)                 | 12 / 12     | ✅ Done             |
+| 6     | [`phase-06-release.md`](./phase-06-release.md)                               | 9 / 10      | 🟡 Partial          |
+|       | **Total**                                                                    | **72 / 73** | 🔄 99% (5/6 phases) |
 
 ---
 
 ## Status legend
 
-| Symbol | Meaning |
-|---|---|
-| 📋 | ToDo (not started) |
-| 🔄 | In Progress |
-| 👀 | Review |
-| ✅ | Done (acceptance criteria met + verified) |
-| ⛔ | Blocked (by a dependency) |
-| 🟡 | Partial |
+| Symbol | Meaning                                   |
+| ------ | ----------------------------------------- |
+| 📋     | ToDo (not started)                        |
+| 🔄     | In Progress                               |
+| 👀     | Review                                    |
+| ✅     | Done (acceptance criteria met + verified) |
+| ⛔     | Blocked (by a dependency)                 |
+| 🟡     | Partial                                   |
 
 Task sizes: **S** (< ~100 LoC), **M** (~100–250), **L** (~250+). Priorities: **P0** (blocking), **P1** (important), **P2** (nice-to-have).
 
@@ -43,15 +43,19 @@ Task sizes: **S** (< ~100 LoC), **M** (~100–250), **L** (~250+). Priorities: *
 > **Read this before executing any task.**
 
 ### Token economy
+
 1. **Do not load a whole phase file** — jump to your task's anchor (e.g. `#task-2-5`); use `Read` with `offset`/`limit`.
 2. **Do not load the plan or spec entirely** — each task lists "REQUIRED READING" with the exact `§` sections; read only those. The plan is ~6300 lines and the spec ~2600 — loading both costs ~250k tokens.
 3. **Do not load `nest-auth`/`nest-logger`/`nest-cache` entirely** — copy only the specific file a task references (via the portable `../nest-auth/<file>` path).
 
 ### Phase execution mode (`/bymax-workflow:task phase <N>`)
+
 - Resolve the phase's tasks in dependency order (the `Depends on` column), execute sequentially, and after each task confirm `Status: ✅` was applied. The phase closes when all its tasks are done.
 
 ### Self-update protocol (mandatory at the end of each task)
+
 Update these places, then the cross-doc rows:
+
 1. The task block's **Status** + tick its acceptance criteria.
 2. The phase file's **Task index** row + the **Progress** counter (`X / Y`) in the header.
 3. The phase file's **Completion log** (append `- <id> ✅ <YYYY-MM-DD> — <summary>`).
@@ -59,6 +63,7 @@ Update these places, then the cross-doc rows:
 5. Commit with Conventional Commits: `<type>(realtime): <subject> (<phase>.<task>)`.
 
 ### Blocked / review
+
 - Blocked → `Status: ⛔`, add `> **Blocker:** …` under the task header, no destructive commit.
 - Acceptance fails after 2 red-green cycles → `Status: 👀` + an inline note.
 

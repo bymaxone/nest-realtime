@@ -118,9 +118,9 @@ BymaxRealtimeModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
     transport: 'sse',
     authenticator: new MyAuthenticator(config.get('JWT_SECRET')),
-    pubsub: new RedisRealtimePubSub({ client: new Redis(config.get('REDIS_URL')) }),
+    pubsub: new RedisRealtimePubSub({ client: new Redis(config.get('REDIS_URL')) })
   }),
-  inject: [ConfigService],
+  inject: [ConfigService]
 })
 ```
 

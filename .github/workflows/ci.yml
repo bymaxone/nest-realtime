@@ -29,7 +29,7 @@ jobs:
   ci:
     uses: bymaxone/.github/.github/workflows/node-lib-ci.yml@v1
     with:
-      run-format-check: false # no format:check script; prettier runs via lint/pre-commit
+      run-format-check: true
       run-build: false # build + size verified in the `verify` job below
       unit-command: pnpm test:cov # unit coverage across the server/shared/react projects
       # The lockfile stays on the peer floor; this non-blocking job type-checks and tests

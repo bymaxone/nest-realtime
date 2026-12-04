@@ -163,7 +163,7 @@ For the predominant SaaS use cases (server-push notifications, live dashboards, 
 // Synchronous
 BymaxRealtimeModule.forRoot({
   transport: 'sse',
-  authenticator: new MyAuthenticator(jwtService),
+  authenticator: new MyAuthenticator(jwtService)
 })
 
 // Asynchronous (recommended for projects with ConfigService)
@@ -176,8 +176,8 @@ BymaxRealtimeModule.forRootAsync({
     transport: 'sse' as const,
     authenticator: new NestAuthBridge(jwt),
     sse: { heartbeatMs: 30_000 },
-    pubsub: new RedisPubSub(redis), // enables SSE horizontal scaling
-  }),
+    pubsub: new RedisPubSub(redis) // enables SSE horizontal scaling
+  })
 })
 ```
 
@@ -558,7 +558,7 @@ export type {
   RealtimePubSubMessage, // used by IRealtimePubSub reference impl
   OfflineQueuedEvent, // used by IOfflineQueueStorage reference impl
   BymaxRealtimeModuleOptions,
-  BymaxRealtimeModuleAsyncOptions,
+  BymaxRealtimeModuleAsyncOptions
 } from './interfaces'
 
 // Decorators (reserved public surface — see §7.5)
@@ -576,7 +576,7 @@ export {
   REALTIME_PUBSUB_TOKEN,
   REALTIME_OFFLINE_QUEUE_TOKEN,
   REALTIME_PRESENCE_TOKEN,
-  REALTIME_HOOKS_TOKEN,
+  REALTIME_HOOKS_TOKEN
 } from './constants/injection-tokens.constants'
 ```
 
@@ -751,10 +751,10 @@ import { NestAuthRealtimeBridge } from './realtime/nest-auth-realtime-bridge'
       authenticator: new NestAuthRealtimeBridge(), // read JWT cookie, decode
       sse: {
         endpoint: '/events',
-        heartbeatMs: 30_000,
-      },
-    }),
-  ],
+        heartbeatMs: 30_000
+      }
+    })
+  ]
 })
 export class AppModule {}
 ```
@@ -778,15 +778,15 @@ export class AppModule {}
         sse: {
           heartbeatMs: 30_000,
           replayBufferSize: 200,
-          cors: { origin: config.getOrThrow('FRONTEND_URL'), credentials: true },
+          cors: { origin: config.getOrThrow('FRONTEND_URL'), credentials: true }
         },
         hooks: {
           onConnect: (meta) => auditService.log('REALTIME_CONNECT', meta),
-          onDisconnect: (meta) => auditService.log('REALTIME_DISCONNECT', meta),
-        },
-      }),
-    }),
-  ],
+          onDisconnect: (meta) => auditService.log('REALTIME_DISCONNECT', meta)
+        }
+      })
+    })
+  ]
 })
 export class AppModule {}
 ```
@@ -805,8 +805,8 @@ BymaxRealtimeWebSocketModule.forRoot({
   sse: { endpoint: '/events', heartbeatMs: 30_000 },
   websocket: {
     namespace: '/chat',
-    redisAdapter: { pubClient: redis },
-  },
+    redisAdapter: { pubClient: redis }
+  }
 })
 ```
 
@@ -938,7 +938,7 @@ import { JwtService } from '@nestjs/jwt'
 import {
   IConnectionAuthenticator,
   ConnectionAuthContext,
-  AuthenticationResult,
+  AuthenticationResult
 } from '@bymax-one/nest-realtime'
 
 @Injectable()
@@ -952,12 +952,12 @@ export class NestAuthRealtimeBridge implements IConnectionAuthenticator {
 
     try {
       const payload = await this.jwt.verifyAsync<{ sub: string; tid?: string; roles?: string[] }>(
-        token,
+        token
       )
       return {
         userId: payload.sub,
         tenantId: payload.tid,
-        roles: payload.roles,
+        roles: payload.roles
       }
     } catch {
       return null
@@ -1016,7 +1016,7 @@ export interface IConnectionLifecycleHooks {
 
   /** Called when connection closes (any reason). */
   onDisconnect?(
-    meta: ConnectionEventMeta & { reason?: string; durationMs: number },
+    meta: ConnectionEventMeta & { reason?: string; durationMs: number }
   ): void | Promise<void>
 
   /** Called on transport error. */
@@ -1081,7 +1081,7 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
 
   constructor(
     redisClient: Redis,
-    private readonly opts: { channel?: string } = {},
+    private readonly opts: { channel?: string } = {}
   ) {
     this.pub = redisClient
     this.sub = redisClient.duplicate()
@@ -1174,7 +1174,7 @@ export class SseController {
   constructor(
     private readonly transport: SseTransport,
     private readonly heartbeat: HeartbeatService,
-    private readonly opts: BymaxRealtimeModuleOptions,
+    private readonly opts: BymaxRealtimeModuleOptions
   ) {}
 
   // `passthrough: true` keeps NestJS in control of the SSE response while still
@@ -1182,7 +1182,7 @@ export class SseController {
   @Sse('events')
   async subscribe(
     @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
+    @Res({ passthrough: true }) res: Response
   ): Promise<Observable<MessageEvent>> {
     // 1. Authenticate
     const auth = await this.transport.authenticate(req)
@@ -1204,7 +1204,7 @@ export class SseController {
       subject,
       close$,
       ip: req.ip,
-      userAgent: req.headers['user-agent'],
+      userAgent: req.headers['user-agent']
     })
 
     // 4. Replay missed events if Last-Event-ID provided
@@ -1221,7 +1221,7 @@ export class SseController {
       finalize(() => {
         this.heartbeat.stop(connectionId)
         void this.transport.unregisterConnection(connectionId)
-      }),
+      })
     )
   }
 }
@@ -1242,7 +1242,7 @@ export class SseTransport implements ITransport {
     private readonly replayBuffer: EventReplayBuffer,
     private readonly idGen: EventIdGenerator,
     @Inject(REALTIME_AUTHENTICATOR_TOKEN) private readonly auth: IConnectionAuthenticator,
-    @Inject(REALTIME_PUBSUB_TOKEN) private readonly pubsub: IRealtimePubSub,
+    @Inject(REALTIME_PUBSUB_TOKEN) private readonly pubsub: IRealtimePubSub
   ) {}
 
   // Wire the cross-instance subscriber once. Remote messages dispatch to the
@@ -1395,7 +1395,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
   OnGatewayConnection,
-  OnGatewayDisconnect,
+  OnGatewayDisconnect
 } from '@nestjs/websockets'
 import { Server, Socket } from 'socket.io'
 
@@ -1409,7 +1409,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   constructor(
     private readonly transport: WebSocketTransport,
-    @Inject(REALTIME_AUTHENTICATOR_TOKEN) private readonly auth: IConnectionAuthenticator,
+    @Inject(REALTIME_AUTHENTICATOR_TOKEN) private readonly auth: IConnectionAuthenticator
   ) {}
 
   async handleConnection(socket: Socket) {
@@ -1419,7 +1419,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       query: socket.handshake.query as Record<string, string>,
       ip: socket.handshake.address,
       userAgent: socket.handshake.headers['user-agent'],
-      transport: 'websocket' as const,
+      transport: 'websocket' as const
     }
     const auth = await this.auth.authenticate(ctx)
     if (!auth) {
@@ -1435,7 +1435,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     // `metadata` (and possibly `roles`) may carry server-only data (§5.2).
     socket.emit('connection:established', {
       connectionId: socket.id,
-      traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles },
+      traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles }
     })
   }
 
@@ -1510,13 +1510,13 @@ export class CompositeTransport implements ITransport {
 
   constructor(
     private readonly sse: SseTransport,
-    private readonly ws: WebSocketTransport,
+    private readonly ws: WebSocketTransport
   ) {}
 
   async emitToUser(userId: string, event: string, data: unknown): Promise<void> {
     await Promise.all([
       this.sse.emitToUser(userId, event, data),
-      this.ws.emitToUser(userId, event, data),
+      this.ws.emitToUser(userId, event, data)
     ])
   }
 
@@ -1732,7 +1732,7 @@ const eventSource = new EventSource(`/events?ticket=${ticket}`)
 export class EventsTicketController {
   constructor(
     private readonly redis: Redis,
-    private readonly jwt: JwtService,
+    private readonly jwt: JwtService
   ) {}
 
   @Post('events/ticket')
@@ -1743,7 +1743,7 @@ export class EventsTicketController {
       `realtime:ticket:${ticket}`,
       JSON.stringify({ userId: req.user.id, tenantId: req.user.tenantId }),
       'EX',
-      60, // 60s to use
+      60 // 60s to use
     )
     return { ticket }
   }
@@ -1828,7 +1828,7 @@ Constants exported in `./shared`:
 export const ROOM_PREFIXES = {
   USER: 'user',
   TENANT: 'tenant',
-  RESOURCE: 'resource',
+  RESOURCE: 'resource'
 } as const
 
 // Helper
@@ -1950,7 +1950,7 @@ import { IOfflineQueueStorage, OfflineQueuedEvent } from '@bymax-one/nest-realti
 export class RedisOfflineQueue implements IOfflineQueueStorage {
   constructor(
     private readonly redis: Redis,
-    private readonly opts: { ttlSeconds: number; maxPerUser?: number } = { ttlSeconds: 86400 },
+    private readonly opts: { ttlSeconds: number; maxPerUser?: number } = { ttlSeconds: 86400 }
   ) {}
 
   async append(userId: string, event: OfflineQueuedEvent): Promise<void> {
@@ -1966,7 +1966,7 @@ export class RedisOfflineQueue implements IOfflineQueueStorage {
   async retrieveSince(
     userId: string,
     sinceId: string,
-    limit: number,
+    limit: number
   ): Promise<OfflineQueuedEvent[]> {
     const key = `realtime:offline:${userId}`
     const raws = await this.redis.zrange(key, 0, -1)
@@ -2071,8 +2071,8 @@ BymaxRealtimeWebSocketModule.forRootAsync({
     authenticator: new MyAuthenticator(),
     pubsub: new RedisRealtimePubSub(redis),
     websocket: { redisAdapter: { pubClient: redis } },
-    offlineQueue: new RedisOfflineQueue(redis, { ttlSeconds: 86400 }),
-  }),
+    offlineQueue: new RedisOfflineQueue(redis, { ttlSeconds: 86400 })
+  })
 })
 ```
 
@@ -2203,7 +2203,7 @@ function useSseInternal(opts: ResolvedSseOptions): UseRealtimeReturn {
         }
         const delay = Math.min(
           (opts.reconnect?.initialDelayMs ?? 3000) * Math.pow(2, Math.min(attempts - 1, 5)),
-          opts.reconnect?.maxDelayMs ?? 30_000,
+          opts.reconnect?.maxDelayMs ?? 30_000
         )
         setTimeout(() => void connect(), delay)
       }
@@ -2240,7 +2240,7 @@ async function useWebSocketInternal(opts: ResolvedWsOptions): UseRealtimeReturn 
         // Polling fallback for WS-hostile networks. NOTE: if the server is
         // horizontally scaled, this REQUIRES load-balancer sticky sessions
         // (§18.9). Use ['websocket'] only to drop the fallback + affinity need.
-        transports: ['websocket', 'polling'],
+        transports: ['websocket', 'polling']
       })
 
       socket.on('connect', () => setStatus('connected'))
@@ -2608,17 +2608,17 @@ When the WebSocket transport runs on ≥ 2 nodes **and** the HTTP long-polling f
         sse: {
           heartbeatMs: 30_000,
           replayBufferSize: 200,
-          cors: { origin: config.getOrThrow('FRONTEND_URL'), credentials: true },
+          cors: { origin: config.getOrThrow('FRONTEND_URL'), credentials: true }
         },
         hooks: {
           onConnect: (meta) =>
             logger.info('REALTIME_CONNECT', 'Connection opened', meta.userId, meta),
           onDisconnect: (meta) =>
-            logger.info('REALTIME_DISCONNECT', 'Connection closed', meta.userId, meta),
-        },
-      }),
-    }),
-  ],
+            logger.info('REALTIME_DISCONNECT', 'Connection closed', meta.userId, meta)
+        }
+      })
+    })
+  ]
 })
 export class AppModule {}
 ```
@@ -2630,7 +2630,7 @@ Real use case — webhook DLQ alert:
 export class WebhookProcessor {
   constructor(
     private readonly realtime: RealtimeService,
-    private readonly logger: PinoLoggerService,
+    private readonly logger: PinoLoggerService
   ) {}
 
   async handleDeadLetter(webhook: Webhook, reason: string) {
@@ -2638,10 +2638,10 @@ export class WebhookProcessor {
       webhookId: webhook.id,
       provider: webhook.provider,
       reason,
-      timestamp: new Date().toISOString(),
+      timestamp: new Date().toISOString()
     })
     this.logger.warn('WEBHOOK_DLQ', `Webhook moved to DLQ: ${reason}`, undefined, {
-      webhookId: webhook.id,
+      webhookId: webhook.id
     })
   }
 }
@@ -2666,8 +2666,8 @@ export function RealtimeListener() {
     events: {
       'webhook.dlq': (data) => toast.error(`Webhook ${data.webhookId} failed: ${data.reason}`),
       'invoice.paid': (data) => toast.success(`Invoice ${data.id} paid`),
-      'dispute.opened': (data) => toast.warning(`Dispute ${data.disputeId} opened`),
-    },
+      'dispute.opened': (data) => toast.warning(`Dispute ${data.disputeId} opened`)
+    }
   })
 
   return null // headless
@@ -2685,8 +2685,8 @@ BymaxRealtimeWebSocketModule.forRoot({
   websocket: {
     namespace: '/training',
     pingIntervalMs: 25_000,
-    redisAdapter: { pubClient: redisClient },
-  },
+    redisAdapter: { pubClient: redisClient }
+  }
 })
 ```
 
@@ -2713,7 +2713,7 @@ BymaxRealtimeWebSocketModule.forRoot({
   authenticator: new MyAuthenticator(),
   pubsub: new RedisRealtimePubSub(redis),
   sse: { endpoint: '/events' },
-  websocket: { namespace: '/chat', redisAdapter: { pubClient: redis } },
+  websocket: { namespace: '/chat', redisAdapter: { pubClient: redis } }
 })
 
 // Service emits once; it goes to both transports automatically.
