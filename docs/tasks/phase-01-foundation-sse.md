@@ -49,24 +49,24 @@ Files that bear the highest mutation focus at the pre-release gate are `connecti
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 1.1 | Project scaffold — `package.json` + pnpm init | ✅ Done | P0 | S | — |
-| 1.2 | `tsconfig` variants + `tsup` config (3 entries) | ✅ Done | P0 | M | 1.1 |
-| 1.3 | ESLint + Prettier + `.gitignore` + `.npmignore` | ✅ Done | P1 | S | 1.1 |
-| 1.4 | Jest configs (4 variants) + Stryker config | ✅ Done | P0 | M | 1.2 |
-| 1.5 | `scripts/check-size.mjs` bundle-size gate | ✅ Done | P1 | S | 1.2 |
-| 1.6 | Source layout barrels + build-output integrity | ✅ Done | P1 | S | 1.2 |
-| 1.7 | Shared types (`TransportMode`, `RealtimeEvent`, `PublicConnectionMeta`) | ✅ Done | P0 | S | 1.6 |
-| 1.8 | Shared constants (`ROOM_PREFIXES`, `RESERVED_EVENT_NAMES`, `REALTIME_ERROR_CODES`) + barrel | ✅ Done | P0 | S | 1.6 |
-| 1.9 | Server interfaces (7 contracts) + barrel | ✅ Done | P0 | L | 1.7, 1.8 |
-| 1.10 | DI tokens (Symbol) + `composeRoomId` utility | ✅ Done | P0 | S | 1.6, 1.8 |
-| 1.11 | Internal services — `EventIdGenerator` + `ConnectionRegistry` + `RoomRegistry` | ✅ Done | P0 | L | 1.9, 1.10 |
-| 1.12 | SSE core — `EventReplayBuffer` + `HeartbeatService` + `SseTransport` | ✅ Done | P0 | L | 1.11 |
-| 1.13 | `SseController` + factory + `RealtimeService` + `InMemoryPubSub` + `forRoot` | ✅ Done | P0 | L | 1.9, 1.10, 1.11, 1.12 |
-| 1.14 | Unit specs — registries, id-gen, replay, transport, service, pubsub | ✅ Done | P0 | L | 1.11, 1.12, 1.13 |
-| 1.15 | Phase validation + barrel + integration smoke | ✅ Done | P0 | M | 1.1…1.14 |
-| 1.16 | CI skeleton — `ci.yml` + `codeql.yml` + `scorecard.yml` + `.github/dependabot.yml` (green on the scaffold) | ✅ Done | P0 | M | 1.3, 1.4, 1.5, 1.6 |
+| ID   | Task                                                                                                       | Status  | Priority | Size | Depends on            |
+| ---- | ---------------------------------------------------------------------------------------------------------- | ------- | -------- | ---- | --------------------- |
+| 1.1  | Project scaffold — `package.json` + pnpm init                                                              | ✅ Done | P0       | S    | —                     |
+| 1.2  | `tsconfig` variants + `tsup` config (3 entries)                                                            | ✅ Done | P0       | M    | 1.1                   |
+| 1.3  | ESLint + Prettier + `.gitignore` + `.npmignore`                                                            | ✅ Done | P1       | S    | 1.1                   |
+| 1.4  | Jest configs (4 variants) + Stryker config                                                                 | ✅ Done | P0       | M    | 1.2                   |
+| 1.5  | `scripts/check-size.mjs` bundle-size gate                                                                  | ✅ Done | P1       | S    | 1.2                   |
+| 1.6  | Source layout barrels + build-output integrity                                                             | ✅ Done | P1       | S    | 1.2                   |
+| 1.7  | Shared types (`TransportMode`, `RealtimeEvent`, `PublicConnectionMeta`)                                    | ✅ Done | P0       | S    | 1.6                   |
+| 1.8  | Shared constants (`ROOM_PREFIXES`, `RESERVED_EVENT_NAMES`, `REALTIME_ERROR_CODES`) + barrel                | ✅ Done | P0       | S    | 1.6                   |
+| 1.9  | Server interfaces (7 contracts) + barrel                                                                   | ✅ Done | P0       | L    | 1.7, 1.8              |
+| 1.10 | DI tokens (Symbol) + `composeRoomId` utility                                                               | ✅ Done | P0       | S    | 1.6, 1.8              |
+| 1.11 | Internal services — `EventIdGenerator` + `ConnectionRegistry` + `RoomRegistry`                             | ✅ Done | P0       | L    | 1.9, 1.10             |
+| 1.12 | SSE core — `EventReplayBuffer` + `HeartbeatService` + `SseTransport`                                       | ✅ Done | P0       | L    | 1.11                  |
+| 1.13 | `SseController` + factory + `RealtimeService` + `InMemoryPubSub` + `forRoot`                               | ✅ Done | P0       | L    | 1.9, 1.10, 1.11, 1.12 |
+| 1.14 | Unit specs — registries, id-gen, replay, transport, service, pubsub                                        | ✅ Done | P0       | L    | 1.11, 1.12, 1.13      |
+| 1.15 | Phase validation + barrel + integration smoke                                                              | ✅ Done | P0       | M    | 1.1…1.14              |
+| 1.16 | CI skeleton — `ci.yml` + `codeql.yml` + `scorecard.yml` + `.github/dependabot.yml` (green on the scaffold) | ✅ Done | P0       | M    | 1.3, 1.4, 1.5, 1.6    |
 
 ---
 
@@ -96,7 +96,7 @@ Initialize `package.json` under the `@bymax-one` scope with the canonical script
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS package/release engineer working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — a NestJS real-time library with dual transport
@@ -158,7 +158,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.1 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -278,7 +278,7 @@ Lint and format configs mirroring the sibling lib, with a React-specific overrid
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS tooling engineer working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — NestJS real-time library, dual transport, 3 npm subpaths,
@@ -327,7 +327,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.3 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -524,7 +524,7 @@ Confirm the three real barrel placeholders exist (creating their parent dirs nat
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS package/build engineer working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — NestJS real-time library, 3 npm subpaths (`.`, `./shared`,
@@ -569,7 +569,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.6 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -600,7 +600,7 @@ Define the three public types under `src/shared/types/`. The shared subpath is z
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript/NestJS reviewer working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — NestJS real-time library, 3 npm subpaths. The `./shared`
@@ -655,7 +655,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.7 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -687,7 +687,7 @@ Three public constants under `src/shared/constants/` plus the `src/shared/index.
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript/NestJS reviewer working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — NestJS real-time library, 3 npm subpaths. `./shared` is
@@ -753,7 +753,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.8 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -791,7 +791,7 @@ Define all 7 public interfaces + module options + the barrel under `src/server/i
 
 #### Agent prompt
 
-````
+```
 You are a senior TypeScript/NestJS reviewer working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — NestJS real-time library, dual transport, 3 npm subpaths,
@@ -867,7 +867,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.9 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -996,7 +996,7 @@ The three internal services that underpin every transport: a monotonic ID genera
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS code reviewer/implementer working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — NestJS real-time library, dual transport, 3 npm subpaths,
@@ -1049,7 +1049,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.11 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1082,7 +1082,7 @@ The three SSE building blocks: the per-user ring buffer for `Last-Event-ID` repl
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS code reviewer/implementer working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — NestJS real-time library, dual transport (SSE default),
@@ -1164,7 +1164,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.12 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1197,7 +1197,7 @@ The phase glue: a dynamic controller with `@Sse(endpoint)` (built by a factory s
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS architect working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — NestJS real-time library, dual transport (SSE default),
@@ -1277,7 +1277,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.13 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1310,7 +1310,7 @@ Unit specs covering every implementation file added in the phase, to the Bymax l
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on the nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — NestJS real-time library, dual transport, 3 npm subpaths,
@@ -1395,7 +1395,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.14 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1532,7 +1532,7 @@ Create the GitHub Actions CI skeleton so **every PR runs green CI from the first
 
 #### Agent prompt
 
-````
+```
 You are a senior CI/release engineer working on the @bymax-one/nest-realtime project.
 
 PROJECT: @bymax-one/nest-realtime — a public, dual-transport (SSE default / WebSocket opt-in) NestJS realtime library.
@@ -1603,7 +1603,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 1.16 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 

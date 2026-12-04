@@ -44,19 +44,19 @@ This phase makes the SSE transport **horizontal-scaling capable**. It delivers t
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 3.1 | `InMemoryPubSub` refactor — async handlers + fan-out | ✅ Done | P0 | S | 1.13 |
-| 3.2 | `RealtimePubSubSubscriber` + `*Local` re-emit path + single-publish wiring | ✅ Done | P0 | L | 3.1, 1.13 |
-| 3.3 | `RedisRealtimePubSub` reference implementation | ✅ Done | P0 | S | 3.2 |
-| 3.4 | `IOfflineQueueStorage` wiring + `RedisOfflineQueue` + delivery service | ✅ Done | P1 | M | 1.9 |
-| 3.5 | Module wiring — pub/sub + offline-queue providers + graceful degradation | ✅ Done | P0 | M | 3.2, 3.3, 3.4, 2.8 |
-| 3.6 | Tests — `InMemoryPubSub` (async + handler errors) | ✅ Done | P1 | S | 3.1 |
-| 3.7 | Tests — `RealtimePubSubSubscriber` (echo prevention + dispatch) | ✅ Done | P0 | M | 3.2 |
-| 3.8 | Tests — `RedisRealtimePubSub` (`ioredis-mock`) | ✅ Done | P0 | M | 3.3 |
-| 3.9 | Tests — `RedisOfflineQueue` + delivery integration | ✅ Done | P1 | M | 3.4 |
-| 3.10 | Cross-instance fan-out test (2 simulated instances) | ✅ Done | P0 | L | 3.2, 3.3, 3.8 |
-| 3.11 | Phase 3 validation + barrel verification | ✅ Done | P0 | S | 3.1…3.10 |
+| ID   | Task                                                                       | Status  | Priority | Size | Depends on         |
+| ---- | -------------------------------------------------------------------------- | ------- | -------- | ---- | ------------------ |
+| 3.1  | `InMemoryPubSub` refactor — async handlers + fan-out                       | ✅ Done | P0       | S    | 1.13               |
+| 3.2  | `RealtimePubSubSubscriber` + `*Local` re-emit path + single-publish wiring | ✅ Done | P0       | L    | 3.1, 1.13          |
+| 3.3  | `RedisRealtimePubSub` reference implementation                             | ✅ Done | P0       | S    | 3.2                |
+| 3.4  | `IOfflineQueueStorage` wiring + `RedisOfflineQueue` + delivery service     | ✅ Done | P1       | M    | 1.9                |
+| 3.5  | Module wiring — pub/sub + offline-queue providers + graceful degradation   | ✅ Done | P0       | M    | 3.2, 3.3, 3.4, 2.8 |
+| 3.6  | Tests — `InMemoryPubSub` (async + handler errors)                          | ✅ Done | P1       | S    | 3.1                |
+| 3.7  | Tests — `RealtimePubSubSubscriber` (echo prevention + dispatch)            | ✅ Done | P0       | M    | 3.2                |
+| 3.8  | Tests — `RedisRealtimePubSub` (`ioredis-mock`)                             | ✅ Done | P0       | M    | 3.3                |
+| 3.9  | Tests — `RedisOfflineQueue` + delivery integration                         | ✅ Done | P1       | M    | 3.4                |
+| 3.10 | Cross-instance fan-out test (2 simulated instances)                        | ✅ Done | P0       | L    | 3.2, 3.3, 3.8      |
+| 3.11 | Phase 3 validation + barrel verification                                   | ✅ Done | P0       | S    | 3.1…3.10           |
 
 ---
 
@@ -778,7 +778,7 @@ Refresh the `InMemoryPubSub` spec for the async fan-out refactor: prove async de
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime library for NestJS. pnpm@11.20.0, Jest +
@@ -820,7 +820,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 3.6 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -847,7 +847,7 @@ Cover the subscriber: lifecycle (subscribe on init, unsubscribe on shutdown), ec
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime library for NestJS. pnpm@11.20.0, Jest +
@@ -896,7 +896,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 3.7 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1004,7 +1004,7 @@ Cover the offline queue against `ioredis-mock` and the delivery wiring as an int
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer (Redis focus) working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime library for NestJS. pnpm@11.20.0, Jest +
@@ -1058,7 +1058,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 3.9 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 

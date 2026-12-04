@@ -5,9 +5,9 @@
 The bearer header pattern is appropriate for **WebSocket connections** where the client
 controls the initial HTTP handshake headers.
 
-**Do NOT use this pattern for SSE.**  The browser's `EventSource` API sends only the
+**Do NOT use this pattern for SSE.** The browser's `EventSource` API sends only the
 headers the browser chooses — it has no API to set custom headers such as
-`Authorization`.  A non-browser `EventSource` polyfill (Node.js or a mobile SDK) may
+`Authorization`. A non-browser `EventSource` polyfill (Node.js or a mobile SDK) may
 support custom headers, but relying on this breaks web compatibility and creates an
 inconsistent security surface.
 
@@ -20,7 +20,7 @@ For SSE use [Pattern A — HttpOnly Cookie](./cookie-httponly.md) or
 import type {
   IConnectionAuthenticator,
   ConnectionAuthContext,
-  AuthenticationResult,
+  AuthenticationResult
 } from '@bymax-one/nest-realtime'
 import { verify } from 'jsonwebtoken'
 
@@ -87,7 +87,7 @@ async authenticate(ctx: ConnectionAuthContext): Promise<AuthenticationResult | n
   algorithm (`algorithms: ['RS256']`) and audience (`audience: 'my-service'`) to prevent
   algorithm-confusion attacks.
 - **Short-lived tokens.** Bearer tokens in the WebSocket handshake have a window between
-  issue and connect.  Keep access-token TTLs short (≤ 15 min) and implement a refresh
+  issue and connect. Keep access-token TTLs short (≤ 15 min) and implement a refresh
   flow via a separate channel.
 - **TLS.** Tokens in HTTP headers are only safe over TLS; do not use bearer auth on
   plain-text WebSocket (`ws://`).

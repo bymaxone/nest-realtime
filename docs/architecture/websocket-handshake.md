@@ -17,12 +17,14 @@ Socket.IO HTTP upgrade request. The gateway extracts it via `parseCookieHeader` 
 `socket.handshake.headers.cookie`.
 
 **Client side:**
+
 ```typescript
 // No extra config — the browser sends the cookie automatically.
 const socket = io('https://api.example.com')
 ```
 
 **Authenticator side:**
+
 ```typescript
 async authenticate(ctx: ConnectionAuthContext) {
   const token = ctx.cookies['access_token']
@@ -43,16 +45,19 @@ passes it as `?ticket=<value>` in the URL or — preferred for Socket.IO clients
 `io(url, { auth: { ticket } })`. The gateway surfaces `auth.ticket` into `ctx.query.ticket`.
 
 **Client side (Socket.IO-idiomatic):**
+
 ```typescript
 const socket = io('https://api.example.com', { auth: { ticket: 'otp_...' } })
 ```
 
 **Client side (query string):**
+
 ```typescript
 const socket = io('https://api.example.com?ticket=otp_...')
 ```
 
 **Authenticator side:**
+
 ```typescript
 async authenticate(ctx: ConnectionAuthContext) {
   const ticket = ctx.query['ticket']
@@ -80,18 +85,21 @@ Socket.IO `auth` field is a Socket.IO application-level payload sent after the u
 so the library can read it regardless of browser restrictions.
 
 **Client side (preferred):**
+
 ```typescript
 const socket = io('https://api.example.com', { auth: { token: 'eyJ...' } })
 ```
 
 **Client side (extraHeaders — server-side / React Native only):**
+
 ```typescript
 const socket = io('https://api.example.com', {
-  extraHeaders: { authorization: 'Bearer eyJ...' },
+  extraHeaders: { authorization: 'Bearer eyJ...' }
 })
 ```
 
 **Authenticator side:**
+
 ```typescript
 async authenticate(ctx: ConnectionAuthContext) {
   const header = ctx.headers['authorization']
@@ -104,8 +112,8 @@ async authenticate(ctx: ConnectionAuthContext) {
 
 ## Summary
 
-| Pattern | SSE (EventSource) | WebSocket (Socket.IO) | Notes |
-|---|---|---|---|
-| Cookie HttpOnly | ✅ Recommended | ✅ Works | Most secure |
-| Ticket | ✅ Best for cross-origin | ✅ Via `auth.ticket` or query | Short-lived, single-use |
-| Bearer header | ❌ EventSource strips headers | ✅ Via `auth.token` | WS-only |
+| Pattern         | SSE (EventSource)             | WebSocket (Socket.IO)         | Notes                   |
+| --------------- | ----------------------------- | ----------------------------- | ----------------------- |
+| Cookie HttpOnly | ✅ Recommended                | ✅ Works                      | Most secure             |
+| Ticket          | ✅ Best for cross-origin      | ✅ Via `auth.ticket` or query | Short-lived, single-use |
+| Bearer header   | ❌ EventSource strips headers | ✅ Via `auth.token`           | WS-only                 |

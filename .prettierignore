@@ -1,0 +1,11 @@
+# Machine-written; a formatter would only churn it.
+pnpm-lock.yaml
+
+# Generated output.
+dist/
+coverage/
+reports/
+
+# Edited only by the repository owner.
+CLAUDE.md
+AGENTS.md

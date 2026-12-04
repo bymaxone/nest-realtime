@@ -4,11 +4,11 @@
 
 ## Transport → cross-instance fan-out
 
-| Transport | Cross-instance fan-out mechanism |
-|---|---|
-| `'sse'` only | `IRealtimePubSub` — supply a Redis-backed implementation (e.g. `RedisRealtimePubSub`) |
-| `'websocket'` only | `@socket.io/redis-adapter` — pass `pubClient` in `websocket.redisAdapter` |
-| `'both'` | Each transport scales independently: SSE via `IRealtimePubSub`, WebSocket via the adapter |
+| Transport          | Cross-instance fan-out mechanism                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `'sse'` only       | `IRealtimePubSub` — supply a Redis-backed implementation (e.g. `RedisRealtimePubSub`)     |
+| `'websocket'` only | `@socket.io/redis-adapter` — pass `pubClient` in `websocket.redisAdapter`                 |
+| `'both'`           | Each transport scales independently: SSE via `IRealtimePubSub`, WebSocket via the adapter |
 
 ## Configuring the WebSocket Redis adapter
 
@@ -22,8 +22,8 @@ BymaxRealtimeWebSocketModule.forRoot({
   transport: 'websocket',
   authenticator,
   websocket: {
-    redisAdapter: { pubClient: redis },
-  },
+    redisAdapter: { pubClient: redis }
+  }
 })
 
 // In main.ts — register the adapter before app.listen():

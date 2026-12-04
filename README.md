@@ -147,7 +147,7 @@ This is the only interface you are required to provide. The library calls it onc
 import type {
   IConnectionAuthenticator,
   ConnectionAuthContext,
-  AuthenticationResult,
+  AuthenticationResult
 } from '@bymax-one/nest-realtime'
 import { verifyAccessToken } from './jwt'
 
@@ -181,9 +181,9 @@ import { CookieAuthenticator } from './auth/cookie-authenticator'
   imports: [
     BymaxRealtimeModule.forRoot({
       transport: 'sse',
-      authenticator: new CookieAuthenticator(),
-    }),
-  ],
+      authenticator: new CookieAuthenticator()
+    })
+  ]
 })
 export class AppModule {}
 ```
@@ -206,7 +206,7 @@ export class InvoicesController {
   async pay(@Param('id') invoiceId: string, @Body() body: { userId: string; amount: number }) {
     await this.realtime.emitToUser(body.userId, 'invoice.paid', {
       invoiceId,
-      amount: body.amount,
+      amount: body.amount
     })
   }
 }
@@ -268,7 +268,7 @@ SSE connections live on the instance that accepted them. To fan an emit out to e
 import {
   BymaxRealtimeModule,
   RedisRealtimePubSub,
-  RedisOfflineQueue,
+  RedisOfflineQueue
 } from '@bymax-one/nest-realtime'
 import Redis from 'ioredis'
 
@@ -279,7 +279,7 @@ BymaxRealtimeModule.forRoot({
   authenticator: new CookieAuthenticator(),
   pubsub: new RedisRealtimePubSub({ client: redis }),
   offlineQueue: new RedisOfflineQueue({ client: redis }),
-  sse: { heartbeatMs: 25_000, replayBufferSize: 100, maxConnectionsPerUser: 5 },
+  sse: { heartbeatMs: 25_000, replayBufferSize: 100, maxConnectionsPerUser: 5 }
 })
 ```
 
@@ -305,10 +305,10 @@ const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379')
       authenticator: new CookieAuthenticator(),
       websocket: {
         cors: { origin: 'https://app.example.com', credentials: true },
-        redisAdapter: { pubClient: redis }, // only to scale across instances
-      },
-    }),
-  ],
+        redisAdapter: { pubClient: redis } // only to scale across instances
+      }
+    })
+  ]
 })
 export class AppModule {}
 ```
@@ -544,7 +544,7 @@ Importing `@bymax-one/nest-realtime/observability` needs `@bymax-one/nest-core` 
 import { Module } from '@nestjs/common'
 import {
   RealtimeMetrics,
-  RealtimePubSubHealthIndicator,
+  RealtimePubSubHealthIndicator
 } from '@bymax-one/nest-realtime/observability'
 
 @Module({ providers: [RealtimeMetrics, RealtimePubSubHealthIndicator] })
@@ -688,8 +688,8 @@ BymaxRealtimeWebSocketModule.forRoot({
   transport: 'websocket',
   authenticator: new CookieAuthenticator(),
   websocket: {
-    allowedOrigins: ['https://app.example.com', 'capacitor://localhost'],
-  },
+    allowedOrigins: ['https://app.example.com', 'capacitor://localhost']
+  }
 })
 ```
 
@@ -828,7 +828,7 @@ import { RealtimeService } from '@bymax-one/nest-realtime'
 export class RealtimeHealthIndicator {
   constructor(
     private readonly realtime: RealtimeService,
-    private readonly indicators: HealthIndicatorService,
+    private readonly indicators: HealthIndicatorService
   ) {}
 
   check(key = 'realtime') {
@@ -901,7 +901,7 @@ class TracingAuthenticator implements IConnectionAuthenticator {
 }
 
 const hooks: IConnectionLifecycleHooks = {
-  onConnect: (meta) => tracer.recordConnection(meta.connectionId, meta.metadata?.['traceparent']),
+  onConnect: (meta) => tracer.recordConnection(meta.connectionId, meta.metadata?.['traceparent'])
 }
 ```
 
@@ -1009,9 +1009,9 @@ BymaxRealtimeModule.forRootAsync({
         // into the factory that configures it.
         const realtime = moduleRef.get(RealtimeService)
         await realtime.joinRoom(meta.connectionId, 'role:admin')
-      },
-    },
-  }),
+      }
+    }
+  })
 })
 ```
 

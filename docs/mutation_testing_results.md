@@ -8,14 +8,14 @@ Global mutation score **100.00%** on the hosted cold run of 2026-11-12 (run 4322
 
 ### Run summary
 
-| Attribute                 | Value                                            |
-| ------------------------- | ------------------------------------------------ |
-| Run date                  | 2026-06-30                                       |
-| Tool                      | Stryker Mutator 8.x                              |
-| Thresholds                | high: 99, low: 95, **break: 95**                 |
+| Attribute                                                     | Value                                            |
+| ------------------------------------------------------------- | ------------------------------------------------ |
+| Run date                                                      | 2026-06-30                                       |
+| Tool                                                          | Stryker Mutator 8.x                              |
+| Thresholds                                                    | high: 99, low: 95, **break: 95**                 |
 | **Global mutation score** (superseded — see the dated re-run) | **99.27% — 678 / 683**                           |
-| Exit code                 | **0 (PASS — well above break threshold of 95%)** |
-| Report                    | `reports/mutation/mutation.html`                 |
+| Exit code                                                     | **0 (PASS — well above break threshold of 95%)** |
+| Report                                                        | `reports/mutation/mutation.html`                 |
 
 ### Overall counts
 
@@ -90,34 +90,34 @@ Stryker runs were orchestrator-owned and authoritative. Kill tests were written 
 
 Every file except `sse-subscription.handler.ts` reached a 100% effective mutation score in the final run. That file's 5 surviving mutants are all genuine equivalent mutants (documented in the next section), so 100% of _killable_ mutants are covered.
 
-| File                                              | Survived | Status                                      |
-| ------------------------------------------------- | -------- | ------------------------------------------- |
-| `config/default-options.ts`                       | 0        | ✅                                          |
-| `config/validate-options.ts`                      | 0        | ✅ CRITICAL                                 |
-| `factories/sse-controller.factory.ts`             | 0        | ✅                                          |
-| `offline-queue/offline-queue-delivery.service.ts` | 0        | ✅                                          |
-| `offline-queue/redis-offline-queue.ts`            | 0        | ✅                                          |
-| `pubsub/in-memory-pubsub.ts`                      | 0        | ✅                                          |
-| `pubsub/realtime-pubsub-subscriber.ts`            | 0        | ✅ CRITICAL                                 |
-| `pubsub/redis-realtime-pubsub.ts`                 | 0        | ✅                                          |
-| `services/connection-registry.service.ts`         | 0        | ✅ CRITICAL                                 |
-| `services/event-id-generator.service.ts`          | 0        | ✅ CRITICAL                                 |
-| `services/realtime.service.ts`                    | 0        | — (all compile-errors, excluded from score) |
-| `services/reauthentication.service.ts`            | 0        | ✅                                          |
-| `services/room-registry.service.ts`               | 0        | ✅ CRITICAL                                 |
-| `transports/sse/event-replay-buffer.ts`           | 0        | ✅ CRITICAL                                 |
-| `transports/sse/heartbeat.service.ts`             | 0        | ✅                                          |
-| `transports/sse/sse-subscription.handler.ts`      | **5**    | ✅ All equivalent (documented below)        |
-| `transports/sse/sse.transport.ts`                 | 0        | ✅ CRITICAL                                 |
-| `websocket/transports/websocket/realtime-io-adapter.ts`     | 0        | ✅                                          |
-| `websocket/transports/websocket/realtime.gateway.ts`        | 0        | ✅                                          |
-| `websocket/transports/websocket/websocket.transport.ts`     | 0        | ✅                                          |
-| `utils/compose-room-id.ts`                        | 0        | ✅                                          |
-| `utils/encode-sse-event.ts`                       | 0        | ✅ CRITICAL                                 |
-| `utils/parse-cookie-header.ts`                    | 0        | ✅                                          |
-| `websocket/transports/composite/composite.transport.ts` | 0  | ✅ CRITICAL                                 |
-| `websocket/websocket-wiring.ts`                   | 0        | ✅                                          |
-| `realtime.module.ts`                              | 0        | ✅                                          |
+| File                                                    | Survived | Status                                      |
+| ------------------------------------------------------- | -------- | ------------------------------------------- |
+| `config/default-options.ts`                             | 0        | ✅                                          |
+| `config/validate-options.ts`                            | 0        | ✅ CRITICAL                                 |
+| `factories/sse-controller.factory.ts`                   | 0        | ✅                                          |
+| `offline-queue/offline-queue-delivery.service.ts`       | 0        | ✅                                          |
+| `offline-queue/redis-offline-queue.ts`                  | 0        | ✅                                          |
+| `pubsub/in-memory-pubsub.ts`                            | 0        | ✅                                          |
+| `pubsub/realtime-pubsub-subscriber.ts`                  | 0        | ✅ CRITICAL                                 |
+| `pubsub/redis-realtime-pubsub.ts`                       | 0        | ✅                                          |
+| `services/connection-registry.service.ts`               | 0        | ✅ CRITICAL                                 |
+| `services/event-id-generator.service.ts`                | 0        | ✅ CRITICAL                                 |
+| `services/realtime.service.ts`                          | 0        | — (all compile-errors, excluded from score) |
+| `services/reauthentication.service.ts`                  | 0        | ✅                                          |
+| `services/room-registry.service.ts`                     | 0        | ✅ CRITICAL                                 |
+| `transports/sse/event-replay-buffer.ts`                 | 0        | ✅ CRITICAL                                 |
+| `transports/sse/heartbeat.service.ts`                   | 0        | ✅                                          |
+| `transports/sse/sse-subscription.handler.ts`            | **5**    | ✅ All equivalent (documented below)        |
+| `transports/sse/sse.transport.ts`                       | 0        | ✅ CRITICAL                                 |
+| `websocket/transports/websocket/realtime-io-adapter.ts` | 0        | ✅                                          |
+| `websocket/transports/websocket/realtime.gateway.ts`    | 0        | ✅                                          |
+| `websocket/transports/websocket/websocket.transport.ts` | 0        | ✅                                          |
+| `utils/compose-room-id.ts`                              | 0        | ✅                                          |
+| `utils/encode-sse-event.ts`                             | 0        | ✅ CRITICAL                                 |
+| `utils/parse-cookie-header.ts`                          | 0        | ✅                                          |
+| `websocket/transports/composite/composite.transport.ts` | 0        | ✅ CRITICAL                                 |
+| `websocket/websocket-wiring.ts`                         | 0        | ✅                                          |
+| `realtime.module.ts`                                    | 0        | ✅                                          |
 
 ---
 
@@ -195,11 +195,11 @@ RxJS 7's subscription linkage automatically triggers teardown logic (including `
 
 ## Re-run — 2026-08-06
 
-| Metric              | Value            |
-| ------------------- | ---------------- |
-| **Mutation score**  | **100.00 %**  |
-| Surviving mutants   | 0               |
-| Break threshold     | 95 % -> PASS     |
+| Metric             | Value        |
+| ------------------ | ------------ |
+| **Mutation score** | **100.00 %** |
+| Surviving mutants  | 0            |
+| Break threshold    | 95 % -> PASS |
 
 All five survivors were equivalent, and proving the last one took running it rather than reading
 it. `subscribePipeline` ends in `.subscribe(subscriber)`, and RxJS registers that source
@@ -222,14 +222,14 @@ ineffective.
 
 ## Re-run — 2026-08-29 (v1.2.0)
 
-| Metric             | Value                     |
-| ------------------ | ------------------------- |
-| **Mutation score** | **100.00 %**              |
-| Killed             | 680                       |
-| Timed out          | 7 (counted as detected)   |
-| Surviving mutants  | 0                         |
-| Break threshold    | 100 % -> PASS             |
-| Cold running time  | 7 min 28 s                |
+| Metric             | Value                   |
+| ------------------ | ----------------------- |
+| **Mutation score** | **100.00 %**            |
+| Killed             | 680                     |
+| Timed out          | 7 (counted as detected) |
+| Surviving mutants  | 0                       |
+| Break threshold    | 100 % -> PASS           |
+| Cold running time  | 7 min 28 s              |
 
 Run cold (`pnpm mutation:full`) three times over this change, and the two intermediate runs are
 the point of recording it.

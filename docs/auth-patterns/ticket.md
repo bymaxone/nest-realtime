@@ -31,7 +31,7 @@ places it in `ctx.query.ticket` too, so one authenticator serves both transports
 import type {
   IConnectionAuthenticator,
   ConnectionAuthContext,
-  AuthenticationResult,
+  AuthenticationResult
 } from '@bymax-one/nest-realtime'
 
 export class TicketAuthenticator implements IConnectionAuthenticator {

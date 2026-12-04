@@ -20,7 +20,7 @@ When this phase is done, a consumer can authenticate via cookie or ticket, recon
 
 ## Rules-of-phase
 
-1. **English-only, timeless comments.** All identifiers, JSDoc, comments, and docs are English. No roadmap/phase/task references inside any committed file — describe *what* and *why*, never *which stage produced it*. A reference to a doc **section** (`spec §6.1`, `plan §3.3`) is allowed; a reference to a plan **stage** (`Phase 4`) is not.
+1. **English-only, timeless comments.** All identifiers, JSDoc, comments, and docs are English. No roadmap/phase/task references inside any committed file — describe _what_ and _why_, never _which stage produced it_. A reference to a doc **section** (`spec §6.1`, `plan §3.3`) is allowed; a reference to a plan **stage** (`Phase 4`) is not.
 2. **No `.gitkeep` / placeholder files and no empty-directory scaffolding.** Directories emerge when the first real file is written (`mkdir -p` immediately before the write, or let the file write create the path). `test/fixtures/authenticators/`, `docs/auth-patterns/`, and `docs/examples/` come into existence with their first real file.
 3. **Auth-inversion structural rule (non-negotiable).** There must be **NO** reference to `JwtService` / `JwtPayload` / `@bymax-one/nest-auth` / `passport-*` (or any concrete auth library) in any file of `src/`. The only allowed references are in `docs/` (bridge examples) and `test/` (mocks). CI gate: `grep -rE "from '@bymax-one/nest-auth|from '@nestjs/jwt|from 'passport" src/` returns **zero** matches.
 4. **100% line/branch coverage per implemented file** (Bymax library standard). Mutation focus (Stryker `break 95`, high 99 / low 95) on the phase's critical paths at the pre-release gate.
@@ -44,20 +44,20 @@ When this phase is done, a consumer can authenticate via cookie or ticket, recon
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 2.1 | Refactor — extract `SseSubscriptionHandler` | ✅ Done | P0 | M | 1.13 |
-| 2.2 | `IConnectionAuthenticator` — three patterns (docs + fixtures) | ✅ Done | P1 | M | 1.9 |
-| 2.3 | `@bymax-one/nest-auth` bridge — reference example (docs only) | ✅ Done | P2 | S | 2.2 |
-| 2.4 | `ReauthenticationService` — periodic re-check + positive cache | ✅ Done | P1 | M | 2.1 |
-| 2.5 | `encodeSseEvent` utility (correct wire format) | ✅ Done | P1 | S | 1.8 |
-| 2.6 | `Last-Event-ID` replay wiring + lifecycle hooks | ✅ Done | P1 | M | 1.12, 2.1 |
-| 2.7 | Effective heartbeat against real proxies | ✅ Done | P2 | S | 1.12 |
-| 2.8 | `forRootAsync` support | ✅ Done | P1 | M | 1.13 |
-| 2.9 | Tests — three auth patterns | ✅ Done | P1 | M | 2.2 |
-| 2.10 | Tests — `ReauthenticationService` + lifecycle hooks | ✅ Done | P1 | M | 2.4, 2.6 |
-| 2.11 | Tests — `encodeSseEvent` + `Last-Event-ID` replay | ✅ Done | P1 | M | 2.5, 2.6 |
-| 2.12 | Phase 2 consolidated validation | ✅ Done | P1 | S | 2.1…2.11 |
+| ID   | Task                                                           | Status  | Priority | Size | Depends on |
+| ---- | -------------------------------------------------------------- | ------- | -------- | ---- | ---------- |
+| 2.1  | Refactor — extract `SseSubscriptionHandler`                    | ✅ Done | P0       | M    | 1.13       |
+| 2.2  | `IConnectionAuthenticator` — three patterns (docs + fixtures)  | ✅ Done | P1       | M    | 1.9        |
+| 2.3  | `@bymax-one/nest-auth` bridge — reference example (docs only)  | ✅ Done | P2       | S    | 2.2        |
+| 2.4  | `ReauthenticationService` — periodic re-check + positive cache | ✅ Done | P1       | M    | 2.1        |
+| 2.5  | `encodeSseEvent` utility (correct wire format)                 | ✅ Done | P1       | S    | 1.8        |
+| 2.6  | `Last-Event-ID` replay wiring + lifecycle hooks                | ✅ Done | P1       | M    | 1.12, 2.1  |
+| 2.7  | Effective heartbeat against real proxies                       | ✅ Done | P2       | S    | 1.12       |
+| 2.8  | `forRootAsync` support                                         | ✅ Done | P1       | M    | 1.13       |
+| 2.9  | Tests — three auth patterns                                    | ✅ Done | P1       | M    | 2.2        |
+| 2.10 | Tests — `ReauthenticationService` + lifecycle hooks            | ✅ Done | P1       | M    | 2.4, 2.6   |
+| 2.11 | Tests — `encodeSseEvent` + `Last-Event-ID` replay              | ✅ Done | P1       | M    | 2.5, 2.6   |
+| 2.12 | Phase 2 consolidated validation                                | ✅ Done | P1       | S    | 2.1…2.11   |
 
 ---
 
@@ -258,7 +258,7 @@ Document the three supported, auth-agnostic patterns — HttpOnly Cookie (Patter
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS security engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport (SSE-default, WebSocket opt-in) realtime push
@@ -331,7 +331,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 2.2 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -871,7 +871,7 @@ Phase 1 shipped a symbolic heartbeat. Harden it for real proxies: the configured
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS realtime / infra engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push library for NestJS 11.
@@ -933,7 +933,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 2.7 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1101,7 +1101,7 @@ Specs for the three authentication patterns using the fixtures from Task 2.2, pl
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push library for NestJS 11.
@@ -1151,7 +1151,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 2.9 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1179,7 +1179,7 @@ Specs for the periodic re-authentication cycle and the wired lifecycle hooks, us
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push library for NestJS 11.
@@ -1227,7 +1227,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 2.10 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1255,7 +1255,7 @@ Specs for the SSE encoder (a critical path — mutation focus ≥ 95%) and for t
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push library for NestJS 11.
@@ -1301,7 +1301,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 2.11 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -1330,7 +1330,7 @@ Run the full gate set, an extended smoke test (cookie connect → `connection:es
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS release engineer closing Phase 2 of @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push library for NestJS 11.
@@ -1380,7 +1380,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index. Mark the phase ✅ only when every §1.7 Done-criteria bullet is met.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 2.12 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 

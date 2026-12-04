@@ -43,20 +43,20 @@ This is the second HIGH-complexity phase. The WebSocket handshake auth differs f
 
 ## Task index
 
-| ID | Task | Status | Priority | Size | Depends on |
-|---|---|---|---|---|---|
-| 4.1 | `WebSocketTransport` — `ITransport` over Socket.IO | ✅ Done | P1 | M | 1.9, 1.11 |
-| 4.2 | `RealtimeGateway` — `@WebSocketGateway()` lifecycle + auth | ✅ Done | P1 | M | 4.1, 2.1 |
-| 4.3 | WebSocket handshake auth — 3 patterns unified | ✅ Done | P1 | S | 4.2, 2.2 |
-| 4.4 | `@socket.io/redis-adapter` via `RealtimeIoAdapter` | ✅ Done | P1 | M | 4.2 |
-| 4.5 | `CompositeTransport` — `transport: 'both'` | ✅ Done | P1 | M | 1.12, 4.1 |
-| 4.6 | Module wiring — sse/websocket/both + barrel exports | ✅ Done | P1 | M | 4.1, 4.2, 4.4, 4.5 |
-| 4.7 | Auth handshake differences — docs + extraction spec | ✅ Done | P2 | S | 4.3 |
-| 4.8 | Tests — `WebSocketTransport` unit + `socket.io-client` e2e | ✅ Done | P1 | L | 4.1, 4.2 |
-| 4.9 | Tests — `RealtimeGateway` lifecycle + auth-fail paths | ✅ Done | P1 | L | 4.2, 4.3 |
-| 4.10 | Tests — `CompositeTransport` fan-out + tolerance | ✅ Done | P1 | M | 4.5 |
-| 4.11 | Tests — Redis adapter unit + cross-instance smoke | ✅ Done | P2 | M | 4.4 |
-| 4.12 | Phase validation + 3-mode smoke | ✅ Done | P1 | S | 4.1…4.11 |
+| ID   | Task                                                       | Status  | Priority | Size | Depends on         |
+| ---- | ---------------------------------------------------------- | ------- | -------- | ---- | ------------------ |
+| 4.1  | `WebSocketTransport` — `ITransport` over Socket.IO         | ✅ Done | P1       | M    | 1.9, 1.11          |
+| 4.2  | `RealtimeGateway` — `@WebSocketGateway()` lifecycle + auth | ✅ Done | P1       | M    | 4.1, 2.1           |
+| 4.3  | WebSocket handshake auth — 3 patterns unified              | ✅ Done | P1       | S    | 4.2, 2.2           |
+| 4.4  | `@socket.io/redis-adapter` via `RealtimeIoAdapter`         | ✅ Done | P1       | M    | 4.2                |
+| 4.5  | `CompositeTransport` — `transport: 'both'`                 | ✅ Done | P1       | M    | 1.12, 4.1          |
+| 4.6  | Module wiring — sse/websocket/both + barrel exports        | ✅ Done | P1       | M    | 4.1, 4.2, 4.4, 4.5 |
+| 4.7  | Auth handshake differences — docs + extraction spec        | ✅ Done | P2       | S    | 4.3                |
+| 4.8  | Tests — `WebSocketTransport` unit + `socket.io-client` e2e | ✅ Done | P1       | L    | 4.1, 4.2           |
+| 4.9  | Tests — `RealtimeGateway` lifecycle + auth-fail paths      | ✅ Done | P1       | L    | 4.2, 4.3           |
+| 4.10 | Tests — `CompositeTransport` fan-out + tolerance           | ✅ Done | P1       | M    | 4.5                |
+| 4.11 | Tests — Redis adapter unit + cross-instance smoke          | ✅ Done | P2       | M    | 4.4                |
+| 4.12 | Phase validation + 3-mode smoke                            | ✅ Done | P1       | S    | 4.1…4.11           |
 
 ---
 
@@ -671,7 +671,7 @@ Consolidate the transport auth differences into one document (the full SSE-vs-We
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS realtime/security engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push for NestJS (SSE default,
@@ -724,7 +724,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 4.7 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -753,7 +753,7 @@ Cover `WebSocketTransport` with unit specs (mocked Socket.IO `Server`/`Socket`) 
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push for NestJS (SSE default,
@@ -808,7 +808,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 4.8 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -835,7 +835,7 @@ Unit-test the gateway end to end with everything mocked (no live sockets): the i
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push for NestJS (SSE default,
@@ -887,7 +887,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 4.9 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -913,7 +913,7 @@ Unit-test `CompositeTransport`: every emit reaches both SSE and WS with identica
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push for NestJS (SSE default,
@@ -962,7 +962,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 4.10 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 
@@ -990,7 +990,7 @@ Cover `RealtimeIoAdapter` with a unit spec (options application + adapter instal
 
 #### Agent prompt
 
-````
+```
 You are a senior NestJS test engineer working on @bymax-one/nest-realtime.
 
 PROJECT: @bymax-one/nest-realtime — dual-transport realtime push for NestJS (SSE default,
@@ -1041,7 +1041,7 @@ Completion Protocol (after you finish):
 5. Update this phase's row in docs/development_plan.md §1.5 Phase dashboard (Status + Progress + Last updated) AND the docs/tasks/README.md folder index.
 6. Recompute Overall progress (phases + M/73 tasks, %) in docs/development_plan.md §1.4.
 7. Append a completion-log entry: - 4.11 ✅ <YYYY-MM-DD> — <one-line summary>.
-````
+```
 
 ---
 

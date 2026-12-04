@@ -172,7 +172,7 @@ const mockTransport: Partial<ITransport> = {
   kind: 'sse',
   emit: jest.fn().mockResolvedValue(undefined),
   emitToRoom: jest.fn().mockResolvedValue(undefined),
-  disconnect: jest.fn().mockResolvedValue(undefined),
+  disconnect: jest.fn().mockResolvedValue(undefined)
 }
 ```
 
@@ -180,7 +180,7 @@ const mockTransport: Partial<ITransport> = {
 
 ```typescript
 const mockAuth: IConnectionAuthenticator = {
-  authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: 't1' }),
+  authenticate: jest.fn().mockResolvedValue({ userId: 'u1', tenantId: 't1' })
 }
 ```
 

@@ -1,7 +1,7 @@
 # Bridging `@bymax-one/nest-auth` to `@bymax-one/nest-realtime`
 
 `@bymax-one/nest-realtime` is **auth-agnostic**: it never imports a concrete authentication
-library.  The only auth surface it owns is the `IConnectionAuthenticator` contract.  This
+library. The only auth surface it owns is the `IConnectionAuthenticator` contract. This
 document shows how to bridge `@nestjs/jwt`'s `JwtService`, configured with the same secret and
 algorithm that `@bymax-one/nest-auth` signs with, to that contract so you can reuse the same
 JWT validation your REST routes use.
@@ -15,11 +15,11 @@ not inside the `@bymax-one/nest-realtime` package.
 
 ```typescript
 import { Injectable } from '@nestjs/common'
-import { JwtService } from '@nestjs/jwt'  // peer of the consuming app
+import { JwtService } from '@nestjs/jwt' // peer of the consuming app
 import type {
   IConnectionAuthenticator,
   ConnectionAuthContext,
-  AuthenticationResult,
+  AuthenticationResult
 } from '@bymax-one/nest-realtime'
 
 @Injectable()
@@ -34,8 +34,7 @@ export class NestAuthRealtimeBridge implements IConnectionAuthenticator {
    * For WebSocket, falls back to the Authorization bearer header.
    */
   async authenticate(ctx: ConnectionAuthContext): Promise<AuthenticationResult | null> {
-    const token =
-      ctx.cookies['access_token'] ?? this.extractBearer(ctx.headers['authorization'])
+    const token = ctx.cookies['access_token'] ?? this.extractBearer(ctx.headers['authorization'])
     if (!token) return null
 
     try {
@@ -57,10 +56,7 @@ export class NestAuthRealtimeBridge implements IConnectionAuthenticator {
    * Return `true` to keep the connection alive, `false` to disconnect.
    * Here we check a Redis revocation list; remove / replace with your own logic.
    */
-  async revalidate(
-    _connectionId: string,
-    originalAuth: AuthenticationResult,
-  ): Promise<boolean> {
+  async revalidate(_connectionId: string, originalAuth: AuthenticationResult): Promise<boolean> {
     // Example: check a Redis SET used for instant revocation.
     // const revoked = await redis.exists(`auth:revoked:${originalAuth.userId}`)
     // return !revoked
@@ -101,11 +97,11 @@ import { NestAuthRealtimeBridge } from './nest-auth-realtime.bridge'
         authenticator: bridge,
         reauthenticationPolicy: {
           intervalSeconds: 300,
-          onFailure: 'event',
-        },
-      }),
-    }),
-  ],
+          onFailure: 'event'
+        }
+      })
+    })
+  ]
 })
 export class AppModule {}
 ```
@@ -117,13 +113,13 @@ export class AppModule {}
 ### JWT rotation
 
 When you rotate the signing key, all outstanding connections will fail their next
-periodic `revalidate()` call and be disconnected.  Issue new tokens using the new key
+periodic `revalidate()` call and be disconnected. Issue new tokens using the new key
 and let clients reconnect.
 
 ### Refresh-token handling
 
-The realtime library never interacts with refresh tokens.  Set up a separate REST or
-WebSocket endpoint (`POST /auth/refresh`) guarded by the refresh-token cookie.  On a
+The realtime library never interacts with refresh tokens. Set up a separate REST or
+WebSocket endpoint (`POST /auth/refresh`) guarded by the refresh-token cookie. On a
 successful refresh, the client receives a new short-lived access token and reconnects
 the SSE stream.
 
@@ -147,9 +143,9 @@ id you recorded in `onConnect`.
 
 ### `cacheTtlMs` and the re-auth interval
 
-`cacheTtlMs` is the positive-result cache window inside `ReauthenticationService`.  A
+`cacheTtlMs` is the positive-result cache window inside `ReauthenticationService`. A
 hit within the window skips a `revalidate()` call; the connection is kept without
-hitting Redis.  It matters only when it is larger than the interval
+hitting Redis. It matters only when it is larger than the interval
 (`cacheTtlMs` below `intervalSeconds * 1000` never produces a hit).
 
 `revalidate()` receives the stored `AuthenticationResult` (user, tenant, roles, `metadata`), not

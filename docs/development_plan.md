@@ -31,6 +31,7 @@
 ### 1.1 Development strategy
 
 The implementation follows the **TDD red-green-refactor** protocol with vertically sliced phases:
+
 - Each phase delivers **usable functionality** (not just "ready code") — at the end of each phase, the lib can be installed in a NestJS fixture app and the transport available in the phase exercised
 - **Tests precede implementation** in every file with non-trivial logic (registries, transports, replay buffer, auth mixin, React hooks)
 - **Per-phase coverage gate**: **100% line/branch per implemented file** (Bymax library standard), with extra mutation focus on critical paths (registries, replay buffer, authentication, cross-instance fan-out)
@@ -41,30 +42,30 @@ The phase order respects the dependency graph (Appendix A): contracts before tra
 
 ### 1.2 Guiding principles
 
-| Principle | Practical application |
-|---|---|
-| **TS strict, zero `any`** | Compiler in `strict: true`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`. Punctual exceptions accepted for `socket.io-client` in `useRealtime` (dynamic import without upstream types) — documented inline. |
-| **JSDoc on every exported symbol** | Every `export` carries JSDoc with `@example` when applicable. React hooks document the generic `TEvents` shape expected from the consumer. |
-| **English in code and comments** | Identifiers, internal messages, comments, JSDoc — all in English. Documentation (`docs/`) in English. |
-| **Zero `dependencies`** | `package.json` ships `"dependencies": {}`. Everything via peer dep — `rxjs` always required, others optional per transport (see §1.8). |
-| **Auth inversion (structural rule)** | The lib **never** imports `@bymax-one/nest-auth`, `@nestjs/jwt`, or any auth library. All authentication flows through `IConnectionAuthenticator` — mandatory consumer interface. This principle deliberately breaks the historical anti-pattern in which a realtime gateway was hard-coupled to a concrete authentication module. |
-| **SSE first, WS opt-in** | Defaults privilege the most common case (server→client push). WebSocket enabled explicitly via `transport: 'websocket'` or `'both'`. Bundles stay minimal when WS isn't used. |
-| **Dependency inversion** | `ITransport` (SSE/WS/Composite interchangeable), `IConnectionAuthenticator`, `IConnectionLifecycleHooks`, `IRealtimePubSub`, `IOfflineQueueStorage`, `IPresenceStorage` — all plug-and-play. |
-| **Graceful failure: pub/sub never crashes the app** | Unavailable pub/sub degrades to single-instance + warn log; does not throw at runtime. |
-| **Multi-tenant ready** | Room conventions `user:{id}`, `tenant:{id}`, `resource:{type}:{id}` are first-class. Auto-join in default rooms happens at connection. |
-| **Frontend tree-shakeable** | `socket.io-client` loaded dynamically via `await import()` in `useRealtime`; SSE-only React bundle ≤ 4 KiB brotli (vs ~80 KB with static socket.io-client). |
-| **Conventional Commits** | `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`. Commit subjects do not drive a version bump: the number carries no compatibility information while the API is pre-stable. |
+| Principle                                           | Practical application                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TS strict, zero `any`**                           | Compiler in `strict: true`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`. Punctual exceptions accepted for `socket.io-client` in `useRealtime` (dynamic import without upstream types) — documented inline.                                                                                                            |
+| **JSDoc on every exported symbol**                  | Every `export` carries JSDoc with `@example` when applicable. React hooks document the generic `TEvents` shape expected from the consumer.                                                                                                                                                                                         |
+| **English in code and comments**                    | Identifiers, internal messages, comments, JSDoc — all in English. Documentation (`docs/`) in English.                                                                                                                                                                                                                              |
+| **Zero `dependencies`**                             | `package.json` ships `"dependencies": {}`. Everything via peer dep — `rxjs` always required, others optional per transport (see §1.8).                                                                                                                                                                                             |
+| **Auth inversion (structural rule)**                | The lib **never** imports `@bymax-one/nest-auth`, `@nestjs/jwt`, or any auth library. All authentication flows through `IConnectionAuthenticator` — mandatory consumer interface. This principle deliberately breaks the historical anti-pattern in which a realtime gateway was hard-coupled to a concrete authentication module. |
+| **SSE first, WS opt-in**                            | Defaults privilege the most common case (server→client push). WebSocket enabled explicitly via `transport: 'websocket'` or `'both'`. Bundles stay minimal when WS isn't used.                                                                                                                                                      |
+| **Dependency inversion**                            | `ITransport` (SSE/WS/Composite interchangeable), `IConnectionAuthenticator`, `IConnectionLifecycleHooks`, `IRealtimePubSub`, `IOfflineQueueStorage`, `IPresenceStorage` — all plug-and-play.                                                                                                                                       |
+| **Graceful failure: pub/sub never crashes the app** | Unavailable pub/sub degrades to single-instance + warn log; does not throw at runtime.                                                                                                                                                                                                                                             |
+| **Multi-tenant ready**                              | Room conventions `user:{id}`, `tenant:{id}`, `resource:{type}:{id}` are first-class. Auto-join in default rooms happens at connection.                                                                                                                                                                                             |
+| **Frontend tree-shakeable**                         | `socket.io-client` loaded dynamically via `await import()` in `useRealtime`; SSE-only React bundle ≤ 4 KiB brotli (vs ~80 KB with static socket.io-client).                                                                                                                                                                        |
+| **Conventional Commits**                            | `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`. Commit subjects do not drive a version bump: the number carries no compatibility information while the API is pre-stable.                                                                                                                                                |
 
 ### 1.3 Status legend
 
-| Symbol | Meaning |
-| --- | --- |
-| 📋 | ToDo |
-| 🔄 | In Progress |
-| 👀 | Review |
-| ✅ | Done |
-| ⛔ | Blocked |
-| 🟡 | Partial |
+| Symbol | Meaning     |
+| ------ | ----------- |
+| 📋     | ToDo        |
+| 🔄     | In Progress |
+| 👀     | Review      |
+| ✅     | Done        |
+| ⛔     | Blocked     |
+| 🟡     | Partial     |
 
 ### 1.4 Progress
 
@@ -76,15 +77,15 @@ The phase order respects the dependency graph (Appendix A): contracts before tra
 
 Canonical phase status. Each row links to that phase's task file in [`docs/tasks/`](./tasks/) (one file per phase, generated from this plan).
 
-| ID | Phase | Status | Progress | Complexity | Last updated |
-| --- | --- | --- | --- | --- | --- |
-| 1 | [Foundation + SSE Transport](./tasks/phase-01-foundation-sse.md) | ✅ Done | 16/16 | MEDIUM | 2026-06-27 |
-| 2 | [Auth + Last-Event-ID + Reauthentication](./tasks/phase-02-auth-last-event-id.md) | ✅ Done | 12/12 | MEDIUM | 2026-06-27 |
-| 3 | [Horizontal Scaling (SSE)](./tasks/phase-03-horizontal-scaling-sse.md) | ✅ Done | 11/11 | HIGH | 2026-06-29 |
-| 4 | [WebSocket Transport](./tasks/phase-04-websocket-transport.md) | ✅ Done | 12/12 | HIGH | 2026-06-30 |
-| 5 | [Frontend (`./react`)](./tasks/phase-05-frontend-react.md) | ✅ Done | 12/12 | MEDIUM | 2026-06-30 |
-| 6 | [Release v0.1.0](./tasks/phase-06-release.md) | 🟡 Partial | 9/10 | LOW | 2026-06-30 |
-| | **Total** | 🔄 **5 / 6 phases** | **72 / 73 tasks** | — | — |
+| ID  | Phase                                                                             | Status              | Progress          | Complexity | Last updated |
+| --- | --------------------------------------------------------------------------------- | ------------------- | ----------------- | ---------- | ------------ |
+| 1   | [Foundation + SSE Transport](./tasks/phase-01-foundation-sse.md)                  | ✅ Done             | 16/16             | MEDIUM     | 2026-06-27   |
+| 2   | [Auth + Last-Event-ID + Reauthentication](./tasks/phase-02-auth-last-event-id.md) | ✅ Done             | 12/12             | MEDIUM     | 2026-06-27   |
+| 3   | [Horizontal Scaling (SSE)](./tasks/phase-03-horizontal-scaling-sse.md)            | ✅ Done             | 11/11             | HIGH       | 2026-06-29   |
+| 4   | [WebSocket Transport](./tasks/phase-04-websocket-transport.md)                    | ✅ Done             | 12/12             | HIGH       | 2026-06-30   |
+| 5   | [Frontend (`./react`)](./tasks/phase-05-frontend-react.md)                        | ✅ Done             | 12/12             | MEDIUM     | 2026-06-30   |
+| 6   | [Release v0.1.0](./tasks/phase-06-release.md)                                     | 🟡 Partial          | 9/10              | LOW        | 2026-06-30   |
+|     | **Total**                                                                         | 🔄 **5 / 6 phases** | **72 / 73 tasks** | —          | —            |
 
 > **No time estimate** — this plan is intended for execution by AI agents. Duration in human days does not apply. Relative complexity per phase is in the dashboard above and detailed per sub-step in the [Complexity Matrix in Appendix B](#appendix-b--complexity-matrix). Use those signals to prioritize more careful human review on HIGH complexity phases (Phase 3 and Phase 4).
 
@@ -118,20 +119,20 @@ A phase is only marked **Done** when, **cumulatively**:
 
 The plan anticipates **two installation paths** — SSE-only consumer vs consumer with WebSocket. This is mandatory to honor the "SSE first, WS opt-in" principle and keep bundles minimal.
 
-| Peer dep | Mandatory | When needed | Phase introduced |
-|---|---|---|---|
-| `@nestjs/common` | ✅ Always | Server | Phase 1 |
-| `@nestjs/core` | ✅ Always | Server | Phase 1 |
-| `rxjs` | ✅ Always | Server (SSE Observable) | Phase 1 |
-| `reflect-metadata` | ✅ Always | NestJS decorators | Phase 1 |
-| `@nestjs/websockets` | ⚠️ Optional | `transport: 'websocket' \| 'both'` | Phase 4 |
-| `@nestjs/platform-socket.io` | ⚠️ Optional | `transport: 'websocket' \| 'both'` | Phase 4 |
-| `socket.io` | ⚠️ Optional | `transport: 'websocket' \| 'both'` | Phase 4 |
-| `@socket.io/redis-adapter` | ⚠️ Optional | WS multi-instance | Phase 4 |
-| `ioredis` | ⚠️ Optional | Redis pub/sub or Redis offline queue | Phase 3 / 4 |
-| `react` | ⚠️ Optional | `./react` subpath | Phase 5 |
-| `react-dom` | ⚠️ Optional | `./react` subpath | Phase 5 |
-| `socket.io-client` | ⚠️ Optional | Frontend WS | Phase 5 |
+| Peer dep                     | Mandatory   | When needed                          | Phase introduced |
+| ---------------------------- | ----------- | ------------------------------------ | ---------------- |
+| `@nestjs/common`             | ✅ Always   | Server                               | Phase 1          |
+| `@nestjs/core`               | ✅ Always   | Server                               | Phase 1          |
+| `rxjs`                       | ✅ Always   | Server (SSE Observable)              | Phase 1          |
+| `reflect-metadata`           | ✅ Always   | NestJS decorators                    | Phase 1          |
+| `@nestjs/websockets`         | ⚠️ Optional | `transport: 'websocket' \| 'both'`   | Phase 4          |
+| `@nestjs/platform-socket.io` | ⚠️ Optional | `transport: 'websocket' \| 'both'`   | Phase 4          |
+| `socket.io`                  | ⚠️ Optional | `transport: 'websocket' \| 'both'`   | Phase 4          |
+| `@socket.io/redis-adapter`   | ⚠️ Optional | WS multi-instance                    | Phase 4          |
+| `ioredis`                    | ⚠️ Optional | Redis pub/sub or Redis offline queue | Phase 3 / 4      |
+| `react`                      | ⚠️ Optional | `./react` subpath                    | Phase 5          |
+| `react-dom`                  | ⚠️ Optional | `./react` subpath                    | Phase 5          |
+| `socket.io-client`           | ⚠️ Optional | Frontend WS                          | Phase 5          |
 
 All optional ones in `peerDependenciesMeta` as `optional: true`. The end `package.json` must allow `pnpm install` without warnings on any valid combination (SSE-only, WS-only, both, with or without React).
 
@@ -231,23 +232,23 @@ nest-realtime/
 
 Copy from the sibling lib `../nest-auth/` and adapt (replace `nest-auth` with `nest-realtime`):
 
-| Source (nest-auth) | Destination (nest-realtime) | Adaptation |
-|---|---|---|
-| `tsconfig.json` | `tsconfig.json` | Change path aliases: 3 subpaths (`@bymax-one/nest-realtime`, `@bymax-one/nest-realtime/shared`, `@bymax-one/nest-realtime/react`) |
-| `tsconfig.build.json` | `tsconfig.build.json` | Identical (extends tsconfig.json, excludes `**/*.spec.ts`, `test/`) |
-| `tsconfig.server.json` | `tsconfig.server.json` | `include: ['src/server/**/*']` |
-| `tsconfig.e2e.json` | `tsconfig.e2e.json` | Includes `test/e2e/`; more permissive |
-| `tsconfig.jest.json` | `tsconfig.jest.json` | Identical |
-| `jest.config.ts` | `jest.config.ts` | `moduleNameMapper` for 3 subpaths; coverage threshold 80/95 |
-| `jest.coverage.config.ts` | `jest.coverage.config.ts` | Threshold 100% global (release gate) |
-| `jest.e2e.config.ts` | `jest.e2e.config.ts` | `rootDir: test/e2e`; testTimeout 15s (SSE long-lived) |
-| `jest.stryker.config.ts` | `jest.stryker.config.ts` | Identical |
-| `stryker.config.json` | `stryker.config.json` | Thresholds high 99, low 95, break 95 (Bymax library standard, mirrors `nest-logger`) |
-| `tsup.config.ts` | `tsup.config.ts` | **Rewrite** — 3 entries (`server`, `shared`, `react`); externals: peer deps |
-| `eslint.config.mjs` | `eslint.config.mjs` | Copy; remove rules specific to `oauth/`, `crypto/`; keep `eslint-plugin-security`, `eslint-plugin-import`; add opt-in rule for React in `src/react/**` |
-| `.prettierrc` | `.prettierrc` | Identical |
-| `.gitignore` | `.gitignore` | Identical |
-| `scripts/check-size.mjs` | `scripts/check-size.mjs` | **Rewrite** — 3 entries: `server` budget 18 KB brotli, `shared` budget 3 KB brotli, `react` budget 4 KB brotli (SSE-only — without static socket.io-client) |
+| Source (nest-auth)        | Destination (nest-realtime) | Adaptation                                                                                                                                                  |
+| ------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tsconfig.json`           | `tsconfig.json`             | Change path aliases: 3 subpaths (`@bymax-one/nest-realtime`, `@bymax-one/nest-realtime/shared`, `@bymax-one/nest-realtime/react`)                           |
+| `tsconfig.build.json`     | `tsconfig.build.json`       | Identical (extends tsconfig.json, excludes `**/*.spec.ts`, `test/`)                                                                                         |
+| `tsconfig.server.json`    | `tsconfig.server.json`      | `include: ['src/server/**/*']`                                                                                                                              |
+| `tsconfig.e2e.json`       | `tsconfig.e2e.json`         | Includes `test/e2e/`; more permissive                                                                                                                       |
+| `tsconfig.jest.json`      | `tsconfig.jest.json`        | Identical                                                                                                                                                   |
+| `jest.config.ts`          | `jest.config.ts`            | `moduleNameMapper` for 3 subpaths; coverage threshold 80/95                                                                                                 |
+| `jest.coverage.config.ts` | `jest.coverage.config.ts`   | Threshold 100% global (release gate)                                                                                                                        |
+| `jest.e2e.config.ts`      | `jest.e2e.config.ts`        | `rootDir: test/e2e`; testTimeout 15s (SSE long-lived)                                                                                                       |
+| `jest.stryker.config.ts`  | `jest.stryker.config.ts`    | Identical                                                                                                                                                   |
+| `stryker.config.json`     | `stryker.config.json`       | Thresholds high 99, low 95, break 95 (Bymax library standard, mirrors `nest-logger`)                                                                        |
+| `tsup.config.ts`          | `tsup.config.ts`            | **Rewrite** — 3 entries (`server`, `shared`, `react`); externals: peer deps                                                                                 |
+| `eslint.config.mjs`       | `eslint.config.mjs`         | Copy; remove rules specific to `oauth/`, `crypto/`; keep `eslint-plugin-security`, `eslint-plugin-import`; add opt-in rule for React in `src/react/**`      |
+| `.prettierrc`             | `.prettierrc`               | Identical                                                                                                                                                   |
+| `.gitignore`              | `.gitignore`                | Identical                                                                                                                                                   |
+| `scripts/check-size.mjs`  | `scripts/check-size.mjs`    | **Rewrite** — 3 entries: `server` budget 18 KB brotli, `shared` budget 3 KB brotli, `react` budget 4 KB brotli (SSE-only — without static socket.io-client) |
 
 **Detail — `package.json` for this phase:**
 
@@ -392,7 +393,7 @@ const externalAll = [
   // Critical: socket.io-client must remain external AND must NOT appear in
   // the static bundle of src/react/index.mjs. Dynamic import path keeps it
   // out of the SSE-only consumer bundle.
-  'socket.io-client',
+  'socket.io-client'
 ]
 
 export default defineConfig([
@@ -409,7 +410,7 @@ export default defineConfig([
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
+    sourcemap: false
   },
   // Shared entry — types + constants (zero deps)
   {
@@ -423,7 +424,7 @@ export default defineConfig([
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
+    sourcemap: false
   },
   // React entry — hooks for browsers
   {
@@ -434,13 +435,13 @@ export default defineConfig([
     outDir: 'dist',
     outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
     external: externalAll,
-    target: 'es2022',  // browser target — Node 24 not required for React subpath
+    target: 'es2022', // browser target — Node 24 not required for React subpath
     platform: 'neutral',
     clean: false,
     splitting: false,
     treeshake: true,
-    sourcemap: false,
-  },
+    sourcemap: false
+  }
 ])
 ```
 
@@ -575,7 +576,7 @@ export interface PublicConnectionMeta {
 export const ROOM_PREFIXES = {
   USER: 'user',
   TENANT: 'tenant',
-  RESOURCE: 'resource',
+  RESOURCE: 'resource'
 } as const
 
 export type RoomPrefix = (typeof ROOM_PREFIXES)[keyof typeof ROOM_PREFIXES]
@@ -598,7 +599,7 @@ export const RESERVED_EVENT_NAMES = {
   ROOM_JOINED: 'room:joined',
   ROOM_LEFT: 'room:left',
   HEARTBEAT: 'heartbeat',
-  ERROR: 'error',
+  ERROR: 'error'
 } as const
 
 export type ReservedEventName = (typeof RESERVED_EVENT_NAMES)[keyof typeof RESERVED_EVENT_NAMES]
@@ -620,7 +621,7 @@ export const REALTIME_ERROR_CODES = {
   INVALID_TICKET: 'REALTIME_INVALID_TICKET',
   PUBSUB_UNAVAILABLE: 'REALTIME_PUBSUB_UNAVAILABLE',
   PAYLOAD_TOO_LARGE: 'REALTIME_PAYLOAD_TOO_LARGE',
-  REPLAY_BUFFER_MISS: 'REALTIME_REPLAY_BUFFER_MISS',
+  REPLAY_BUFFER_MISS: 'REALTIME_REPLAY_BUFFER_MISS'
 } as const
 
 export type RealtimeErrorCode = (typeof REALTIME_ERROR_CODES)[keyof typeof REALTIME_ERROR_CODES]
@@ -819,10 +820,16 @@ export interface IConnectionLifecycleHooks {
   onConnect?(meta: ConnectionEventMeta): void | Promise<void>
 
   /** Called when the connection closes (any reason). */
-  onDisconnect?(meta: ConnectionEventMeta & { reason?: string; durationMs: number }): void | Promise<void>
+  onDisconnect?(
+    meta: ConnectionEventMeta & { reason?: string; durationMs: number }
+  ): void | Promise<void>
 
   /** Called on transport error. */
-  onError?(meta: { connectionId?: string; error: Error; transport: 'sse' | 'websocket' }): void | Promise<void>
+  onError?(meta: {
+    connectionId?: string
+    error: Error
+    transport: 'sse' | 'websocket'
+  }): void | Promise<void>
 
   /** Called on re-authentication failure (before disconnect). */
   onReauthenticationFailed?(meta: ConnectionEventMeta): void | Promise<void>
@@ -913,7 +920,10 @@ export interface IPresenceStorage {
 ```typescript
 import type { ModuleMetadata, Type } from '@nestjs/common'
 import type { TransportMode } from '../../shared/types/transport-mode.type'
-import type { IConnectionAuthenticator, AuthenticationResult } from './connection-authenticator.interface'
+import type {
+  IConnectionAuthenticator,
+  AuthenticationResult
+} from './connection-authenticator.interface'
 import type { IConnectionLifecycleHooks } from './connection-lifecycle-hooks.interface'
 import type { IRealtimePubSub } from './realtime-pubsub.interface'
 import type { IOfflineQueueStorage } from './offline-queue-storage.interface'
@@ -971,7 +981,9 @@ export interface BymaxRealtimeModuleOptions {
  * Async configuration counterpart — standard NestJS dynamic module pattern.
  */
 export interface BymaxRealtimeModuleAsyncOptions extends Pick<ModuleMetadata, 'imports'> {
-  useFactory?: (...args: unknown[]) => BymaxRealtimeModuleOptions | Promise<BymaxRealtimeModuleOptions>
+  useFactory?: (
+    ...args: unknown[]
+  ) => BymaxRealtimeModuleOptions | Promise<BymaxRealtimeModuleOptions>
   inject?: readonly (string | symbol | Type<unknown>)[]
   useExisting?: Type<BymaxRealtimeModuleOptionsFactory>
   useClass?: Type<BymaxRealtimeModuleOptionsFactory>
@@ -989,20 +1001,14 @@ export type { ITransport } from './transport.interface'
 export type {
   IConnectionAuthenticator,
   AuthenticationResult,
-  ConnectionAuthContext,
+  ConnectionAuthContext
 } from './connection-authenticator.interface'
 export type {
   IConnectionLifecycleHooks,
-  ConnectionEventMeta,
+  ConnectionEventMeta
 } from './connection-lifecycle-hooks.interface'
-export type {
-  IRealtimePubSub,
-  RealtimePubSubMessage,
-} from './realtime-pubsub.interface'
-export type {
-  IOfflineQueueStorage,
-  OfflineQueuedEvent,
-} from './offline-queue-storage.interface'
+export type { IRealtimePubSub, RealtimePubSubMessage } from './realtime-pubsub.interface'
+export type { IOfflineQueueStorage, OfflineQueuedEvent } from './offline-queue-storage.interface'
 export type { IPresenceStorage } from './presence-storage.interface'
 export type {
   BymaxRealtimeModuleOptions,
@@ -1011,7 +1017,7 @@ export type {
   SseOptions,
   WebSocketOptions,
   CorsConfig,
-  ReauthenticationPolicy,
+  ReauthenticationPolicy
 } from './realtime-module-options.interface'
 ```
 
@@ -1245,7 +1251,10 @@ export class ConnectionRegistry {
     if (!ids) return []
     return Array.from(ids)
       .map((id) => this.byId.get(id))
-      .filter((r): r is ConnectionRecord => r !== undefined && (transport === undefined || r.transport === transport))
+      .filter(
+        (r): r is ConnectionRecord =>
+          r !== undefined && (transport === undefined || r.transport === transport)
+      )
   }
 
   byTenant(tenantId: string, transport?: 'sse' | 'websocket'): ConnectionRecord[] {
@@ -1253,7 +1262,10 @@ export class ConnectionRegistry {
     if (!ids) return []
     return Array.from(ids)
       .map((id) => this.byId.get(id))
-      .filter((r): r is ConnectionRecord => r !== undefined && (transport === undefined || r.transport === transport))
+      .filter(
+        (r): r is ConnectionRecord =>
+          r !== undefined && (transport === undefined || r.transport === transport)
+      )
   }
 
   allByTransport(transport: 'sse' | 'websocket'): ConnectionRecord[] {
@@ -1486,7 +1498,7 @@ import type { MessageEvent } from '@nestjs/common'
 export class HeartbeatService {
   build(heartbeatMs: number): Observable<MessageEvent> {
     return interval(heartbeatMs).pipe(
-      map(() => ({ type: 'heartbeat', data: '' } satisfies MessageEvent)),
+      map(() => ({ type: 'heartbeat', data: '' }) satisfies MessageEvent)
     )
   }
 }
@@ -1500,7 +1512,10 @@ import { Subject } from 'rxjs'
 import type { MessageEvent } from '@nestjs/common'
 import { randomUUID } from 'node:crypto'
 import type { ITransport } from '../../interfaces/transport.interface'
-import type { IConnectionAuthenticator, AuthenticationResult } from '../../interfaces/connection-authenticator.interface'
+import type {
+  IConnectionAuthenticator,
+  AuthenticationResult
+} from '../../interfaces/connection-authenticator.interface'
 import type { IRealtimePubSub } from '../../interfaces/realtime-pubsub.interface'
 import type { IConnectionLifecycleHooks } from '../../interfaces/connection-lifecycle-hooks.interface'
 import type { BymaxRealtimeModuleOptions } from '../../interfaces/realtime-module-options.interface'
@@ -1509,9 +1524,12 @@ import {
   REALTIME_OPTIONS_TOKEN,
   REALTIME_PUBSUB_TOKEN,
   REALTIME_HOOKS_TOKEN,
-  REALTIME_INSTANCE_ID_TOKEN,
+  REALTIME_INSTANCE_ID_TOKEN
 } from '../../constants/injection-tokens.constants'
-import { ConnectionRegistry, type ConnectionRecord } from '../../services/connection-registry.service'
+import {
+  ConnectionRegistry,
+  type ConnectionRecord
+} from '../../services/connection-registry.service'
 import { RoomRegistry } from '../../services/room-registry.service'
 import { EventIdGenerator } from '../../services/event-id-generator.service'
 import { EventReplayBuffer } from './event-replay-buffer'
@@ -1543,7 +1561,7 @@ export class SseTransport implements ITransport {
     @Inject(REALTIME_PUBSUB_TOKEN) private readonly pubsub: IRealtimePubSub,
     @Inject(REALTIME_HOOKS_TOKEN) private readonly hooks: IConnectionLifecycleHooks,
     @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions,
-    @Inject(REALTIME_INSTANCE_ID_TOKEN) private readonly instanceId: string,
+    @Inject(REALTIME_INSTANCE_ID_TOKEN) private readonly instanceId: string
   ) {}
 
   /** Authentication delegated to the consumer-provided authenticator. */
@@ -1574,8 +1592,8 @@ export class SseTransport implements ITransport {
       originalAuth: {
         userId: params.auth.userId,
         tenantId: params.auth.tenantId,
-        roles: params.auth.roles,
-      },
+        roles: params.auth.roles
+      }
     }
     this.connections.register(record)
     this.rooms.join(params.connectionId, `${ROOM_PREFIXES.USER}:${params.auth.userId}`)
@@ -1589,7 +1607,7 @@ export class SseTransport implements ITransport {
       transport: 'sse',
       ip: record.ip,
       userAgent: record.userAgent,
-      connectedAt: record.connectedAt,
+      connectedAt: record.connectedAt
     })
   }
 
@@ -1607,7 +1625,7 @@ export class SseTransport implements ITransport {
       userAgent: record.userAgent,
       connectedAt: record.connectedAt,
       reason,
-      durationMs,
+      durationMs
     })
   }
 
@@ -1673,7 +1691,9 @@ export class SseTransport implements ITransport {
    * Publish to the cross-instance bus. Errors are swallowed and logged —
    * pub/sub failure must NEVER affect the live emit path.
    */
-  private async fanOut(message: Omit<Parameters<IRealtimePubSub['publish']>[0], 'origin'>): Promise<void> {
+  private async fanOut(
+    message: Omit<Parameters<IRealtimePubSub['publish']>[0], 'origin'>
+  ): Promise<void> {
     try {
       await this.pubsub.publish({ ...message, origin: this.instanceId })
     } catch (err) {
@@ -1686,15 +1706,7 @@ export class SseTransport implements ITransport {
 **Skeleton — `src/server/transports/sse/sse.controller.ts`:**
 
 ```typescript
-import {
-  Controller,
-  Get,
-  Inject,
-  Logger,
-  Req,
-  Sse,
-  UnauthorizedException,
-} from '@nestjs/common'
+import { Controller, Get, Inject, Logger, Req, Sse, UnauthorizedException } from '@nestjs/common'
 import type { MessageEvent } from '@nestjs/common'
 import { Observable, Subject, merge, of, finalize } from 'rxjs'
 import type { Request } from 'express'
@@ -1713,7 +1725,7 @@ export class SseController {
   constructor(
     private readonly transport: SseTransport,
     private readonly heartbeat: HeartbeatService,
-    @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions,
+    @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions
   ) {}
 
   /**
@@ -1729,7 +1741,7 @@ export class SseController {
       query: req.query as Record<string, string | undefined>,
       ip: this.resolveIp(req),
       userAgent: req.headers['user-agent'],
-      transport: 'sse' as const,
+      transport: 'sse' as const
     }
 
     const auth = await this.transport.authenticate(ctx)
@@ -1742,21 +1754,27 @@ export class SseController {
       auth,
       subject,
       ip: ctx.ip,
-      userAgent: ctx.userAgent,
+      userAgent: ctx.userAgent
     })
 
     // Replay missed events when Last-Event-ID provided
     const lastEventId = req.headers['last-event-id'] as string | undefined
     const replayEvents = lastEventId ? this.transport.getReplayEvents(auth.userId, lastEventId) : []
-    const replay$ = replayEvents.length > 0 ? of(...replayEvents) : new Observable<MessageEvent>((s) => s.complete())
+    const replay$ =
+      replayEvents.length > 0
+        ? of(...replayEvents)
+        : new Observable<MessageEvent>((s) => s.complete())
 
     // Canonical `connection:established` event
     const emitConnEvent = this.options.sse?.emitConnectionEvent !== false
     const established$ = emitConnEvent
       ? of<MessageEvent>({
-          id: '',  // canonical events do not participate in replay
+          id: '', // canonical events do not participate in replay
           type: RESERVED_EVENT_NAMES.CONNECTION_ESTABLISHED,
-          data: { connectionId, traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles } },
+          data: {
+            connectionId,
+            traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles }
+          }
         })
       : new Observable<MessageEvent>((s) => s.complete())
 
@@ -1767,7 +1785,7 @@ export class SseController {
     return merge(established$, replay$, subject.asObservable(), heartbeat$).pipe(
       finalize(() => {
         void this.transport.unregisterConnection(connectionId, 'CLIENT_DISCONNECT')
-      }),
+      })
     )
   }
 
@@ -1777,7 +1795,9 @@ export class SseController {
     return req.ip ?? 'unknown'
   }
 
-  private normalizeHeaders(input: Record<string, string | string[] | undefined>): Record<string, string | undefined> {
+  private normalizeHeaders(
+    input: Record<string, string | string[] | undefined>
+  ): Record<string, string | undefined> {
     const out: Record<string, string | undefined> = {}
     for (const [k, v] of Object.entries(input)) {
       out[k.toLowerCase()] = Array.isArray(v) ? v.join(',') : v
@@ -1943,7 +1963,7 @@ export class RealtimeService {
 import { Injectable } from '@nestjs/common'
 import type {
   IRealtimePubSub,
-  RealtimePubSubMessage,
+  RealtimePubSubMessage
 } from '../interfaces/realtime-pubsub.interface'
 
 /**
@@ -2026,17 +2046,17 @@ const VALID_TRANSPORTS = new Set(['sse', 'websocket', 'both'])
 export function validateOptions(options: BymaxRealtimeModuleOptions): void {
   if (!options.transport || !VALID_TRANSPORTS.has(options.transport)) {
     throw new Error(
-      `[BymaxRealtimeModule] options.transport must be one of 'sse' | 'websocket' | 'both' (got: ${String(options.transport)})`,
+      `[BymaxRealtimeModule] options.transport must be one of 'sse' | 'websocket' | 'both' (got: ${String(options.transport)})`
     )
   }
   if (!options.authenticator) {
     throw new Error(
-      '[BymaxRealtimeModule] options.authenticator is required — auth inversion does not allow the library to ship a default authenticator',
+      '[BymaxRealtimeModule] options.authenticator is required — auth inversion does not allow the library to ship a default authenticator'
     )
   }
   if (typeof options.authenticator.authenticate !== 'function') {
     throw new Error(
-      '[BymaxRealtimeModule] options.authenticator must implement IConnectionAuthenticator.authenticate(context)',
+      '[BymaxRealtimeModule] options.authenticator must implement IConnectionAuthenticator.authenticate(context)'
     )
   }
   if (options.sse?.heartbeatMs !== undefined && options.sse.heartbeatMs <= 0) {
@@ -2045,10 +2065,7 @@ export function validateOptions(options: BymaxRealtimeModuleOptions): void {
   if (options.sse?.replayBufferSize !== undefined && options.sse.replayBufferSize < 0) {
     throw new Error('[BymaxRealtimeModule] options.sse.replayBufferSize must be ≥ 0')
   }
-  if (
-    options.sse?.maxConnectionsPerUser !== undefined &&
-    options.sse.maxConnectionsPerUser <= 0
-  ) {
+  if (options.sse?.maxConnectionsPerUser !== undefined && options.sse.maxConnectionsPerUser <= 0) {
     throw new Error('[BymaxRealtimeModule] options.sse.maxConnectionsPerUser must be > 0')
   }
 }
@@ -2061,7 +2078,7 @@ import type {
   BymaxRealtimeModuleOptions,
   SseOptions,
   WebSocketOptions,
-  ReauthenticationPolicy,
+  ReauthenticationPolicy
 } from '../interfaces/realtime-module-options.interface'
 
 const DEFAULT_SSE: Required<SseOptions> = {
@@ -2070,7 +2087,7 @@ const DEFAULT_SSE: Required<SseOptions> = {
   replayBufferSize: 100,
   maxConnectionsPerUser: 5,
   cors: { origin: true, credentials: true },
-  emitConnectionEvent: true,
+  emitConnectionEvent: true
 }
 
 const DEFAULT_WEBSOCKET: WebSocketOptions = {
@@ -2079,25 +2096,31 @@ const DEFAULT_WEBSOCKET: WebSocketOptions = {
   maxHttpBufferSize: 1_000_000,
   pingIntervalMs: 25_000,
   pingTimeoutMs: 20_000,
-  maxConnectionsPerUser: 5,
+  maxConnectionsPerUser: 5
 }
 
 const DEFAULT_REAUTH: Required<ReauthenticationPolicy> = {
   intervalSeconds: 300,
   onFailure: 'disconnect',
-  cacheTtlMs: 60_000,
+  cacheTtlMs: 60_000
 }
 
 /**
  * Merge consumer options with library defaults.
  * Returns a frozen object — callers must NOT mutate.
  */
-export function applyDefaults(options: BymaxRealtimeModuleOptions): Readonly<BymaxRealtimeModuleOptions> {
+export function applyDefaults(
+  options: BymaxRealtimeModuleOptions
+): Readonly<BymaxRealtimeModuleOptions> {
   return Object.freeze({
     ...options,
-    sse: options.transport !== 'websocket' ? { ...DEFAULT_SSE, ...(options.sse ?? {}) } : options.sse,
-    websocket: options.transport !== 'sse' ? { ...DEFAULT_WEBSOCKET, ...(options.websocket ?? {}) } : options.websocket,
-    reauthenticationPolicy: { ...DEFAULT_REAUTH, ...(options.reauthenticationPolicy ?? {}) },
+    sse:
+      options.transport !== 'websocket' ? { ...DEFAULT_SSE, ...(options.sse ?? {}) } : options.sse,
+    websocket:
+      options.transport !== 'sse'
+        ? { ...DEFAULT_WEBSOCKET, ...(options.websocket ?? {}) }
+        : options.websocket,
+    reauthenticationPolicy: { ...DEFAULT_REAUTH, ...(options.reauthenticationPolicy ?? {}) }
   })
 }
 ```
@@ -2134,7 +2157,7 @@ export function createSseController(endpoint: string): new (...args: unknown[]) 
     constructor(
       private readonly transport: SseTransport,
       private readonly heartbeat: HeartbeatService,
-      @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions,
+      @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions
     ) {}
 
     @Sse(ssePath)
@@ -2178,7 +2201,7 @@ import {
   REALTIME_OFFLINE_QUEUE_TOKEN,
   REALTIME_PRESENCE_TOKEN,
   REALTIME_HOOKS_TOKEN,
-  REALTIME_INSTANCE_ID_TOKEN,
+  REALTIME_INSTANCE_ID_TOKEN
 } from './constants/injection-tokens.constants'
 
 @Global()
@@ -2213,9 +2236,9 @@ export class BymaxRealtimeModule {
       EventIdGenerator,
       {
         provide: EventReplayBuffer,
-        useFactory: () => new EventReplayBuffer(resolved.sse?.replayBufferSize ?? 100),
+        useFactory: () => new EventReplayBuffer(resolved.sse?.replayBufferSize ?? 100)
       },
-      HeartbeatService,
+      HeartbeatService
     ]
 
     const controllers: NonNullable<DynamicModule['controllers']> = []
@@ -2230,13 +2253,15 @@ export class BymaxRealtimeModule {
     if (resolved.transport === 'websocket') {
       // Throws for clarity when the 'websocket' transport is selected before its peer deps are installed.
       throw new Error(
-        '[BymaxRealtimeModule] transport "websocket" is not available yet. Use "sse" while WebSocket support is implemented.',
+        '[BymaxRealtimeModule] transport "websocket" is not available yet. Use "sse" while WebSocket support is implemented.'
       )
     }
 
     providers.push(RealtimeService)
 
-    BymaxRealtimeModule.logger.log(`Bootstrapped (transport=${resolved.transport}, instanceId=${instanceId})`)
+    BymaxRealtimeModule.logger.log(
+      `Bootstrapped (transport=${resolved.transport}, instanceId=${instanceId})`
+    )
 
     return {
       module: BymaxRealtimeModule,
@@ -2247,8 +2272,8 @@ export class BymaxRealtimeModule {
         ConnectionRegistry,
         RoomRegistry,
         REALTIME_OPTIONS_TOKEN,
-        REALTIME_TRANSPORT_TOKEN,
-      ],
+        REALTIME_TRANSPORT_TOKEN
+      ]
     }
   }
 }
@@ -2320,7 +2345,7 @@ export type {
   SseOptions,
   WebSocketOptions,
   CorsConfig,
-  ReauthenticationPolicy,
+  ReauthenticationPolicy
 } from './interfaces'
 
 // Default pub/sub (consumer rarely instantiates — useful for tests)
@@ -2335,7 +2360,7 @@ export {
   REALTIME_OFFLINE_QUEUE_TOKEN,
   REALTIME_PRESENCE_TOKEN,
   REALTIME_HOOKS_TOKEN,
-  REALTIME_INSTANCE_ID_TOKEN,
+  REALTIME_INSTANCE_ID_TOKEN
 } from './constants/injection-tokens.constants'
 
 // Room helpers
@@ -2378,7 +2403,9 @@ src/server/
 describe('ConnectionRegistry', () => {
   let registry: ConnectionRegistry
 
-  beforeEach(() => { registry = new ConnectionRegistry() })
+  beforeEach(() => {
+    registry = new ConnectionRegistry()
+  })
 
   it('should register a connection and index by user/tenant', () => {
     const subj = new Subject<MessageEvent>()
@@ -2389,15 +2416,21 @@ describe('ConnectionRegistry', () => {
   })
 
   it('should filter byUser by transport when provided', () => {
-    registry.register(mkRecord({ connectionId: 'c1', userId: 'u1', transport: 'sse', subject: new Subject() }))
-    registry.register(mkRecord({ connectionId: 'c2', userId: 'u1', transport: 'websocket', subject: null }))
+    registry.register(
+      mkRecord({ connectionId: 'c1', userId: 'u1', transport: 'sse', subject: new Subject() })
+    )
+    registry.register(
+      mkRecord({ connectionId: 'c2', userId: 'u1', transport: 'websocket', subject: null })
+    )
     expect(registry.byUser('u1', 'sse')).toHaveLength(1)
     expect(registry.byUser('u1', 'websocket')).toHaveLength(1)
     expect(registry.byUser('u1')).toHaveLength(2)
   })
 
   it('should remove all indices on unregister', () => {
-    registry.register(mkRecord({ connectionId: 'c1', userId: 'u1', tenantId: 't1', subject: new Subject() }))
+    registry.register(
+      mkRecord({ connectionId: 'c1', userId: 'u1', tenantId: 't1', subject: new Subject() })
+    )
     registry.unregister('c1')
     expect(registry.byUser('u1')).toEqual([])
     expect(registry.byTenant('t1')).toEqual([])
@@ -2472,7 +2505,7 @@ describe('validateOptions', () => {
 
   it.each([
     ['undefined transport', { authenticator: auth as any } as never],
-    ['invalid transport', { transport: 'invalid', authenticator: auth as any } as never],
+    ['invalid transport', { transport: 'invalid', authenticator: auth as any } as never]
   ])('should throw for %s', (_label, opts) => {
     expect(() => validateOptions(opts)).toThrow(/transport/i)
   })
@@ -2482,12 +2515,14 @@ describe('validateOptions', () => {
   })
 
   it('should throw when authenticator has in the authenticate function', () => {
-    expect(() => validateOptions({ transport: 'sse', authenticator: {} as any })).toThrow(/authenticate/)
+    expect(() => validateOptions({ transport: 'sse', authenticator: {} as any })).toThrow(
+      /authenticate/
+    )
   })
 
   it('should throw when sse.heartbeatMs is non-positive', () => {
     expect(() =>
-      validateOptions({ transport: 'sse', authenticator: auth as any, sse: { heartbeatMs: 0 } }),
+      validateOptions({ transport: 'sse', authenticator: auth as any, sse: { heartbeatMs: 0 } })
     ).toThrow(/heartbeatMs/)
   })
 })
@@ -2509,12 +2544,15 @@ describe('SseTransport', () => {
     replay = new EventReplayBuffer(50)
     pubsub = { publish: jest.fn(), subscribe: jest.fn() } as never
     transport = new SseTransport(
-      connections, rooms, replay, new EventIdGenerator(),
+      connections,
+      rooms,
+      replay,
+      new EventIdGenerator(),
       { authenticate: jest.fn() } as any,
       pubsub,
       {} as any,
       { transport: 'sse', authenticator: {} } as any,
-      'inst-1',
+      'inst-1'
     )
   })
 
@@ -2522,24 +2560,32 @@ describe('SseTransport', () => {
     const subj = new Subject<MessageEvent>()
     const received: MessageEvent[] = []
     subj.subscribe((m) => received.push(m))
-    connections.register(mkRecord({ connectionId: 'c1', userId: 'u1', transport: 'sse', subject: subj }))
+    connections.register(
+      mkRecord({ connectionId: 'c1', userId: 'u1', transport: 'sse', subject: subj })
+    )
 
     await transport.emitToUser('u1', 'foo', { x: 1 })
 
     expect(received).toHaveLength(1)
     expect(received[0].type).toBe('foo')
     expect(replay.size('u1')).toBe(1)
-    expect(pubsub.publish).toHaveBeenCalledWith(expect.objectContaining({ op: 'emitToUser', origin: 'inst-1' }))
+    expect(pubsub.publish).toHaveBeenCalledWith(
+      expect.objectContaining({ op: 'emitToUser', origin: 'inst-1' })
+    )
   })
 
   it('should not deliver to websocket connections when emitToUser via SSE transport', async () => {
     const received: MessageEvent[] = []
     const subj = new Subject<MessageEvent>()
     subj.subscribe((m) => received.push(m))
-    connections.register(mkRecord({ connectionId: 'c1', userId: 'u1', transport: 'sse', subject: subj }))
-    connections.register(mkRecord({ connectionId: 'c2', userId: 'u1', transport: 'websocket', subject: null }))
+    connections.register(
+      mkRecord({ connectionId: 'c1', userId: 'u1', transport: 'sse', subject: subj })
+    )
+    connections.register(
+      mkRecord({ connectionId: 'c2', userId: 'u1', transport: 'websocket', subject: null })
+    )
     await transport.emitToUser('u1', 'foo', {})
-    expect(received).toHaveLength(1)  // only SSE
+    expect(received).toHaveLength(1) // only SSE
   })
 
   it('should swallow pub/sub failures without throwing', async () => {
@@ -2550,7 +2596,11 @@ describe('SseTransport', () => {
   it('should auto-join user and tenant rooms on register', async () => {
     const subj = new Subject<MessageEvent>()
     await transport.registerConnection({
-      connectionId: 'c1', auth: { userId: 'u1', tenantId: 't1' }, subject: subj, ip: 'x', userAgent: 'y',
+      connectionId: 'c1',
+      auth: { userId: 'u1', tenantId: 't1' },
+      subject: subj,
+      ip: 'x',
+      userAgent: 'y'
     })
     expect(rooms.roomsOf('c1')).toEqual(expect.arrayContaining(['user:u1', 'tenant:t1']))
   })
@@ -2566,26 +2616,26 @@ describe('BymaxRealtimeModule', () => {
       imports: [
         BymaxRealtimeModule.forRoot({
           transport: 'sse',
-          authenticator: { authenticate: async () => null },
-        }),
-      ],
+          authenticator: { authenticate: async () => null }
+        })
+      ]
     }).compile()
 
     expect(module.get(RealtimeService)).toBeInstanceOf(RealtimeService)
   })
 
   it('should throw when authenticator is missing', () => {
-    expect(() =>
-      BymaxRealtimeModule.forRoot({ transport: 'sse' } as any),
-    ).toThrow(/authenticator is required/)
+    expect(() => BymaxRealtimeModule.forRoot({ transport: 'sse' } as any)).toThrow(
+      /authenticator is required/
+    )
   })
 
   it('should throw a helpful message when websocket-only is requested before WebSocket support exists', () => {
     expect(() =>
       BymaxRealtimeModule.forRoot({
         transport: 'websocket',
-        authenticator: { authenticate: async () => null },
-      }),
+        authenticator: { authenticate: async () => null }
+      })
     ).toThrow(/not available/)
   })
 
@@ -2594,9 +2644,9 @@ describe('BymaxRealtimeModule', () => {
       imports: [
         BymaxRealtimeModule.forRoot({
           transport: 'sse',
-          authenticator: { authenticate: async () => null },
-        }),
-      ],
+          authenticator: { authenticate: async () => null }
+        })
+      ]
     }).compile()
     const pubsub = module.get(REALTIME_PUBSUB_TOKEN)
     expect(pubsub).toBeInstanceOf(InMemoryPubSub)
@@ -2605,7 +2655,7 @@ describe('BymaxRealtimeModule', () => {
   it('should be global by default', () => {
     const m = BymaxRealtimeModule.forRoot({
       transport: 'sse',
-      authenticator: { authenticate: async () => null },
+      authenticator: { authenticate: async () => null }
     })
     // @Global decorator → module passes module-scoped exports to ancestor.
     // Direct property assertion is structural — see NestJS internals docs.
@@ -2704,10 +2754,10 @@ Spin up a NestJS fixture app with:
       authenticator: {
         async authenticate() {
           return { userId: 'demo-user', tenantId: 'demo-tenant' }
-        },
-      },
-    }),
-  ],
+        }
+      }
+    })
+  ]
 })
 class AppModule {}
 ```
@@ -2786,7 +2836,7 @@ export class SseSubscriptionHandler {
   constructor(
     private readonly transport: SseTransport,
     private readonly heartbeat: HeartbeatService,
-    @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions,
+    @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions
   ) {}
 
   async handle(req: Request): Promise<Observable<MessageEvent>> {
@@ -2796,7 +2846,7 @@ export class SseSubscriptionHandler {
       query: req.query as Record<string, string | undefined>,
       ip: this.resolveIp(req),
       userAgent: req.headers['user-agent'],
-      transport: 'sse' as const,
+      transport: 'sse' as const
     }
 
     const auth = await this.transport.authenticate(ctx)
@@ -2815,7 +2865,7 @@ export class SseSubscriptionHandler {
       auth,
       subject,
       ip: ctx.ip,
-      userAgent: ctx.userAgent,
+      userAgent: ctx.userAgent
     })
 
     // Replay missed events when Last-Event-ID provided
@@ -2832,7 +2882,7 @@ export class SseSubscriptionHandler {
     return merge(established$, replay$, subject.asObservable(), heartbeat$).pipe(
       finalize(() => {
         void this.transport.unregisterConnection(connectionId, 'CLIENT_DISCONNECT')
-      }),
+      })
     )
   }
 
@@ -2846,19 +2896,28 @@ export class SseSubscriptionHandler {
     }
   }
 
-  private buildReplayStream(userId: string, lastEventId: string | undefined): Observable<MessageEvent> {
+  private buildReplayStream(
+    userId: string,
+    lastEventId: string | undefined
+  ): Observable<MessageEvent> {
     if (!lastEventId) return new Observable<MessageEvent>((s) => s.complete())
     const events = this.transport.getReplayEvents(userId, lastEventId)
     return events.length > 0 ? of(...events) : new Observable<MessageEvent>((s) => s.complete())
   }
 
-  private buildEstablishedStream(connectionId: string, auth: { userId: string; tenantId?: string; roles?: readonly string[] }): Observable<MessageEvent> {
+  private buildEstablishedStream(
+    connectionId: string,
+    auth: { userId: string; tenantId?: string; roles?: readonly string[] }
+  ): Observable<MessageEvent> {
     if (this.options.sse?.emitConnectionEvent === false) {
       return new Observable<MessageEvent>((s) => s.complete())
     }
     return of<MessageEvent>({
       type: RESERVED_EVENT_NAMES.CONNECTION_ESTABLISHED,
-      data: { connectionId, traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles } },
+      data: {
+        connectionId,
+        traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles }
+      }
     })
   }
 
@@ -2868,7 +2927,9 @@ export class SseSubscriptionHandler {
     return req.ip ?? 'unknown'
   }
 
-  private normalizeHeaders(input: Record<string, string | string[] | undefined>): Record<string, string | undefined> {
+  private normalizeHeaders(
+    input: Record<string, string | string[] | undefined>
+  ): Record<string, string | undefined> {
     const out: Record<string, string | undefined> = {}
     for (const [k, v] of Object.entries(input)) {
       out[k.toLowerCase()] = Array.isArray(v) ? v.join(',') : v
@@ -2953,7 +3014,7 @@ import { JwtService } from '@nestjs/jwt'
 import type {
   IConnectionAuthenticator,
   ConnectionAuthContext,
-  AuthenticationResult,
+  AuthenticationResult
 } from '@bymax-one/nest-realtime'
 
 @Injectable()
@@ -2974,7 +3035,7 @@ export class NestAuthRealtimeBridge implements IConnectionAuthenticator {
       return {
         userId: payload.sub,
         tenantId: payload.tid,
-        roles: payload.roles,
+        roles: payload.roles
       }
     } catch {
       return null
@@ -2998,7 +3059,7 @@ import type { Redis } from 'ioredis'
 import type {
   IConnectionAuthenticator,
   ConnectionAuthContext,
-  AuthenticationResult,
+  AuthenticationResult
 } from '@bymax-one/nest-realtime'
 
 // Step 1 — endpoint that issues tickets (protected by regular auth guard)
@@ -3008,13 +3069,15 @@ export class EventsTicketController {
 
   @Post('events/ticket')
   @UseGuards(/* your JwtAuthGuard here */)
-  async issueTicket(@Req() req: { user: { id: string; tenantId?: string } }): Promise<{ ticket: string }> {
+  async issueTicket(
+    @Req() req: { user: { id: string; tenantId?: string } }
+  ): Promise<{ ticket: string }> {
     const ticket = randomUUID()
     await this.redis.set(
       `realtime:ticket:${ticket}`,
       JSON.stringify({ userId: req.user.id, tenantId: req.user.tenantId }),
       'EX',
-      60,
+      60
     )
     return { ticket }
   }
@@ -3049,7 +3112,7 @@ import { JwtService } from '@nestjs/jwt'
 import type {
   IConnectionAuthenticator,
   ConnectionAuthContext,
-  AuthenticationResult,
+  AuthenticationResult
 } from '@bymax-one/nest-realtime'
 
 @Injectable()
@@ -3059,8 +3122,7 @@ export class BearerAuthenticator implements IConnectionAuthenticator {
   async authenticate(ctx: ConnectionAuthContext): Promise<AuthenticationResult | null> {
     if (ctx.transport !== 'websocket') return null
     const raw =
-      ctx.headers['authorization'] ??
-      (ctx.headers['x-realtime-token'] as string | undefined)
+      ctx.headers['authorization'] ?? (ctx.headers['x-realtime-token'] as string | undefined)
     if (!raw) return null
     const token = raw.replace(/^Bearer\s+/i, '')
     try {
@@ -3164,11 +3226,11 @@ import { Inject, Injectable, Logger, OnApplicationShutdown, OnModuleInit } from 
 import type { ITransport } from '../interfaces/transport.interface'
 import type {
   IConnectionAuthenticator,
-  AuthenticationResult,
+  AuthenticationResult
 } from '../interfaces/connection-authenticator.interface'
 import type {
   BymaxRealtimeModuleOptions,
-  ReauthenticationPolicy,
+  ReauthenticationPolicy
 } from '../interfaces/realtime-module-options.interface'
 import type { IConnectionLifecycleHooks } from '../interfaces/connection-lifecycle-hooks.interface'
 import { ConnectionRegistry } from '../services/connection-registry.service'
@@ -3177,7 +3239,7 @@ import { AuthenticationCache } from './authentication-cache'
 import {
   REALTIME_AUTHENTICATOR_TOKEN,
   REALTIME_HOOKS_TOKEN,
-  REALTIME_OPTIONS_TOKEN,
+  REALTIME_OPTIONS_TOKEN
 } from '../constants/injection-tokens.constants'
 import { RESERVED_EVENT_NAMES } from '../constants/reserved-events.constants'
 
@@ -3205,12 +3267,12 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
     private readonly cache: AuthenticationCache,
     @Inject(REALTIME_AUTHENTICATOR_TOKEN) private readonly auth: IConnectionAuthenticator,
     @Inject(REALTIME_HOOKS_TOKEN) private readonly hooks: IConnectionLifecycleHooks,
-    @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions,
+    @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions
   ) {
     this.policy = {
       intervalSeconds: options.reauthenticationPolicy?.intervalSeconds ?? 300,
       onFailure: options.reauthenticationPolicy?.onFailure ?? 'disconnect',
-      cacheTtlMs: options.reauthenticationPolicy?.cacheTtlMs ?? 60_000,
+      cacheTtlMs: options.reauthenticationPolicy?.cacheTtlMs ?? 60_000
     }
   }
 
@@ -3238,19 +3300,28 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
 
   /** Public for test access. */
   async runCycle(): Promise<void> {
-    const all = [...this.connections.allByTransport('sse'), ...this.connections.allByTransport('websocket')]
+    const all = [
+      ...this.connections.allByTransport('sse'),
+      ...this.connections.allByTransport('websocket')
+    ]
     for (const conn of all) {
       try {
         const cached = this.cache.get(conn.connectionId)
-        if (cached) continue  // recent positive — skip
-        const ok = await this.auth.revalidate?.(conn.connectionId, conn.originalAuth as AuthenticationResult) ?? true
+        if (cached) continue // recent positive — skip
+        const ok =
+          (await this.auth.revalidate?.(
+            conn.connectionId,
+            conn.originalAuth as AuthenticationResult
+          )) ?? true
         if (ok) {
           this.cache.set(conn.connectionId, conn.originalAuth as AuthenticationResult)
           continue
         }
         await this.handleFailure(conn.connectionId, conn.userId, conn)
       } catch (err) {
-        this.logger.warn(`Reauthentication errored for ${conn.connectionId}: ${(err as Error).message}`)
+        this.logger.warn(
+          `Reauthentication errored for ${conn.connectionId}: ${(err as Error).message}`
+        )
       }
     }
   }
@@ -3258,11 +3329,17 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
   private async handleFailure(
     connectionId: string,
     userId: string,
-    meta: { tenantId?: string; transport: 'sse' | 'websocket'; ip: string; userAgent: string | undefined; connectedAt: Date },
+    meta: {
+      tenantId?: string
+      transport: 'sse' | 'websocket'
+      ip: string
+      userAgent: string | undefined
+      connectedAt: Date
+    }
   ): Promise<void> {
     if (this.policy.onFailure === 'event') {
       await this.realtime.emitToUser(userId, RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED, {
-        reason: 'REAUTHENTICATION_FAILED',
+        reason: 'REAUTHENTICATION_FAILED'
       })
     }
     await this.hooks.onReauthenticationFailed?.({
@@ -3272,7 +3349,7 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
       transport: meta.transport,
       ip: meta.ip,
       userAgent: meta.userAgent,
-      connectedAt: meta.connectedAt,
+      connectedAt: meta.connectedAt
     })
     await this.realtime.disconnect(connectionId, 'REAUTHENTICATION_FAILED')
     this.cache.invalidate(connectionId)
@@ -3408,7 +3485,7 @@ return merge(established$, replay$, subject.asObservable(), heartbeat$).pipe(
   }),
   finalize(() => {
     void this.transport.unregisterConnection(connectionId, 'CLIENT_DISCONNECT')
-  }),
+  })
 )
 ```
 
@@ -3452,11 +3529,11 @@ describe('Heartbeat Effectiveness (E2E)', () => {
           authenticator: {
             async authenticate() {
               return { userId: 'u_test', tenantId: 't_test' }
-            },
+            }
           },
-          sse: { endpoint: '/events', heartbeatMs: 500 },  // aggressive for test
-        }),
-      ],
+          sse: { endpoint: '/events', heartbeatMs: 500 } // aggressive for test
+        })
+      ]
     }).compile()
     app = module.createNestApplication()
     await app.init()
@@ -3469,7 +3546,7 @@ describe('Heartbeat Effectiveness (E2E)', () => {
   })
 
   it('should emit at least 2 heartbeats within 2 seconds idle', async () => {
-    const url = await app.getUrl() + '/events'
+    const url = (await app.getUrl()) + '/events'
     const collected: string[] = []
 
     await new Promise<void>((resolve, reject) => {
@@ -3655,18 +3732,20 @@ class TriggerController {
         async revalidate(_id, auth) {
           // Always valid; in real life, check JWT or Redis blacklist
           return true
-        },
+        }
       },
-      reauthenticationPolicy: { intervalSeconds: 60 },
-    }),
+      reauthenticationPolicy: { intervalSeconds: 60 }
+    })
   ],
-  controllers: [TriggerController],
+  controllers: [TriggerController]
 })
 class TestModule {}
 
 const app = await NestFactory.create(TestModule)
 await app.listen(3001)
-console.log('Smoke test: open http://localhost:3001/events?ticket=demo and emit via http://localhost:3001/emit/u-demo')
+console.log(
+  'Smoke test: open http://localhost:3001/events?ticket=demo and emit via http://localhost:3001/emit/u-demo'
+)
 ```
 
 **Done criteria:**
@@ -3756,18 +3835,15 @@ src/server/pubsub/subscriber.service.ts
 **Skeleton:**
 
 ```typescript
-import {
-  Inject,
-  Injectable,
-  Logger,
-  OnApplicationShutdown,
-  OnModuleInit,
-} from '@nestjs/common'
-import type { IRealtimePubSub, RealtimePubSubMessage } from '../interfaces/realtime-pubsub.interface'
+import { Inject, Injectable, Logger, OnApplicationShutdown, OnModuleInit } from '@nestjs/common'
+import type {
+  IRealtimePubSub,
+  RealtimePubSubMessage
+} from '../interfaces/realtime-pubsub.interface'
 import { SseTransport } from '../transports/sse/sse.transport'
 import {
   REALTIME_INSTANCE_ID_TOKEN,
-  REALTIME_PUBSUB_TOKEN,
+  REALTIME_PUBSUB_TOKEN
 } from '../constants/injection-tokens.constants'
 
 /**
@@ -3787,7 +3863,7 @@ export class RealtimePubSubSubscriber implements OnModuleInit, OnApplicationShut
   constructor(
     @Inject(REALTIME_PUBSUB_TOKEN) private readonly pubsub: IRealtimePubSub,
     @Inject(REALTIME_INSTANCE_ID_TOKEN) private readonly instanceId: string,
-    private readonly sse: SseTransport,
+    private readonly sse: SseTransport
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -3797,7 +3873,7 @@ export class RealtimePubSubSubscriber implements OnModuleInit, OnApplicationShut
     } catch (err) {
       // Pub/sub unavailable — degrade gracefully to single-instance
       this.logger.warn(
-        `Failed to subscribe to pub/sub: ${(err as Error).message}. Running in single-instance mode.`,
+        `Failed to subscribe to pub/sub: ${(err as Error).message}. Running in single-instance mode.`
       )
     }
   }
@@ -3813,18 +3889,24 @@ export class RealtimePubSubSubscriber implements OnModuleInit, OnApplicationShut
   }
 
   private handle(msg: RealtimePubSubMessage): void {
-    if (msg.origin === this.instanceId) return  // self — already delivered locally
+    if (msg.origin === this.instanceId) return // self — already delivered locally
 
     try {
       switch (msg.op) {
         case 'emitToUser':
-          this.sse['emitToUserLocal']?.(msg.args as { userId: string; event: string; data: unknown })
+          this.sse['emitToUserLocal']?.(
+            msg.args as { userId: string; event: string; data: unknown }
+          )
           break
         case 'emitToTenant':
-          this.sse['emitToTenantLocal']?.(msg.args as { tenantId: string; event: string; data: unknown })
+          this.sse['emitToTenantLocal']?.(
+            msg.args as { tenantId: string; event: string; data: unknown }
+          )
           break
         case 'emitToRoom':
-          this.sse['emitToRoomLocal']?.(msg.args as { roomId: string; event: string; data: unknown })
+          this.sse['emitToRoomLocal']?.(
+            msg.args as { roomId: string; event: string; data: unknown }
+          )
           break
         case 'broadcast':
           this.sse['broadcastLocal']?.(msg.args as { event: string; data: unknown })
@@ -3926,10 +4008,7 @@ src/server/pubsub/redis-realtime-pubsub.spec.ts   ← test contra ioredis-mock
 // Copy into your consumer app under `infra/realtime/` or similar.
 
 import type { Redis } from 'ioredis'
-import type {
-  IRealtimePubSub,
-  RealtimePubSubMessage,
-} from '@bymax-one/nest-realtime'
+import type { IRealtimePubSub, RealtimePubSubMessage } from '@bymax-one/nest-realtime'
 
 export interface RedisRealtimePubSubOptions {
   /** Channel name. Defaults to 'realtime:bus'. */
@@ -3972,7 +4051,11 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
         try {
           const msg = JSON.parse(raw) as RealtimePubSubMessage
           for (const h of this.handlers) {
-            try { h(msg) } catch { /* swallow */ }
+            try {
+              h(msg)
+            } catch {
+              /* swallow */
+            }
           }
         } catch {
           // Malformed message — ignore
@@ -3992,7 +4075,11 @@ export class RedisRealtimePubSub implements IRealtimePubSub {
 
   /** Tear-down — closes both connections. Idempotent. */
   async close(): Promise<void> {
-    try { await this.sub.quit() } catch { /* ignore */ }
+    try {
+      await this.sub.quit()
+    } catch {
+      /* ignore */
+    }
     // pubClient is owned by the consumer — NOT closed here
   }
 }
@@ -4023,14 +4110,20 @@ describe('RedisRealtimePubSub (reference impl)', () => {
   it('should fan out messages to subscribed handlers across instances', async () => {
     const received: unknown[] = []
     await pubsub.subscribe((m) => received.push(m))
-    await pubsub.publish({ op: 'emitToUser', args: { userId: 'u1', event: 'x', data: {} }, origin: 'inst-1' })
+    await pubsub.publish({
+      op: 'emitToUser',
+      args: { userId: 'u1', event: 'x', data: {} },
+      origin: 'inst-1'
+    })
     await new Promise((r) => setTimeout(r, 50))
     expect(received).toHaveLength(1)
   })
 
   it('should ignore malformed messages without throwing', async () => {
     let handlerCalled = false
-    await pubsub.subscribe(() => { handlerCalled = true })
+    await pubsub.subscribe(() => {
+      handlerCalled = true
+    })
     await redis.publish('realtime:bus', 'not-json{')
     await new Promise((r) => setTimeout(r, 50))
     expect(handlerCalled).toBe(false)
@@ -4085,10 +4178,7 @@ docs/examples/offline-queue/redis-offline-queue.example.ts
 
 ```typescript
 import type { Redis } from 'ioredis'
-import type {
-  IOfflineQueueStorage,
-  OfflineQueuedEvent,
-} from '@bymax-one/nest-realtime'
+import type { IOfflineQueueStorage, OfflineQueuedEvent } from '@bymax-one/nest-realtime'
 
 export interface RedisOfflineQueueOptions {
   /** Retention TTL in seconds. @default 86400 (24h) */
@@ -4105,8 +4195,8 @@ export class RedisOfflineQueue implements IOfflineQueueStorage {
     private readonly opts: Required<RedisOfflineQueueOptions> = {
       ttlSeconds: 86_400,
       maxPerUser: 500,
-      keyPrefix: 'realtime:offline',
-    },
+      keyPrefix: 'realtime:offline'
+    }
   ) {}
 
   async append(userId: string, event: OfflineQueuedEvent): Promise<void> {
@@ -4118,12 +4208,20 @@ export class RedisOfflineQueue implements IOfflineQueueStorage {
     await this.redis.zremrangebyrank(key, 0, -(this.opts.maxPerUser + 1))
   }
 
-  async retrieveSince(userId: string, sinceId: string, limit: number): Promise<OfflineQueuedEvent[]> {
+  async retrieveSince(
+    userId: string,
+    sinceId: string,
+    limit: number
+  ): Promise<OfflineQueuedEvent[]> {
     const key = this.key(userId)
     const raws = await this.redis.zrange(key, 0, -1)
     return raws
       .map((r) => {
-        try { return JSON.parse(r) as OfflineQueuedEvent } catch { return null }
+        try {
+          return JSON.parse(r) as OfflineQueuedEvent
+        } catch {
+          return null
+        }
       })
       .filter((e): e is OfflineQueuedEvent => e !== null && e.id > sinceId)
       .slice(0, limit)
@@ -4136,7 +4234,9 @@ export class RedisOfflineQueue implements IOfflineQueueStorage {
       try {
         const e = JSON.parse(r) as OfflineQueuedEvent
         return e.id <= upToId
-      } catch { return false }
+      } catch {
+        return false
+      }
     })
     if (toRemove.length > 0) {
       await this.redis.zrem(key, ...toRemove)
@@ -4218,8 +4318,9 @@ import RedisMock from 'ioredis-mock'
 import { RedisRealtimePubSub } from '../../../__tests__/__fixtures__/redis-realtime-pubsub.example'
 
 // Both worker_threads share the same RedisMock instance via a global symbol
-const redis = (globalThis as any)[Symbol.for('test.shared.redis')] ??=
-  new RedisMock({ data: workerData.sharedData })
+const redis = ((globalThis as any)[Symbol.for('test.shared.redis')] ??= new RedisMock({
+  data: workerData.sharedData
+}))
 
 @Module({
   imports: [
@@ -4228,12 +4329,12 @@ const redis = (globalThis as any)[Symbol.for('test.shared.redis')] ??=
       authenticator: {
         async authenticate() {
           return { userId: workerData.userId }
-        },
+        }
       },
       pubsub: new RedisRealtimePubSub(redis),
-      sse: { endpoint: '/events', heartbeatMs: 60_000 },
-    }),
-  ],
+      sse: { endpoint: '/events', heartbeatMs: 60_000 }
+    })
+  ]
 })
 class TestAppModule {}
 
@@ -4341,7 +4442,7 @@ import { randomUUID } from 'node:crypto'
 import type { ITransport } from '../../interfaces/transport.interface'
 import type {
   IConnectionAuthenticator,
-  AuthenticationResult,
+  AuthenticationResult
 } from '../../interfaces/connection-authenticator.interface'
 import type { IConnectionLifecycleHooks } from '../../interfaces/connection-lifecycle-hooks.interface'
 import type { IRealtimePubSub } from '../../interfaces/realtime-pubsub.interface'
@@ -4351,7 +4452,7 @@ import {
   REALTIME_AUTHENTICATOR_TOKEN,
   REALTIME_HOOKS_TOKEN,
   REALTIME_INSTANCE_ID_TOKEN,
-  REALTIME_PUBSUB_TOKEN,
+  REALTIME_PUBSUB_TOKEN
 } from '../../constants/injection-tokens.constants'
 import { ROOM_PREFIXES } from '../../constants/room-prefixes.constants'
 
@@ -4367,7 +4468,7 @@ export class WebSocketTransport implements ITransport {
     @Inject(REALTIME_AUTHENTICATOR_TOKEN) private readonly auth: IConnectionAuthenticator,
     @Inject(REALTIME_HOOKS_TOKEN) private readonly hooks: IConnectionLifecycleHooks,
     @Inject(REALTIME_PUBSUB_TOKEN) private readonly pubsub: IRealtimePubSub,
-    @Inject(REALTIME_INSTANCE_ID_TOKEN) private readonly instanceId: string,
+    @Inject(REALTIME_INSTANCE_ID_TOKEN) private readonly instanceId: string
   ) {}
 
   /**
@@ -4396,8 +4497,8 @@ export class WebSocketTransport implements ITransport {
       ip: socket.handshake.address,
       userAgent: socket.handshake.headers['user-agent'],
       connectedAt: new Date(),
-      subject: null,  // WebSocket connections do not use RxJS Subject
-      originalAuth: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles },
+      subject: null, // WebSocket connections do not use RxJS Subject
+      originalAuth: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles }
     })
     await socket.join(`${ROOM_PREFIXES.USER}:${auth.userId}`)
     if (auth.tenantId) await socket.join(`${ROOM_PREFIXES.TENANT}:${auth.tenantId}`)
@@ -4412,7 +4513,7 @@ export class WebSocketTransport implements ITransport {
       transport: 'websocket',
       ip: socket.handshake.address,
       userAgent: socket.handshake.headers['user-agent'],
-      connectedAt: new Date(),
+      connectedAt: new Date()
     })
   }
 
@@ -4429,7 +4530,7 @@ export class WebSocketTransport implements ITransport {
       userAgent: record.userAgent,
       connectedAt: record.connectedAt,
       reason,
-      durationMs: Date.now() - record.connectedAt.getTime(),
+      durationMs: Date.now() - record.connectedAt.getTime()
     })
   }
 
@@ -4511,7 +4612,7 @@ import {
   OnGatewayDisconnect,
   OnGatewayInit,
   WebSocketGateway,
-  WebSocketServer,
+  WebSocketServer
 } from '@nestjs/websockets'
 import type { Server, Socket } from 'socket.io'
 import type { BymaxRealtimeModuleOptions } from '../../interfaces/realtime-module-options.interface'
@@ -4525,7 +4626,7 @@ import { parseCookieHeader } from '../../utils/parse-cookie-header'
   // evaluated at class decoration time, so we set defaults here and let
   // applyDefaults override via the underlying Adapter wiring (see
   // RealtimeIoAdapter in §5.3).
-  cors: { origin: true, credentials: true },
+  cors: { origin: true, credentials: true }
 })
 export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(RealtimeGateway.name)
@@ -4533,7 +4634,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
 
   constructor(
     private readonly transport: WebSocketTransport,
-    @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions,
+    @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions
   ) {}
 
   afterInit(server: Server): void {
@@ -4548,7 +4649,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       query: socket.handshake.query as Record<string, string | undefined>,
       ip: socket.handshake.address,
       userAgent: socket.handshake.headers['user-agent'],
-      transport: 'websocket' as const,
+      transport: 'websocket' as const
     }
 
     // Socket.IO supports a dedicated `auth` field — preferred over headers for WS
@@ -4567,7 +4668,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     if (this.options.sse?.emitConnectionEvent !== false) {
       socket.emit(RESERVED_EVENT_NAMES.CONNECTION_ESTABLISHED, {
         connectionId: socket.id,
-        traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles },
+        traits: { userId: auth.userId, tenantId: auth.tenantId, roles: auth.roles }
       })
     }
   }
@@ -4576,7 +4677,9 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     await this.transport.unregisterSocket(socket.id, 'CLIENT_DISCONNECT')
   }
 
-  private normalizeHeaders(input: Record<string, string | string[] | undefined>): Record<string, string | undefined> {
+  private normalizeHeaders(
+    input: Record<string, string | string[] | undefined>
+  ): Record<string, string | undefined> {
     const out: Record<string, string | undefined> = {}
     for (const [k, v] of Object.entries(input)) {
       out[k.toLowerCase()] = Array.isArray(v) ? v.join(',') : v
@@ -4654,7 +4757,7 @@ export class RealtimeIoAdapter extends IoAdapter {
       cors: wsOpts.cors ?? opts?.cors,
       pingInterval: wsOpts.pingIntervalMs ?? 25_000,
       pingTimeout: wsOpts.pingTimeoutMs ?? 20_000,
-      maxHttpBufferSize: wsOpts.maxHttpBufferSize ?? 1_000_000,
+      maxHttpBufferSize: wsOpts.maxHttpBufferSize ?? 1_000_000
     } as ServerOptions
 
     const server = super.createIOServer(port, mergedOpts) as { adapter: (a: unknown) => void }
@@ -4670,7 +4773,8 @@ export class RealtimeIoAdapter extends IoAdapter {
 
   private installRedisAdapter(server: { adapter: (a: unknown) => void }, pubClient: unknown): void {
     try {
-      const { createAdapter } = require('@socket.io/redis-adapter') as typeof import('@socket.io/redis-adapter')
+      const { createAdapter } =
+        require('@socket.io/redis-adapter') as typeof import('@socket.io/redis-adapter')
       const pub = pubClient as { duplicate: () => unknown }
       const sub = pub.duplicate()
       server.adapter(createAdapter(pub as never, sub as never))
@@ -4732,49 +4836,65 @@ import { WebSocketTransport } from '../websocket/websocket.transport'
  */
 @Injectable()
 export class CompositeTransport implements ITransport {
-  readonly kind = 'sse' as const  // Default — composite reports SSE as dominant
+  readonly kind = 'sse' as const // Default — composite reports SSE as dominant
   private readonly logger = new Logger(CompositeTransport.name)
 
   constructor(
     private readonly sse: SseTransport,
-    private readonly ws: WebSocketTransport,
+    private readonly ws: WebSocketTransport
   ) {}
 
   async emitToUser(userId: string, event: string, data: unknown): Promise<void> {
-    await this.fanOut('emitToUser', () => this.sse.emitToUser(userId, event, data), () => this.ws.emitToUser(userId, event, data))
+    await this.fanOut(
+      'emitToUser',
+      () => this.sse.emitToUser(userId, event, data),
+      () => this.ws.emitToUser(userId, event, data)
+    )
   }
 
   async emitToTenant(tenantId: string, event: string, data: unknown): Promise<void> {
-    await this.fanOut('emitToTenant', () => this.sse.emitToTenant(tenantId, event, data), () => this.ws.emitToTenant(tenantId, event, data))
+    await this.fanOut(
+      'emitToTenant',
+      () => this.sse.emitToTenant(tenantId, event, data),
+      () => this.ws.emitToTenant(tenantId, event, data)
+    )
   }
 
   async emitToRoom(roomId: string, event: string, data: unknown): Promise<void> {
-    await this.fanOut('emitToRoom', () => this.sse.emitToRoom(roomId, event, data), () => this.ws.emitToRoom(roomId, event, data))
+    await this.fanOut(
+      'emitToRoom',
+      () => this.sse.emitToRoom(roomId, event, data),
+      () => this.ws.emitToRoom(roomId, event, data)
+    )
   }
 
   async broadcast(event: string, data: unknown): Promise<void> {
-    await this.fanOut('broadcast', () => this.sse.broadcast(event, data), () => this.ws.broadcast(event, data))
+    await this.fanOut(
+      'broadcast',
+      () => this.sse.broadcast(event, data),
+      () => this.ws.broadcast(event, data)
+    )
   }
 
   async joinRoom(connectionId: string, roomId: string): Promise<void> {
     // Try both — only one will succeed (the transport owning the connection)
     await Promise.all([
       this.sse.joinRoom(connectionId, roomId).catch(() => undefined),
-      this.ws.joinRoom(connectionId, roomId).catch(() => undefined),
+      this.ws.joinRoom(connectionId, roomId).catch(() => undefined)
     ])
   }
 
   async leaveRoom(connectionId: string, roomId: string): Promise<void> {
     await Promise.all([
       this.sse.leaveRoom(connectionId, roomId).catch(() => undefined),
-      this.ws.leaveRoom(connectionId, roomId).catch(() => undefined),
+      this.ws.leaveRoom(connectionId, roomId).catch(() => undefined)
     ])
   }
 
   async disconnect(connectionId: string, reason?: string): Promise<void> {
     await Promise.all([
       this.sse.disconnect(connectionId, reason).catch(() => undefined),
-      this.ws.disconnect(connectionId, reason).catch(() => undefined),
+      this.ws.disconnect(connectionId, reason).catch(() => undefined)
     ])
   }
 
@@ -4850,11 +4970,11 @@ src/server/transports/websocket/auth-extraction.spec.ts
 
 ## Recommendation per transport
 
-| Pattern | SSE | WebSocket |
-|---|---|---|
-| Cookie HttpOnly | ✅ Default | ✅ Works |
-| Ticket pattern | ✅ Best for cross-origin | ⚠️ Use when cookies blocked |
-| Bearer header | ❌ Not supported | ✅ Default |
+| Pattern         | SSE                      | WebSocket                   |
+| --------------- | ------------------------ | --------------------------- |
+| Cookie HttpOnly | ✅ Default               | ✅ Works                    |
+| Ticket pattern  | ✅ Best for cross-origin | ⚠️ Use when cookies blocked |
+| Bearer header   | ❌ Not supported         | ✅ Default                  |
 ```
 
 **Acceptance criteria:**
@@ -4904,10 +5024,10 @@ describe('WebSocket E2E', () => {
               const token = ctx.headers['authorization']
               if (token?.includes('valid')) return { userId: 'u-test', tenantId: 't-test' }
               return null
-            },
-          },
-        }),
-      ],
+            }
+          }
+        })
+      ]
     }).compile()
 
     app = module.createNestApplication()
@@ -4989,11 +5109,11 @@ pnpm typecheck && pnpm lint && pnpm test:cov && pnpm test:e2e && pnpm build
   imports: [
     BymaxRealtimeModule.forRoot({
       transport: 'both',
-      authenticator: { /* ... */ },
+      authenticator: {/* ... */},
       sse: { endpoint: '/events' },
-      websocket: { namespace: '/' },
-    }),
-  ],
+      websocket: { namespace: '/' }
+    })
+  ]
 })
 class AppModule {}
 ```
@@ -5077,8 +5197,11 @@ export class SseClient {
   private attempts = 0
 
   constructor(
-    private readonly opts: Pick<UseRealtimeOptions<Record<string, unknown>>, 'url' | 'events' | 'auth' | 'reconnect'>,
-    private readonly cb: SseClientCallbacks,
+    private readonly opts: Pick<
+      UseRealtimeOptions<Record<string, unknown>>,
+      'url' | 'events' | 'auth' | 'reconnect'
+    >,
+    private readonly cb: SseClientCallbacks
   ) {}
 
   start(): void {
@@ -5153,7 +5276,11 @@ export class SseClient {
   }
 
   private safeParse(raw: string): unknown {
-    try { return JSON.parse(raw) } catch { return raw }
+    try {
+      return JSON.parse(raw)
+    } catch {
+      return raw
+    }
   }
 }
 ```
@@ -5195,10 +5322,12 @@ export interface UseRealtimeReturn {
  *   })
  */
 export function useRealtime<TEvents extends Record<string, unknown>>(
-  opts: UseRealtimeOptions<TEvents>,
+  opts: UseRealtimeOptions<TEvents>
 ): UseRealtimeReturn {
   const [status, setStatus] = useState<Status>('idle')
-  const [lastEvent, setLastEvent] = useState<{ type: string; data: unknown; id?: string } | null>(null)
+  const [lastEvent, setLastEvent] = useState<{ type: string; data: unknown; id?: string } | null>(
+    null
+  )
   const [attempts, setAttempts] = useState(0)
   const clientRef = useRef<SseClient | { stop(): void } | null>(null)
 
@@ -5214,7 +5343,7 @@ export function useRealtime<TEvents extends Record<string, unknown>>(
         onError: (err) => {
           // Errors visible via status='error'; consumer can log via window.onerror if needed
           console.error('[useRealtime] error', err)
-        },
+        }
       })
       c.start()
       clientRef.current = c
@@ -5228,7 +5357,7 @@ export function useRealtime<TEvents extends Record<string, unknown>>(
             setLastEvent({ type, data })
             opts.events?.[type as keyof TEvents]?.(data as never)
           },
-          onError: (err) => console.error('[useRealtime] ws error', err),
+          onError: (err) => console.error('[useRealtime] ws error', err)
         })
         c.start()
         clientRef.current = c
@@ -5301,12 +5430,19 @@ import type { UseRealtimeOptions } from '../hooks/use-realtime'
  * without code duplication.
  */
 export class WebSocketClient {
-  private socket: { close(): void; on(event: string, handler: (data: unknown) => void): void; off(event: string): void } | null = null
+  private socket: {
+    close(): void
+    on(event: string, handler: (data: unknown) => void): void
+    off(event: string): void
+  } | null = null
   private cancelled = false
 
   constructor(
-    private readonly opts: Pick<UseRealtimeOptions<Record<string, unknown>>, 'url' | 'events' | 'auth'>,
-    private readonly cb: SseClientCallbacks,
+    private readonly opts: Pick<
+      UseRealtimeOptions<Record<string, unknown>>,
+      'url' | 'events' | 'auth'
+    >,
+    private readonly cb: SseClientCallbacks
   ) {}
 
   async start(): Promise<void> {
@@ -5323,7 +5459,7 @@ export class WebSocketClient {
       const socket = (ioFn as (url: string, opts: unknown) => never)(this.opts.url, {
         withCredentials: true,
         transports: ['websocket', 'polling'],
-        ...(authPayload ? { auth: authPayload } : {}),
+        ...(authPayload ? { auth: authPayload } : {})
       })
       this.socket = socket as never
 
@@ -5481,7 +5617,11 @@ export interface UsePresenceOptions {
  * @example
  *   const { online, loading } = usePresence({ url: '/api/presence' })
  */
-export function usePresence(opts: UsePresenceOptions): { online: string[]; loading: boolean; error: Error | null } {
+export function usePresence(opts: UsePresenceOptions): {
+  online: string[]
+  loading: boolean
+  error: Error | null
+} {
   const [online, setOnline] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
@@ -5544,7 +5684,7 @@ import { brotliCompressSync, gzipSync } from 'node:zlib'
 const BUDGETS = [
   { name: 'server', path: 'dist/server/index.mjs', brotli: 18_000, gzip: 22_000 },
   { name: 'shared', path: 'dist/shared/index.mjs', brotli: 3_000, gzip: 4_000 },
-  { name: 'react', path: 'dist/react/index.mjs', brotli: 4_000, gzip: 5_000 },
+  { name: 'react', path: 'dist/react/index.mjs', brotli: 4_000, gzip: 5_000 }
 ]
 
 async function main() {
@@ -5571,7 +5711,10 @@ async function main() {
   console.log('✅ All bundles within budget; SSE-only path verified')
 }
 
-main().catch((err) => { console.error(err); process.exit(1) })
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})
 ```
 
 **Acceptance criteria:**
@@ -5622,7 +5765,10 @@ export class MockEventSource {
 
   removeEventListener(name: string, handler: Listener): void {
     const arr = this.listeners.get(name) ?? []
-    this.listeners.set(name, arr.filter((h) => h !== handler))
+    this.listeners.set(
+      name,
+      arr.filter((h) => h !== handler)
+    )
   }
 
   close(): void {
@@ -5636,7 +5782,10 @@ export class MockEventSource {
   }
 
   simulateEvent(eventName: string, data: unknown, id?: string): void {
-    const payload = { data: typeof data === 'string' ? data : JSON.stringify(data), lastEventId: id }
+    const payload = {
+      data: typeof data === 'string' ? data : JSON.stringify(data),
+      lastEventId: id
+    }
     if (eventName === 'message') {
       this.onmessage?.(payload)
     } else {
@@ -5670,10 +5819,12 @@ afterEach(() => MockEventSource.reset())
 
 describe('useRealtime (SSE)', () => {
   it('should transition idle → connecting → connected', () => {
-    const { result } = renderHook(() => useRealtime({
-      url: 'http://example.test/events',
-      events: {},
-    }))
+    const { result } = renderHook(() =>
+      useRealtime({
+        url: 'http://example.test/events',
+        events: {}
+      })
+    )
     expect(result.current.status).toBe('connecting')
     act(() => MockEventSource.instances[0]!.simulateOpen())
     expect(result.current.status).toBe('connected')
@@ -5681,10 +5832,12 @@ describe('useRealtime (SSE)', () => {
 
   it('should call event handler on named event', () => {
     const handler = jest.fn()
-    renderHook(() => useRealtime({
-      url: 'http://example.test/events',
-      events: { 'invoice.paid': handler },
-    }))
+    renderHook(() =>
+      useRealtime({
+        url: 'http://example.test/events',
+        events: { 'invoice.paid': handler }
+      })
+    )
     act(() => MockEventSource.instances[0]!.simulateOpen())
     act(() => MockEventSource.instances[0]!.simulateEvent('invoice.paid', { id: 'inv_1' }))
     expect(handler).toHaveBeenCalledWith({ id: 'inv_1' })
@@ -5719,6 +5872,7 @@ pnpm typecheck && pnpm lint && pnpm test:cov && pnpm build && pnpm size
 **Manual smoke test:**
 
 A dummy Next.js app imports `useRealtime` from `@bymax-one/nest-realtime/react` and connects to an SSE backend running locally. Validate:
+
 - Connect & receive `connection:established`
 - Receive events via emit
 - Reconnect after network drop (toggle wifi off + on)
@@ -5748,15 +5902,17 @@ A dummy Next.js app imports `useRealtime` from `@bymax-one/nest-realtime/react` 
 
 **Structure (mirrors `nest-auth/README.md`):**
 
-```markdown
+````markdown
 <p align="center">badges (npm, CI, coverage, mutation, scorecard, license, provenance)</p>
 <h1 align="center">@bymax-one/nest-realtime</h1>
 <p align="center">Realtime backend → frontend with dual-transport (SSE default, WebSocket opt-in) and unified server-side API.</p>
 
 ## ✨ Overview
+
 Brief — server emits, transport-agnostic, multi-tenant ready.
 
 ## 🔥 Features
+
 - SSE default — zero frontend deps, browser-native reconnect, Last-Event-ID replay
 - WebSocket opt-in — Socket.IO under the hood, namespaces, redis adapter
 - Composite mode `'both'` — emit once, deliver to both transports
@@ -5766,6 +5922,7 @@ Brief — server emits, transport-agnostic, multi-tenant ready.
 - Tree-shakeable frontend — socket.io-client dynamic import (SSE-only ≤ 4 KB)
 
 ## 📦 Subpath Exports
+
 | Subpath | Purpose | Peer Deps |
 | `.` (server) | NestJS module | `@nestjs/common`, `rxjs` (+ optional WS deps) |
 | `./shared` | Types + constants | None |
@@ -5774,66 +5931,79 @@ Brief — server emits, transport-agnostic, multi-tenant ready.
 ## 🚀 Quick Start
 
 ### Scenario 1 — SSE single-instance (simplest)
+
 ```typescript
 BymaxRealtimeModule.forRoot({
   transport: 'sse',
-  authenticator: new MyAuthenticator(),
+  authenticator: new MyAuthenticator()
 })
 ```
+````
 
 ### Scenario 2 — SSE + Redis pub/sub (multi-instance)
+
 ```typescript
 BymaxRealtimeModule.forRoot({
   transport: 'sse',
   authenticator: new MyAuthenticator(),
-  pubsub: new RedisRealtimePubSub(redis),  // see docs/examples
-  offlineQueue: new RedisOfflineQueue(redis),
+  pubsub: new RedisRealtimePubSub(redis), // see docs/examples
+  offlineQueue: new RedisOfflineQueue(redis)
 })
 ```
 
 ### Scenario 3 — WebSocket only
+
 ```typescript
 BymaxRealtimeModule.forRoot({
   transport: 'websocket',
   authenticator: new MyAuthenticator(),
-  websocket: { redisAdapter: { pubClient: redis } },
+  websocket: { redisAdapter: { pubClient: redis } }
 })
 ```
 
 ### Scenario 4 — Both (migration)
+
 ```typescript
 BymaxRealtimeModule.forRoot({
   transport: 'both',
   authenticator: new MyAuthenticator(),
   pubsub: new RedisRealtimePubSub(redis),
   sse: { endpoint: '/events' },
-  websocket: { namespace: '/', redisAdapter: { pubClient: redis } },
+  websocket: { namespace: '/', redisAdapter: { pubClient: redis } }
 })
 ```
 
 ## 🧩 Configuration (full table — link for spec §4)
 
 ## 🔌 Bring Your Own Authenticator (auth inversion)
+
 Code snippets for the 3 patterns + link to docs/examples/auth/.
 
 ## 🔍 Replay and Offline Queue
+
 How Last-Event-ID works, when to configure IOfflineQueueStorage.
 
 ## 🌐 Frontend (./react)
+
 useRealtime, RealtimeProvider, usePresence — with examples.
 
 ## ⚙️ Horizontal Scaling
+
 Pub/sub for SSE, Redis adapter for WS, integration with @bymax-one/nest-cache.
 
 ## 🚧 Infra notes (link for Appendix E)
+
 Nginx, Cloudflare, AWS, serverless.
 
 ## 🧪 Testing
+
 How to mock the transport, EventSource polyfill, supertest patterns.
 
 ## 🤝 Contributing
+
 ## 📜 License
-```
+
+````
 
 **Acceptance criteria:**
 
@@ -5872,13 +6042,13 @@ How to mock the transport, EventSource polyfill, supertest patterns.
 - Auth inversion — library never imports auth concretes
 - Default redact list for sensitive headers in logs (when integrating with nest-logger)
 - Tenant isolation enforced server-side via room registry
-```
+````
 
 **SECURITY.md:** Copy nest-auth template, adjust references for nest-realtime.
 
 **CLAUDE.md:**
 
-```markdown
+````markdown
 # @bymax-one/nest-realtime — AI Agent Quick Reference
 
 > **Type:** npm public library (NOT an application)
@@ -5890,43 +6060,51 @@ How to mock the transport, EventSource polyfill, supertest patterns.
 ## Critical Rules
 
 **1. npm Library — Not an App**
+
 - Zero direct dependencies. Everything is peerDependency.
 - 3 subpaths: `.` (server), `./shared`, `./react`.
 
 **2. Auth Inversion — Mandatory**
+
 - Library NEVER imports `@bymax-one/nest-auth`, `@nestjs/jwt`, or any auth lib.
 - Consumer plugs `IConnectionAuthenticator`. Examples in `docs/examples/auth/`.
 
 **3. SSE First, WS Opt-in**
+
 - Default transport is SSE. WS requires explicit `transport: 'websocket' | 'both'`.
 - Frontend `socket.io-client` is dynamically imported — SSE-only bundle ≤ 4 KB.
 
 **4. Multi-tenant via Rooms**
+
 - Rooms: `user:{userId}`, `tenant:{tenantId}`, `resource:{type}:{id}`.
 - Lib auto-joins `user:` and `tenant:` rooms on connect.
 
 **5. Cross-instance**
+
 - `IRealtimePubSub` for SSE scaling (Redis recommended).
 - `@socket.io/redis-adapter` for WS scaling (registered automatically).
 
 **6. Reserved Events**
+
 - `connection:established`, `connection:reauthentication-failed`, `heartbeat`, etc.
 
 **7. TypeScript — Zero `any`**
+
 - Use `unknown` where appropriate (esp. `IRealtimePubSub.args`).
 
 **8. Build**
+
 - tsup 3 entries. `sideEffects: false`. All peer deps external.
 
 ---
 
 ## Subpaths
 
-| Subpath | Purpose | Peer Deps |
-|---------|---------|-----------|
+| Subpath      | Purpose                              | Peer Deps                                       |
+| ------------ | ------------------------------------ | ----------------------------------------------- |
 | `.` (server) | NestJS module — transports, services | NestJS 11, rxjs (+ optional socket.io, ioredis) |
-| `./shared` | Types + constants | None |
-| `./react` | Hooks + RealtimeProvider | react ^19 (+ optional socket.io-client) |
+| `./shared`   | Types + constants                    | None                                            |
+| `./react`    | Hooks + RealtimeProvider             | react ^19 (+ optional socket.io-client)         |
 
 ---
 
@@ -5935,6 +6113,7 @@ How to mock the transport, EventSource polyfill, supertest patterns.
 ```bash
 pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm size
 ```
+````
 
 ### Mutation testing (before tagging a release)
 
@@ -5948,17 +6127,18 @@ Target: ≥ 95% mutation score. Critical paths ≥ 95%.
 
 ## Guidelines — Load Only What You Need
 
-| Domain | File | Load when... |
-|--------|------|-------------|
-| NestJS | `docs/guidelines/NESTJS-GUIDELINES.md` | Modifying `src/server/` |
-| RxJS | `docs/guidelines/RXJS-GUIDELINES.md` | Working on SSE Observable streams |
-| Socket.IO | `docs/guidelines/SOCKET-IO-GUIDELINES.md` | Working on WebSocket transport |
-| React | `docs/guidelines/REACT-GUIDELINES.md` | Working on `src/react/` |
-| Testing | `docs/guidelines/JEST-TESTING-GUIDELINES.md` | Writing or fixing tests |
-| Infra | `docs/architecture/infra-considerations.md` | Deployment configs (proxies, CDN) |
+| Domain    | File                                         | Load when...                      |
+| --------- | -------------------------------------------- | --------------------------------- |
+| NestJS    | `docs/guidelines/NESTJS-GUIDELINES.md`       | Modifying `src/server/`           |
+| RxJS      | `docs/guidelines/RXJS-GUIDELINES.md`         | Working on SSE Observable streams |
+| Socket.IO | `docs/guidelines/SOCKET-IO-GUIDELINES.md`    | Working on WebSocket transport    |
+| React     | `docs/guidelines/REACT-GUIDELINES.md`        | Working on `src/react/`           |
+| Testing   | `docs/guidelines/JEST-TESTING-GUIDELINES.md` | Writing or fixing tests           |
+| Infra     | `docs/architecture/infra-considerations.md`  | Deployment configs (proxies, CDN) |
 
 For full architecture, see **[AGENTS.md](./AGENTS.md)**.
-```
+
+````
 
 **AGENTS.md:** More detailed — patterns, testing patterns, architectural decisions.
 
@@ -6001,7 +6181,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:e2e -- --testPathPattern=cross-instance
         env: { REDIS_URL: redis://localhost:6379 }
-```
+````
 
 **Acceptance criteria:**
 
@@ -6133,46 +6313,47 @@ B: WS or Composite deploy. Peer deps additional: `@nestjs/websockets`, `socket.i
 
 ## Appendix B — Complexity Matrix
 
-| Phase | Sub-step | LoC est. | Complexity | Risk |
-|---|---|---|---|---|
-| 1 | 2.1 Scaffold (3 subpaths) | ~50 LoC + configs | LOW | Tooling version, tsup externals |
-| 1 | 2.2 Shared types | ~100 LoC | LOW | — |
-| 1 | 2.3 Interfaces (7 contracts) | ~250 LoC | LOW | — |
-| 1 | 2.4 Constants + DI tokens | ~60 LoC | LOW | — |
-| 1 | 2.5 Internal services (registries, idgen) | ~250 LoC | MEDIUM | Indices consistency in concurrent emit |
-| 1 | 2.6 SSE transport stack | ~400 LoC | MEDIUM | RxJS finalize, MessageEvent types |
-| 1 | 2.7 RealtimeService + InMemoryPubSub | ~80 LoC | LOW | — |
-| 1 | 2.8 BymaxRealtimeModule + factory | ~250 LoC | MEDIUM | Dynamic controller class, @Global |
-| 1 | 2.9 Tests Phase 1 | ~800 LoC | MEDIUM | Mock Subject + ConnectionRegistry isolation |
-| 2 | 3.1 SseSubscriptionHandler refactor | ~150 LoC | MEDIUM | Connection limit FIFO eviction logic |
-| 2 | 3.2 Auth examples + cache | ~200 LoC | MEDIUM | Cache TTL math |
-| 2 | 3.3 ReauthenticationService | ~150 LoC | MEDIUM | setInterval lifecycle, unref |
-| 2 | 3.4 encodeSseEvent | ~50 LoC | LOW | SSE wire format precision |
-| 2 | 3.5 Wired lifecycle hooks | ~50 LoC modification | LOW | — |
-| 2 | 3.6 Heartbeat E2E | ~80 LoC | MEDIUM | Timing flakiness |
-| 2 | 3.7 forRootAsync | ~150 LoC | MEDIUM | NestJS async resolution + controllers |
-| 3 | 4.1 InMemoryPubSub fan-out | ~30 LoC | LOW | — |
-| 3 | 4.2 PubSubSubscriber | ~150 LoC | HIGH | Echo prevention, *Local methods access |
-| 3 | 4.3 RedisRealtimePubSub example | ~120 LoC | MEDIUM | ioredis duplicate, subscribe idempotency |
-| 3 | 4.4 RedisOfflineQueue example | ~80 LoC | MEDIUM | Sorted set ops + trim |
-| 3 | 4.5 worker_threads E2E | ~200 LoC | HIGH | Cross-process Redis mock sharing |
-| 4 | 5.1 WebSocketTransport | ~200 LoC | MEDIUM | server.to rooms, setServer post-init |
-| 4 | 5.2 RealtimeGateway | ~150 LoC | MEDIUM | handshake.auth.token merge |
-| 4 | 5.3 RealtimeIoAdapter | ~120 LoC | HIGH | createIOServer override + dynamic require |
-| 4 | 5.4 CompositeTransport | ~120 LoC | MEDIUM | Promise.allSettled fan-out |
-| 4 | 5.5 Auth handshake docs | ~50 LoC | LOW | — |
-| 4 | 5.6 socket.io-client E2E | ~200 LoC | MEDIUM | Async test with done callback |
-| 5 | 6.1 SseClient + useRealtime SSE | ~250 LoC | MEDIUM | useEffect cleanup, exponential backoff |
-| 5 | 6.2 WebSocketClient + dynamic import | ~150 LoC | HIGH | Bundle validation, dynamic import in tests |
-| 5 | 6.3 RealtimeProvider + useRealtimeConnection | ~80 LoC | LOW | — |
-| 5 | 6.4 usePresence | ~80 LoC | LOW | — |
-| 5 | 6.5 Bundle size validation | ~50 LoC | MEDIUM | Static analysis of bundle output |
-| 5 | 6.6 Tests React | ~500 LoC | MEDIUM | EventSource mock fidelity |
-| 6 | 7.1-7.5 Docs+CI+release | manual | LOW | Mutation may reveal weak tests |
+| Phase | Sub-step                                     | LoC est.             | Complexity | Risk                                        |
+| ----- | -------------------------------------------- | -------------------- | ---------- | ------------------------------------------- |
+| 1     | 2.1 Scaffold (3 subpaths)                    | ~50 LoC + configs    | LOW        | Tooling version, tsup externals             |
+| 1     | 2.2 Shared types                             | ~100 LoC             | LOW        | —                                           |
+| 1     | 2.3 Interfaces (7 contracts)                 | ~250 LoC             | LOW        | —                                           |
+| 1     | 2.4 Constants + DI tokens                    | ~60 LoC              | LOW        | —                                           |
+| 1     | 2.5 Internal services (registries, idgen)    | ~250 LoC             | MEDIUM     | Indices consistency in concurrent emit      |
+| 1     | 2.6 SSE transport stack                      | ~400 LoC             | MEDIUM     | RxJS finalize, MessageEvent types           |
+| 1     | 2.7 RealtimeService + InMemoryPubSub         | ~80 LoC              | LOW        | —                                           |
+| 1     | 2.8 BymaxRealtimeModule + factory            | ~250 LoC             | MEDIUM     | Dynamic controller class, @Global           |
+| 1     | 2.9 Tests Phase 1                            | ~800 LoC             | MEDIUM     | Mock Subject + ConnectionRegistry isolation |
+| 2     | 3.1 SseSubscriptionHandler refactor          | ~150 LoC             | MEDIUM     | Connection limit FIFO eviction logic        |
+| 2     | 3.2 Auth examples + cache                    | ~200 LoC             | MEDIUM     | Cache TTL math                              |
+| 2     | 3.3 ReauthenticationService                  | ~150 LoC             | MEDIUM     | setInterval lifecycle, unref                |
+| 2     | 3.4 encodeSseEvent                           | ~50 LoC              | LOW        | SSE wire format precision                   |
+| 2     | 3.5 Wired lifecycle hooks                    | ~50 LoC modification | LOW        | —                                           |
+| 2     | 3.6 Heartbeat E2E                            | ~80 LoC              | MEDIUM     | Timing flakiness                            |
+| 2     | 3.7 forRootAsync                             | ~150 LoC             | MEDIUM     | NestJS async resolution + controllers       |
+| 3     | 4.1 InMemoryPubSub fan-out                   | ~30 LoC              | LOW        | —                                           |
+| 3     | 4.2 PubSubSubscriber                         | ~150 LoC             | HIGH       | Echo prevention, *Local methods access      |
+| 3     | 4.3 RedisRealtimePubSub example              | ~120 LoC             | MEDIUM     | ioredis duplicate, subscribe idempotency    |
+| 3     | 4.4 RedisOfflineQueue example                | ~80 LoC              | MEDIUM     | Sorted set ops + trim                       |
+| 3     | 4.5 worker_threads E2E                       | ~200 LoC             | HIGH       | Cross-process Redis mock sharing            |
+| 4     | 5.1 WebSocketTransport                       | ~200 LoC             | MEDIUM     | server.to rooms, setServer post-init        |
+| 4     | 5.2 RealtimeGateway                          | ~150 LoC             | MEDIUM     | handshake.auth.token merge                  |
+| 4     | 5.3 RealtimeIoAdapter                        | ~120 LoC             | HIGH       | createIOServer override + dynamic require   |
+| 4     | 5.4 CompositeTransport                       | ~120 LoC             | MEDIUM     | Promise.allSettled fan-out                  |
+| 4     | 5.5 Auth handshake docs                      | ~50 LoC              | LOW        | —                                           |
+| 4     | 5.6 socket.io-client E2E                     | ~200 LoC             | MEDIUM     | Async test with done callback               |
+| 5     | 6.1 SseClient + useRealtime SSE              | ~250 LoC             | MEDIUM     | useEffect cleanup, exponential backoff      |
+| 5     | 6.2 WebSocketClient + dynamic import         | ~150 LoC             | HIGH       | Bundle validation, dynamic import in tests  |
+| 5     | 6.3 RealtimeProvider + useRealtimeConnection | ~80 LoC              | LOW        | —                                           |
+| 5     | 6.4 usePresence                              | ~80 LoC              | LOW        | —                                           |
+| 5     | 6.5 Bundle size validation                   | ~50 LoC              | MEDIUM     | Static analysis of bundle output            |
+| 5     | 6.6 Tests React                              | ~500 LoC             | MEDIUM     | EventSource mock fidelity                   |
+| 6     | 7.1-7.5 Docs+CI+release                      | manual               | LOW        | Mutation may reveal weak tests              |
 
 **Total estimated LoC (source + tests):** ~6,500 LoC (the largest lib in the portfolio).
 
 **HIGH complexity sub-steps — require extra careful human review:**
+
 - 4.2 PubSubSubscriber (echo prevention, *Local access pattern)
 - 4.5 worker_threads E2E (flakiness inherent)
 - 5.3 RealtimeIoAdapter (override createIOServer, dynamic require)
@@ -6182,52 +6363,52 @@ B: WS or Composite deploy. Peer deps additional: `@nestjs/websockets`, `socket.i
 
 ## Appendix C — Reference Configs (mirror of nest-auth)
 
-| File | Source to copy (and adapt) |
-|---|---|
-| `tsconfig.json` | `../nest-auth/tsconfig.json` |
-| `tsconfig.build.json` | nest-auth/tsconfig.build.json |
-| `tsconfig.server.json` | nest-auth/tsconfig.server.json |
-| `tsconfig.e2e.json` | nest-auth/tsconfig.e2e.json |
-| `tsconfig.jest.json` | nest-auth/tsconfig.jest.json |
-| `jest.config.ts` | nest-auth/jest.config.ts (adapt moduleNameMapper for 3 subpaths) |
-| `jest.coverage.config.ts` | nest-auth/jest.coverage.config.ts |
-| `jest.e2e.config.ts` | nest-auth/jest.e2e.config.ts (testTimeout 15s) |
-| `jest.stryker.config.ts` | nest-auth/jest.stryker.config.ts |
-| `stryker.config.json` | nest-auth/stryker.config.json (thresholds high 99, low 95, break 95) |
-| `eslint.config.mjs` | nest-auth/eslint.config.mjs (remove crypto/oauth, add react-hooks override) |
-| `.prettierrc` | nest-auth/.prettierrc |
-| `.gitignore` | nest-auth/.gitignore (add `dist/`, `coverage/`, `reports/`) |
-| `scripts/check-size.mjs` | nest-auth/scripts/check-size.mjs (3 entries, validate socket.io-client absent) |
-| `.github/workflows/*.yml` | nest-auth/.github/workflows/*.yml (replace name, add e2e-cross-instance.yml) |
+| File                      | Source to copy (and adapt)                                                     |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `tsconfig.json`           | `../nest-auth/tsconfig.json`                                                   |
+| `tsconfig.build.json`     | nest-auth/tsconfig.build.json                                                  |
+| `tsconfig.server.json`    | nest-auth/tsconfig.server.json                                                 |
+| `tsconfig.e2e.json`       | nest-auth/tsconfig.e2e.json                                                    |
+| `tsconfig.jest.json`      | nest-auth/tsconfig.jest.json                                                   |
+| `jest.config.ts`          | nest-auth/jest.config.ts (adapt moduleNameMapper for 3 subpaths)               |
+| `jest.coverage.config.ts` | nest-auth/jest.coverage.config.ts                                              |
+| `jest.e2e.config.ts`      | nest-auth/jest.e2e.config.ts (testTimeout 15s)                                 |
+| `jest.stryker.config.ts`  | nest-auth/jest.stryker.config.ts                                               |
+| `stryker.config.json`     | nest-auth/stryker.config.json (thresholds high 99, low 95, break 95)           |
+| `eslint.config.mjs`       | nest-auth/eslint.config.mjs (remove crypto/oauth, add react-hooks override)    |
+| `.prettierrc`             | nest-auth/.prettierrc                                                          |
+| `.gitignore`              | nest-auth/.gitignore (add `dist/`, `coverage/`, `reports/`)                    |
+| `scripts/check-size.mjs`  | nest-auth/scripts/check-size.mjs (3 entries, validate socket.io-client absent) |
+| `.github/workflows/*.yml` | nest-auth/.github/workflows/*.yml (replace name, add e2e-cross-instance.yml)   |
 
 ---
 
 ## Appendix D — Glossary and term mapping
 
-| Term | Meaning in this plan |
-|---|---|
-| **Phase** | Cohesive block of functionality that delivers a vertical slice of the lib |
-| **Sub-step** | §N.M within a phase — atomic enough to become 1+ task in `docs/tasks/phase-NN-*.md` |
-| **Acceptance criteria** | Binary (yes/no) checklist for closing the sub-step |
-| **Validation command** | Exact command to run to validate acceptance |
-| **Done criteria** | Aggregated set of gates to close the entire phase |
-| **AAA pattern** | Arrange/Act/Assert — convention in tests |
-| **TDD red-green-refactor** | Write failing test → implement minimal → refactor |
-| **Mutation score** | % of mutations detected by tests (Stryker) |
-| **Coverage gate** | Minimum coverage limit per file / global |
-| **Path A / Path B** | SSE-only (A) vs WS + scaling (B) installation paths — see Appendix A |
-| **Auth inversion** | The lib never imports a concrete auth library; the consumer plugs in via interface |
-| **Composite mode** | `transport: 'both'` — SSE + WS running simultaneously |
-| **Echo prevention** | Pub/sub ignores messages originated by the instance itself (`origin` field) |
-| **Local methods (`*Local`)** | Transport methods that emit locally WITHOUT publishing — used by subscriber to avoid feedback loop |
-| **Last-Event-ID** | HTTP header sent by the browser when reconnecting SSE; used for replay |
-| **Heartbeat / keepalive** | Periodic message `: keepalive\n\n` (SSE) or ping (WS) to avoid proxy timeout |
-| **FIFO eviction** | When `maxConnectionsPerUser` is exceeded, the oldest connection is closed first |
-| **Ring buffer** | Fixed-size structure where old inserts are discarded (replay buffer) |
-| **Sorted set (Redis)** | Structure used by `RedisOfflineQueue` — indexed by score (timestamp) |
-| **AsyncLocalStorage** | Node.js API used (in other portfolio libs) for context propagation; nest-realtime does not use it directly |
-| **Subpath export** | Alternative package entry point (`lib/sub`) — enables tree-shaking |
-| **Dynamic import** | `await import(...)` — loads a module at runtime, outside the static bundle |
+| Term                         | Meaning in this plan                                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Phase**                    | Cohesive block of functionality that delivers a vertical slice of the lib                                  |
+| **Sub-step**                 | §N.M within a phase — atomic enough to become 1+ task in `docs/tasks/phase-NN-*.md`                        |
+| **Acceptance criteria**      | Binary (yes/no) checklist for closing the sub-step                                                         |
+| **Validation command**       | Exact command to run to validate acceptance                                                                |
+| **Done criteria**            | Aggregated set of gates to close the entire phase                                                          |
+| **AAA pattern**              | Arrange/Act/Assert — convention in tests                                                                   |
+| **TDD red-green-refactor**   | Write failing test → implement minimal → refactor                                                          |
+| **Mutation score**           | % of mutations detected by tests (Stryker)                                                                 |
+| **Coverage gate**            | Minimum coverage limit per file / global                                                                   |
+| **Path A / Path B**          | SSE-only (A) vs WS + scaling (B) installation paths — see Appendix A                                       |
+| **Auth inversion**           | The lib never imports a concrete auth library; the consumer plugs in via interface                         |
+| **Composite mode**           | `transport: 'both'` — SSE + WS running simultaneously                                                      |
+| **Echo prevention**          | Pub/sub ignores messages originated by the instance itself (`origin` field)                                |
+| **Local methods (`*Local`)** | Transport methods that emit locally WITHOUT publishing — used by subscriber to avoid feedback loop         |
+| **Last-Event-ID**            | HTTP header sent by the browser when reconnecting SSE; used for replay                                     |
+| **Heartbeat / keepalive**    | Periodic message `: keepalive\n\n` (SSE) or ping (WS) to avoid proxy timeout                               |
+| **FIFO eviction**            | When `maxConnectionsPerUser` is exceeded, the oldest connection is closed first                            |
+| **Ring buffer**              | Fixed-size structure where old inserts are discarded (replay buffer)                                       |
+| **Sorted set (Redis)**       | Structure used by `RedisOfflineQueue` — indexed by score (timestamp)                                       |
+| **AsyncLocalStorage**        | Node.js API used (in other portfolio libs) for context propagation; nest-realtime does not use it directly |
+| **Subpath export**           | Alternative package entry point (`lib/sub`) — enables tree-shaking                                         |
+| **Dynamic import**           | `await import(...)` — loads a module at runtime, outside the static bundle                                 |
 
 ---
 
@@ -6294,6 +6475,7 @@ services:
 ### E.7 HTTP/1.1 — 6 connections per origin limit
 
 Browsers limit 6 connections per origin in HTTP/1.1. For apps with many tabs:
+
 - **HTTP/2 + ALPN** — multiplexing, with no practical limit
 - **Dedicated subdomain** — `events.app.com` separates it from the main traffic
 - **`RealtimeProvider`** — multiplexes via a single `EventSource` + client-side dispatching
@@ -6301,6 +6483,7 @@ Browsers limit 6 connections per origin in HTTP/1.1. For apps with many tabs:
 ### E.8 In-memory replay buffer is per-instance
 
 After restart or in multi-instance, the buffer is cleared/divergent. For strong "no event loss" guarantee:
+
 - Configure `IOfflineQueueStorage` (Redis-backed, example in §4.4)
 - TTL recommended: 24h
 - maxPerUser: 500 (adjust per app)
@@ -6308,6 +6491,7 @@ After restart or in multi-instance, the buffer is cleared/divergent. For strong 
 ### E.9 Backpressure
 
 The lib does not block the producer (`emit*` returns `Promise<void>` quickly). Slow client + fast producer = buildup in the RxJS Subject. Recommendation:
+
 - Moderate emit — do not use realtime for high-frequency streams (>100 msg/s per user)
 - For heavy streams: HTTP polling or WebSocket with `binaryType: 'arraybuffer'` and ack-based throttle
 
@@ -6316,7 +6500,9 @@ The lib does not block the producer (`emit*` returns `Promise<void>` quickly). S
 Socket.IO supports long-polling as fallback. In corporate environments hostile to WS, this helps. But for those cases, **prefer SSE** (HTTP native, without upgrade). Configure:
 
 ```typescript
-websocket: { transports: ['websocket', 'polling'] }  // explicit in consumer
+websocket: {
+  transports: ['websocket', 'polling']
+} // explicit in consumer
 ```
 
 or in the frontend:
