@@ -20,7 +20,8 @@
  *
  * With `--base <ref>` the baseline is also compared with the one at that revision, because the baseline in a
  * change is the change's own file and could otherwise admit the offender it adds: an entry the base did not
- * have fails. A base revision without a baseline file imposes nothing, which is the change that introduces it.
+ * have fails. A base revision without a baseline file counts as an empty baseline, so the change that
+ * introduces the file may list no entry; without `--base` nothing is compared.
  *
  * Plain Node with no dependencies.
  *
@@ -90,7 +91,8 @@ export function headerProblem(source) {
  *
  * @param {Map<string, string>} offenders Tracked specs without a valid header, with the reason.
  * @param {Set<string>} baseline Files the baseline lists.
- * @param {Set<string> | null} base Files the base revision's baseline lists, or `null` when it has none.
+ * @param {Set<string> | null} base Files the base revision's baseline lists, empty when that revision has no
+ *   baseline file; `null` when no `--base` was given.
  * @returns {string[]} One message per problem.
  */
 export function problemsOf(offenders, baseline, base) {
@@ -149,12 +151,12 @@ export function parseBaseline(text, path) {
 }
 
 /**
- * The baseline at a git revision, or `null` when that revision has no baseline file.
+ * The baseline at a git revision; a revision without the baseline file holds an empty one.
  *
  * @param {string} root The repository root.
  * @param {string} ref The git revision.
  * @param {string} path The baseline file's path.
- * @returns {Set<string> | null} The listed files, or `null`.
+ * @returns {Set<string>} The listed files.
  */
 function baselineAt(root, ref, path) {
   try {
@@ -169,7 +171,7 @@ function baselineAt(root, ref, path) {
   try {
     execFileSync('git', ['cat-file', '-e', spec], { cwd: root, stdio: 'ignore' })
   } catch {
-    return null
+    return new Set()
   }
   return parseBaseline(execFileSync('git', ['show', spec], { cwd: root, encoding: 'utf8' }), spec)
 }
@@ -203,7 +205,10 @@ function main() {
   if (problems.length > 0) {
     for (const problem of problems) console.error(problem)
     console.error(`\n${problems.length} spec header problem(s).`)
-    process.exit(1)
+    // Not `process.exit`: where stderr is a pipe written asynchronously (on macOS, measured), exiting
+    // at once can cut the list short. Setting the code lets Node finish writing first.
+    process.exitCode = 1
+    return
   }
   console.log(
     'Every spec file opens with a purpose and layer header, or is on the frozen baseline.'
