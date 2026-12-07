@@ -31,4 +31,4 @@ The rule reports every computed access whose key is a variable. It has no option
 form of that access as safe, and the plugin's
 [README](https://github.com/eslint-community/eslint-plugin-security) says its reports need human
 triage. The library indexes arrays and records by variable keys throughout; the type system and review
-guard them. The scripts under `scripts/` keep the rule.
+guard them. The `.mjs` scripts under `scripts/` keep the rule.

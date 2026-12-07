@@ -121,7 +121,7 @@
     "check:surface": "node scripts/check-public-surface.mjs",
     "clean": "rm -rf dist coverage",
     "format:check": "prettier --check .",
-    "lint": "eslint src test scripts && pnpm check:spec-headers && pnpm check:suppressions && node --test scripts/check-suppressions-baseline.test.mjs && node --test scripts/check-dist-fresh.test.mjs scripts/size-script.test.mjs scripts/check-mutation-directives.test.mjs scripts/check-trufflehog-version.test.mjs && node --test scripts/git-env-isolation.test.mjs",
+    "lint": "eslint src test scripts --max-warnings 0 && pnpm check:spec-headers && pnpm check:suppressions && node --test scripts/check-suppressions-baseline.test.mjs && node --test scripts/check-dist-fresh.test.mjs scripts/size-script.test.mjs scripts/check-mutation-directives.test.mjs scripts/check-trufflehog-version.test.mjs && node --test scripts/git-env-isolation.test.mjs",
     "lint:fix": "eslint src test scripts --fix",
     "mutation": "stryker run",
     "mutation:full": "node -e \"require('node:fs').rmSync('reports/stryker-incremental.json',{force:true,recursive:true})\" && stryker run",
