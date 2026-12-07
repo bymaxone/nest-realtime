@@ -123,19 +123,20 @@ const update = process.argv.includes('--update')
 
 console.log('Public-surface gate')
 
-const current = {}
+const names = new Map()
 for (const [subpath, relative] of Object.entries(SUBPATHS)) {
   const absolute = join(rootDir, relative)
   if (!existsSync(absolute)) {
     console.error(`✗ ${relative} is missing — run \`pnpm build\` first`)
     process.exit(1)
   }
-  current[subpath] = exportedNames(absolute)
+  names.set(subpath, exportedNames(absolute))
 }
+const current = Object.fromEntries(names)
 
 if (update) {
   writeFileSync(snapshotPath, `${JSON.stringify(current, null, 2)}\n`)
-  const total = Object.values(current).reduce((sum, names) => sum + names.length, 0)
+  const total = Object.values(current).reduce((sum, list) => sum + list.length, 0)
   console.log(`  wrote ${total} export(s) across ${Object.keys(current).length} subpaths`)
   console.log('✓ Snapshot updated. Review the diff before committing.')
   process.exit(0)
@@ -148,10 +149,11 @@ if (!existsSync(snapshotPath)) {
 
 const expected = JSON.parse(readFileSync(snapshotPath, 'utf8'))
 const problems = []
+const recorded = new Map(Object.entries(expected))
 
-for (const subpath of new Set([...Object.keys(expected), ...Object.keys(current)])) {
-  const before = expected[subpath] ?? []
-  const after = current[subpath] ?? []
+for (const subpath of new Set([...recorded.keys(), ...names.keys()])) {
+  const before = recorded.get(subpath) ?? []
+  const after = names.get(subpath) ?? []
   const removed = before.filter((name) => !after.includes(name))
   const added = after.filter((name) => !before.includes(name))
   if (removed.length) {
