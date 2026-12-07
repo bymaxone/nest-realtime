@@ -32,7 +32,7 @@ const FOUND =
 // A return of a call on something the host supplied: an async function that returns it resolves with it, and asks it for
 // a `then`. The members are the ones the library holds a host's object in.
 const HOST_RETURN =
-  /\breturn\s+(?:await\s+|)(?:this\.#?(?:client|storage|pubsub|authenticator|tracing|transport)|queue|storage|pubsub|authenticator)(?![\w$])[\w?.#]*\s*\(/g
+  /\breturn\s+(?:await\b)?\s*(?:this\.#?(?:client|storage|pubsub|authenticator|tracing|transport)|queue|storage|pubsub|authenticator)(?![\w$])[\w?.#]*\s*\(/g
 
 // The helpers whose result is what an await may take: each shields what it is given, or is the library's own wait.
 const HELPERS = /^(?:shielded|awaitable|withinDeadline|firstOf|absorbed)$/
