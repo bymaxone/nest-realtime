@@ -82,7 +82,7 @@ export default [
   {
     // A spec reads the repository and its own fixtures by computed path, and builds expressions from
     // the names it walks. Both rules accept only a static argument and have no option; the shipped
-    // sources and the scripts keep them. See docs/lint-exceptions.md.
+    // sources keep them. See docs/lint-exceptions.md.
     files: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.e2e-spec.ts'],
     rules: {
       'security/detect-non-literal-fs-filename': 'off',
