@@ -6,7 +6,7 @@
  *
  * @layer tests
  */
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -363,6 +363,28 @@ describe('check-spec-headers', () => {
       expect(run(root, '{"files":["src/old.spec.ts"]}', '--base', 'HEAD').status).toBe(0)
     })
 
+    // Scenario: with `--base`, a base revision that has no baseline file, then a baseline listing a spec and an
+    // empty one. Expected: the listing fails, naming the spec, and the empty baseline passes. Why: a base
+    // without the file holds an empty baseline, so the change that introduces the file may list nothing.
+    it('treats a base revision without the baseline file as an empty baseline', () => {
+      const root = scratch({ 'src/old.spec.ts': HEADERLESS })
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base'], {
+        cwd: root,
+        env: ENV
+      })
+
+      const listed = run(root, '{"files":["src/old.spec.ts"]}', '--base', 'HEAD')
+
+      expect(listed.status).toBe(1)
+      expect(listed.output).toContain(
+        'src/old.spec.ts is on the baseline but the base revision does not have it'
+      )
+
+      writeFileSync(join(root, 'src/old.spec.ts'), GOOD)
+
+      expect(run(root, '{"files":[]}', '--base', 'HEAD').status).toBe(0)
+    })
+
     // Scenario: `--base` is the last argument, so it has no value. Expected: exit 2 naming the
     // option. Why: a truncated invocation must not read as "no base revision" and skip the widening check.
     it('refuses an option that has no value', () => {
@@ -385,4 +407,39 @@ describe('check-spec-headers', () => {
       expect(result.output).toContain('no-such-ref: not a revision in this repository')
     })
   })
+})
+
+/**
+ * Runs the script with `args` and reads its output only after a pause, the way a slow reader of a pipe
+ * does, so a run that exits before its output is written loses the rest.
+ */
+async function runReadLate(args: string[]): Promise<Result> {
+  const child = spawn(process.execPath, [SCRIPT, ...args], { env: ENV })
+  const closed = new Promise<number | null>((done) => {
+    child.on('close', done)
+  })
+  await new Promise<void>((done) => setTimeout(done, 1500))
+  let output = ''
+  child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+    output += chunk
+  })
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+    output += chunk
+  })
+  return { status: await closed, output }
+}
+
+describe('a long run', () => {
+  /** A list longer than the pipe holds still reaches its end: exiting at once could cut it short. */
+  // It waits 1.5 s on purpose before reading, so its budget is set apart from the 5 s default.
+  it('prints the whole list before it exits', async () => {
+    const count = 3000
+    const root = scratch({ 'src/a.spec.ts': GOOD })
+    const files = Array.from({ length: count }, (_, i) => `src/gone-${String(i)}.spec.ts`)
+    writeFileSync(join(root, 'baseline.json'), JSON.stringify({ files }))
+    const result = await runReadLate(['--root', root, '--baseline', join(root, 'baseline.json')])
+    expect(result.status).toBe(1)
+    expect(result.output.split('is no longer tracked. Remove its entry.').length - 1).toBe(count)
+    expect(result.output).toContain(`\n${String(count)} spec header problem(s).`)
+  }, 15_000)
 })
