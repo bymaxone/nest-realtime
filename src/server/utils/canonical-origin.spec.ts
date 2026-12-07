@@ -59,6 +59,8 @@ describe('isCanonicalOrigin', () => {
     ['a port above 65535', 'https://app.example:65536'],
     ['a leading-zero port', 'https://app.example:080'],
     ['an empty port', 'https://app.example:'],
+    ['a path ahead of a port', 'https://app.example/:8443'],
+    ['a slash after a port', 'https://app.example:8443/'],
     ['a space', 'https://app .example'],
     ['an empty host', 'https://'],
     ['a ws scheme', 'ws://app.example'],

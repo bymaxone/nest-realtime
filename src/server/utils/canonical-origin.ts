@@ -14,9 +14,6 @@ const SHAPE = /^([a-z][a-z0-9+.-]*):\/\/(\[[0-9a-f:.]+\]|[A-Za-z0-9._-]+)(.*)$/
 /** A port and nothing after it: no userinfo, path, query or fragment. */
 const PORT = /^:([1-9][0-9]{0,4})$/
 
-/** The characters of the host name a browser sends for `http` and `https`: lowercase ASCII labels and their dots. */
-const WEB_NAME = /^[a-z0-9_.-]+$/
-
 /** A dot that leaves a label empty: at either end, or beside another. */
 const EMPTY_LABEL = /^\.|\.\.|\.$/
 
@@ -55,8 +52,7 @@ function isHostOf(scheme: string, host: string): boolean {
   if (DEFAULT_PORT[scheme] === undefined) {
     return NEVER_AN_ORIGIN[scheme] === undefined && !host.startsWith('[')
   }
-  const named = WEB_NAME.test(host) && !EMPTY_LABEL.test(host)
-  return (host.startsWith('[') || named) && isCanonicalHost(host)
+  return !EMPTY_LABEL.test(host) && isCanonicalHost(host)
 }
 
 /**
@@ -79,6 +75,6 @@ export function isCanonicalOrigin(value: unknown): value is string {
   const rest = match[3] as string
   if (rest === '') return true
   const port = PORT.exec(rest)?.[1]
-  if (port === undefined) return false
+  // No port in what follows the host reads as NaN, which the bound refuses.
   return Number(port) <= 65535 && DEFAULT_PORT[scheme] !== port
 }
