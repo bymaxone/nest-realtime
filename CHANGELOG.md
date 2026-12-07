@@ -7,12 +7,21 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-07
+
 ### Fixed
 
 - **An application that also uses `@nestjs/graphql` boots again.**
   - Before: from 1.2.35, the module options and the empty hook table were registered as provider values with no `constructor`. The GraphQL and Apollo explorers read it on every provider, so the application stopped at boot with a `TypeError` from `Reflect.getMetadata`.
   - After: both records carry an own, non-enumerable `constructor`. They still have no prototype.
   - **Apply to a derived backend:** nothing to change; upgrade and restart.
+
+### Documentation
+
+- **`userId` must be unique across tenants.** The `user:` room, the connection registry, the SSE replay buffer and the offline queue are keyed on `userId` alone. The behavior did not change.
+  - **Apply to a derived backend:** if your ids are unique only inside a tenant, return an unambiguous composite such as `JSON.stringify([tenantId, id])` from the authenticator.
+- **Revocation is not confined to one instance.** `SECURITY.md` now says that `disconnect` and `disconnectUser` close connections other instances hold when a shared backend is configured. The behavior did not change.
+  - **Apply to a derived backend:** authorize the caller of any route that revokes, and never pass it an id from untrusted input.
 
 ## [1.3.2] - 2026-12-03
 
@@ -1675,7 +1684,8 @@ First published release.
   rather than by the manual sweep that raised the NestJS floors — that sweep
   asked about NestJS and never put the same question to the other ten peers.
 
-[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/bymaxone/nest-realtime/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/bymaxone/nest-realtime/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/bymaxone/nest-realtime/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/bymaxone/nest-realtime/compare/v1.2.40...v1.3.0

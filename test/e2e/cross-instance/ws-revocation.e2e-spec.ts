@@ -80,6 +80,14 @@ function closing(socket: ClientSocket): Promise<string> {
   return new Promise((resolve) => socket.once('disconnect', (reason) => resolve(reason)))
 }
 
+/** Resolve when `socket` receives `event`; reject if the server closes the socket first. */
+function delivery(socket: ClientSocket, event: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    socket.once(event, () => resolve())
+    socket.once('disconnect', (reason) => reject(new Error(`closed before ${event}: ${reason}`)))
+  })
+}
+
 beforeEach(() => {
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
 })
@@ -96,11 +104,14 @@ describe('WebSocket revocation across instances', () => {
   it('disconnect on A closes a connection held by B', async () => {
     const { service, target, other } = await twoUsersOnB()
     const closed = closing(target)
+    const kept = delivery(other, 'still:here')
 
     await service.disconnect(String(target.id))
+    // Published after the revocation on the same Redis connection, so B handles it second.
+    await service.emitToUser('u2', 'still:here', {})
 
     expect(await closed).toBe('io server disconnect')
-    expect(other.connected).toBe(true)
+    await kept
   })
 
   // Scenario: instance A revokes a user whose socket is on instance B. Expected: that user's
@@ -108,10 +119,12 @@ describe('WebSocket revocation across instances', () => {
   it('disconnectUser on A closes that user on B and no one else', async () => {
     const { service, target, other } = await twoUsersOnB()
     const closed = closing(target)
+    const kept = delivery(other, 'still:here')
 
     await service.disconnectUser('u1')
+    await service.emitToUser('u2', 'still:here', {})
 
     expect(await closed).toBe('io server disconnect')
-    expect(other.connected).toBe(true)
+    await kept
   })
 })

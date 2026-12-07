@@ -7,8 +7,8 @@ import { defineProperty, NativeObject } from './captured-builtins'
 /**
  * Give `record` an own, non-enumerable `constructor`, `Object`, without giving it a prototype.
  *
- * Libraries that walk the providers of an application (GraphQL, Apollo, CQRS) read `instance.constructor`
- * without checking, so a provider value without one stops the application at boot.
+ * The provider explorers of GraphQL and Apollo read `instance.constructor` without checking, so a
+ * provider value without one stops the application at boot.
  *
  * @param record - A record with no prototype, still open to new properties.
  * @returns The same record.
