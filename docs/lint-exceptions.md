@@ -5,7 +5,7 @@ risk instead.
 
 ## `security/detect-non-literal-fs-filename` — off in spec files
 
-Applies to `*.spec.ts`, `*.spec.tsx` and `*.e2e-spec.ts`. The sources that ship keep the rule.
+The sources that ship keep the rule.
 
 The [rule](https://github.com/eslint-community/eslint-plugin-security/blob/main/docs/rules/detect-non-literal-fs-filename.md)
 reports an `fs` call whose path is not static, as
@@ -19,7 +19,7 @@ in the published package.
 
 ## `security/detect-non-literal-regexp` — off in spec files
 
-Same file set. The
+The
 [rule](https://github.com/eslint-community/eslint-plugin-security/blob/main/docs/rules/detect-non-literal-regexp.md)
 reports a `RegExp` whose source `isStaticExpression` does not accept. The specs build one from each
 name they scan for, and build sources of an exact length to test the library's limit on them. The
