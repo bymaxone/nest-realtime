@@ -141,6 +141,8 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     `SUBSCRIBE`), measured on 2026-12-02; its budget is 30 B above.
 //     websocket measures 11,838 B with the release of the adapter's own subscriber connection when the boot is
 //     refused (44 B), measured on 2026-12-03; its budget is 30 B above.
+//     internal measures 29,348 B with the `constructor` given to the two records registered as provider
+//     values, measured on 2026-12-07; its budget is 30 B above.
 //
 // What an SSE application pays on the server is `server` + `internal`, since the
 // root imports the shared runtime rather than inlining it: two bundles, one
@@ -152,7 +154,7 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 // code that has to exist; the ceiling is what must never move.
 const BUDGETS = [
   { name: 'server (root facade)', path: 'dist/server/index.mjs', brotli: 265 },
-  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 29_267 },
+  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 29_378 },
   { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 11_868 },
   {
     name: 'observability (metrics contributor)',

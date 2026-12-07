@@ -49,6 +49,7 @@ import { normalizeEndpointPath } from '../utils/normalize-endpoint-path'
 import { hostMethod, readHostKey } from '../utils/read-host-key'
 import { realtimeError } from '../utils/realtime-error'
 import { freeze, isArray } from '../utils/captured-builtins'
+import { withConstructor } from '../utils/with-constructor'
 import type { TransportWiring } from './transport-wiring.interface'
 
 /**
@@ -234,11 +235,13 @@ function bindSseEndpoint(
       { who: moduleName }
     )
   }
-  return freeze({
-    __proto__: null,
-    ...resolved,
-    sse: { __proto__: null, ...resolved.sse, endpoint: bound }
-  })
+  return freeze(
+    withConstructor({
+      __proto__: null,
+      ...resolved,
+      sse: { __proto__: null, ...resolved.sse, endpoint: bound }
+    })
+  )
 }
 
 /**
@@ -390,7 +393,7 @@ function buildResolver(
 }
 
 /** The hook table of a host that gave none: it holds no hook and has no prototype to inherit one from. */
-const NO_HOOKS = <IConnectionLifecycleHooks>{ __proto__: null }
+const NO_HOOKS = withConstructor(<IConnectionLifecycleHooks>{ __proto__: null })
 
 /** A host array copied, or the value as it is when it is not an array, so the checks that follow can refuse it. */
 const copied = (value: unknown): unknown => (isArray(value) ? [...(value as unknown[])] : value)
