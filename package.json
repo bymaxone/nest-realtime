@@ -197,7 +197,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@bymax-one/nest-core": "1.6.26",
+    "@bymax-one/nest-core": "1.7.3",
     "@nestjs/common": "^11.1.28",
     "@nestjs/core": "^11.1.28",
     "@nestjs/platform-express": "^11.1.28",
