@@ -54,9 +54,9 @@ overrides:
   # js-yaml GHSA-2883-xcg3-v3hh (7.5): via @istanbuljs/load-nyc-config <- babel-plugin-istanbul.
   # Remove when that chain moves to js-yaml 4.
   'js-yaml@3': '^3.15.2'
-  # minimatch GHSA-g3hv-75wg-m249 and GHSA-3924-r96c-gp9w (low, 11.0.6 to 11.0.9): eslint asks for
-  # ^10.2.6 and test-exclude for ^10.2.2, so that range is forced into 11. The 11 line needs its own
-  # entry, since parents that ask for ^11 are not matched by the selector for 10. ^3 is left alone:
+  # minimatch GHSA-g3hv-75wg-m249 and GHSA-3924-r96c-gp9w (low, 11.0.6 to 11.0.9): test-exclude asks
+  # for ^10.2.2 and @stryker-mutator/core for ~10.2.4, so that range is forced into 11. The 11 line
+  # needs its own entry: parents that ask for ^11 miss the selector for 10. ^3 is left alone:
   # it is the range brace-expansion 1.x belongs to (see brace-expansion above), and a cross-major
   # floor breaks it. Remove the floors when every parent requires minimatch >= 11.0.10.
   'minimatch@10': '^11.0.10'
