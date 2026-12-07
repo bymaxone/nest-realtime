@@ -12,6 +12,9 @@ allowBuilds:
   # install. Nothing here watches files in any case: `jest --watch` exists only as
   # the `test:watch` script and no workflow invokes it.
   '@parcel/watcher': false
+  # Denied: @apollo/server pulls it in for the GraphQL boot suite, and its postinstall only
+  # creates a CLI folder and prints a version-scheme warning. Nothing here runs its CLI.
+  '@apollo/protobufjs': false
   esbuild: true
   unrs-resolver: true
 
@@ -23,6 +26,10 @@ overrides:
   # the package in, and when it can go. All are transitive and dev-only: nothing
   # here ships, the package has zero direct dependencies.
   #
+  # @graphql-tools/utils GHSA-7mx3-vvmw-hjmv and GHSA-c4qx-w738-7hr3: via @nestjs/graphql, which
+  # pins 12.0.0, and @apollo/server <- the GraphQL boot suite.
+  # Remove when @nestjs/graphql requires @graphql-tools/utils >= 12.0.2.
+  '@graphql-tools/utils@12': '^12.0.2'
   # body-parser GHSA-27r3-jxmh-p828 (7.5): via express 5 <- @nestjs/platform-express.
   # Remove when platform-express pins body-parser >= 2.4.0.
   'body-parser@2': '^2.4.0'

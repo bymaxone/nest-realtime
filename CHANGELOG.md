@@ -7,6 +7,13 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+### Fixed
+
+- **An application that also uses `@nestjs/graphql` boots again.**
+  - Before: from 1.2.35, the module options and the empty hook table were registered as provider values with no `constructor`. The GraphQL and Apollo explorers read it on every provider, so the application stopped at boot with a `TypeError` from `Reflect.getMetadata`.
+  - After: both records carry an own, non-enumerable `constructor`. They still have no prototype.
+  - **Apply to a derived backend:** nothing to change; upgrade and restart.
+
 ## [1.3.2] - 2026-12-03
 
 ### Fixed

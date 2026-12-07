@@ -7,6 +7,7 @@ import type {
   SseOptions
 } from '../interfaces/realtime-module-options.interface'
 import { freeze } from '../utils/captured-builtins'
+import { withConstructor } from '../utils/with-constructor'
 import { dropUnset } from './drop-unset'
 
 /** Library defaults for the SSE transport. */
@@ -37,9 +38,11 @@ export type ResolvedRealtimeOptions = Readonly<
  */
 export function applyDefaults(raw: BymaxRealtimeModuleOptions): ResolvedRealtimeOptions {
   const options = dropUnset(raw)
-  return freeze({
-    __proto__: null,
-    ...options,
-    sse: { __proto__: null, ...DEFAULT_SSE, ...(options.sse ?? {}) }
-  })
+  return freeze(
+    withConstructor({
+      __proto__: null,
+      ...options,
+      sse: { __proto__: null, ...DEFAULT_SSE, ...(options.sse ?? {}) }
+    })
+  )
 }

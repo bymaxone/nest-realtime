@@ -12,6 +12,9 @@ export const stringify = JSON.stringify
 /** `Error` as it was when the library was imported. */
 export const NativeError = Error
 
+/** `Object` as it was when the library was imported. */
+export const NativeObject = Object
+
 /** `Object.assign` as it was when the library was imported. */
 export const assign = Object.assign
 
