@@ -231,7 +231,7 @@
     "eslint-plugin-security": "^4.0.1",
     "eventsource": "^5.1.0",
     "ioredis": "^6.0.0",
-    "ioredis-mock": "^8.0.0",
+    "ioredis-mock": "^9.0.0",
     "jest": "^30.0.0",
     "jest-environment-jsdom": "^30.0.0",
     "jest-environment-node": "^30.0.0",
