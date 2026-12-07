@@ -67,11 +67,11 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ### Fixed
 
-- **SSE: error cause hygiene in `RedisRealtimePubSub`.**
+- **SSE: error cause hygiene in `RedisRealtimePubSub`** ([GHSA-4xhf-68x8-34mf](https://github.com/bymaxone/nest-realtime/security/advisories/GHSA-4xhf-68x8-34mf)).
   - Before: the error the Redis client raised was passed on as it was.
   - After: Redis client errors are reduced to the reply code with a fixed message; the client's message, cause and command are no longer forwarded. This is what a `publish` rejection, `onDeliveryFailure`, the `cause` of a refused boot and `err` in the log hold. An error reply keeps the name `ReplyError`; of a connection error only a system code such as `ECONNRESET` is kept.
   - **Apply to a derived backend:** code that reads the Redis client's message or `command` from these errors reads the reply code from the message instead, for example `the Redis server replied OOM`.
-- **WebSocket: error hygiene on the Redis adapter's subscriber.**
+- **WebSocket: error hygiene on the Redis adapter's subscriber** ([GHSA-4xhf-68x8-34mf](https://github.com/bymaxone/nest-realtime/security/advisories/GHSA-4xhf-68x8-34mf)).
   - Before: the connection the library creates for the adapter had no `error` listener of its own, so ioredis could print its raw errors.
   - After: the library listens for as long as the connection exists and logs the first connection error as `REALTIME_ADAPTER_COMMAND_FAILED`, with the error's class only.
   - **Apply to a derived backend:** keep your own `error` listener on `redisAdapter.pubClient`.

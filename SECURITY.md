@@ -81,7 +81,7 @@ No internal connection state, authentication claims, or secrets are included. Th
 
 The library routes emits to rooms using server-provided room IDs. **The consumer is responsible for not emitting cross-tenant.**
 
-The room registry enforces that a `disconnect()` can only target connections stored in that instance's registry. However, `emitToTenant(tenantId, event)` delivers to whoever is in the `tenant:{tenantId}` room — the consumer must ensure that `tenantId` originates from the authenticated principal and not from untrusted input (e.g. a request body).
+`disconnect(connectionId)` and `disconnectUser(userId)` are not confined to the instance that is called: with a shared pub/sub backend (SSE) or `websocket.redisAdapter` (WebSocket) they close connections other instances hold. Neither takes a tenant nor checks who is asking, so authorize the caller and never pass an id taken from untrusted input. Likewise, `emitToTenant(tenantId, event)` delivers to whoever is in the `tenant:{tenantId}` room — the consumer must ensure that `tenantId` originates from the authenticated principal and not from untrusted input (e.g. a request body).
 
 ### CORS Configuration
 
