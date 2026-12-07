@@ -27,7 +27,10 @@ export default [
     languageOptions: {
       parser: tsParser,
       ecmaVersion: 2022,
-      sourceType: 'module'
+      sourceType: 'module',
+      // The Node names a path is built from. Declared, `detect-non-literal-fs-filename` reads
+      // `join(__dirname, ...)` as the fixed path it is.
+      globals: { __dirname: 'readonly', __filename: 'readonly', process: 'readonly' }
     },
     plugins: {
       '@typescript-eslint': tsPlugin,
@@ -74,6 +77,16 @@ export default [
       // user-controlled object injection; the noisy heuristic is disabled in favor
       // of the type system and targeted review.
       'security/detect-object-injection': 'off'
+    }
+  },
+  {
+    // A spec reads the repository and its own fixtures by computed path, and builds expressions from
+    // the names it walks. Both rules accept only a static argument and have no option; the shipped
+    // sources and the scripts keep them. See docs/lint-exceptions.md.
+    files: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.e2e-spec.ts'],
+    rules: {
+      'security/detect-non-literal-fs-filename': 'off',
+      'security/detect-non-literal-regexp': 'off'
     }
   },
   {

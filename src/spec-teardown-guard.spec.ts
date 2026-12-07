@@ -60,7 +60,7 @@ function unguardedTeardowns(source: string): string[] {
   const handles = unionlessHandles(text)
   const found: string[] = []
   const hook =
-    /\bafterAll\(\s*(?:async\s*)?(?:function\s*\w*\s*\([^)]*\)|\([^)]*\))\s*(?::\s*[^={]+?)?\s*(?:=>\s*)?\{/g
+    /\bafterAll\(\s*(?:async\s*|)(?:function\s*\w*\s*\([^)]*\)|\([^)]*\))\s*(?::\s*[^={]+?|)\s*(?:=>\s*|)\{/g
   for (let at = hook.exec(text); at !== null; at = hook.exec(text)) {
     const body = bodyFrom(text, at.index + at[0].length - 1)
     for (const call of body.matchAll(new RegExp(`\\b(\\w+)(\\?|!)?\\.(${CLOSERS})\\(`, 'g'))) {

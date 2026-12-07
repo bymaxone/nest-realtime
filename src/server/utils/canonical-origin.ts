@@ -8,11 +8,17 @@
  * it is the string `null` for every scheme it does not know, `capacitor://localhost` and `ionic://localhost` included.
  */
 
-/** Scheme `://` host and an optional port, with nothing after the port: no userinfo, path, query or fragment. */
-const SHAPE = /^([a-z][a-z0-9+.-]*):\/\/(\[[0-9a-f:.]+\]|[A-Za-z0-9._-]+)(?::([1-9][0-9]{0,4}))?$/
+/** Scheme `://` host, then whatever follows it, which has to be nothing or a port. */
+const SHAPE = /^([a-z][a-z0-9+.-]*):\/\/(\[[0-9a-f:.]+\]|[A-Za-z0-9._-]+)(.*)$/
 
-/** The host name a browser sends for `http` and `https`: lowercase ASCII labels, with no empty one. */
-const WEB_NAME = /^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/
+/** A port and nothing after it: no userinfo, path, query or fragment. */
+const PORT = /^:([1-9][0-9]{0,4})$/
+
+/** The characters of the host name a browser sends for `http` and `https`: lowercase ASCII labels and their dots. */
+const WEB_NAME = /^[a-z0-9_.-]+$/
+
+/** A dot that leaves a label empty: at either end, or beside another. */
+const EMPTY_LABEL = /^\.|\.\.|\.$/
 
 /** The schemes no `Origin` header carries: a page's origin is `http`, `https` or one of an application's own. */
 const NEVER_AN_ORIGIN: Readonly<Record<string, true>> = {
@@ -49,7 +55,8 @@ function isHostOf(scheme: string, host: string): boolean {
   if (DEFAULT_PORT[scheme] === undefined) {
     return NEVER_AN_ORIGIN[scheme] === undefined && !host.startsWith('[')
   }
-  return (host.startsWith('[') || WEB_NAME.test(host)) && isCanonicalHost(host)
+  const named = WEB_NAME.test(host) && !EMPTY_LABEL.test(host)
+  return (host.startsWith('[') || named) && isCanonicalHost(host)
 }
 
 /**
@@ -69,7 +76,9 @@ export function isCanonicalOrigin(value: unknown): value is string {
   if (match === null) return false
   const scheme = match[1] as string
   if (!isHostOf(scheme, match[2] as string)) return false
-  const port = match[3]
-  if (port === undefined) return true
+  const rest = match[3] as string
+  if (rest === '') return true
+  const port = PORT.exec(rest)?.[1]
+  if (port === undefined) return false
   return Number(port) <= 65535 && DEFAULT_PORT[scheme] !== port
 }
