@@ -23,6 +23,14 @@ async function until(label: string, predicate: () => boolean, timeoutMs = 5_000)
   }
 }
 
+/** Resolve when `socket` receives `event`; reject if the server closes the socket first. */
+function delivery(socket: ClientSocket, event: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    socket.once(event, () => resolve())
+    socket.once('disconnect', (reason) => reject(new Error(`closed before ${event}: ${reason}`)))
+  })
+}
+
 const clients: ClientSocket[] = []
 let app: INestApplication
 
@@ -83,11 +91,13 @@ describe('WebSocket per-user disconnect (e2e)', () => {
     const other = await connect('u2')
     const registry = app.get(ConnectionRegistry)
     expect(registry.byUser('u1')).toHaveLength(2)
+    const kept = delivery(other, 'still:here')
 
     await app.get(RealtimeService).disconnectUser('u1', 'logout')
+    await app.get(RealtimeService).emitToUser('u2', 'still:here', {})
 
     await until('the sockets of u1 to close', () => !first.connected && !second.connected)
-    expect(other.connected).toBe(true)
+    await kept
     expect(registry.byUser('u2')).toHaveLength(1)
     await until('both hooks', () => reasons.length === 2)
     expect(reasons).toEqual(['logout', 'logout'])
