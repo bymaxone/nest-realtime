@@ -14,9 +14,6 @@ const SHAPE = /^([a-z][a-z0-9+.-]*):\/\/(\[[0-9a-f:.]+\]|[A-Za-z0-9._-]+)(.*)$/
 /** A port and nothing after it: no userinfo, path, query or fragment. */
 const PORT = /^:([1-9][0-9]{0,4})$/
 
-/** A dot that leaves a label empty: at either end, or beside another. */
-const EMPTY_LABEL = /^\.|\.\.|\.$/
-
 /** The schemes no `Origin` header carries: a page's origin is `http`, `https` or one of an application's own. */
 const NEVER_AN_ORIGIN: Readonly<Record<string, true>> = {
   __proto__: null as never,
@@ -52,7 +49,8 @@ function isHostOf(scheme: string, host: string): boolean {
   if (DEFAULT_PORT[scheme] === undefined) {
     return NEVER_AN_ORIGIN[scheme] === undefined && !host.startsWith('[')
   }
-  return !EMPTY_LABEL.test(host) && isCanonicalHost(host)
+  // A dot at either end, or beside another, leaves a label empty, which the URL parser lets through.
+  return !host.split('.').includes('') && isCanonicalHost(host)
 }
 
 /**

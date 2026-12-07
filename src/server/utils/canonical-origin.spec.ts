@@ -68,6 +68,7 @@ describe('isCanonicalOrigin', () => {
     ['an ftp scheme', 'ftp://app.example'],
     ['a trailing dot over http', 'http://app.example.'],
     ['an empty label', 'https://a..example'],
+    ['a leading dot', 'https://.app.example'],
     ['a percent escape on another scheme', 'myapp://a%20b'],
     ['an IPv6 on another scheme', 'myapp://[::1]'],
     ['a path on another scheme', 'myapp://host/path'],
