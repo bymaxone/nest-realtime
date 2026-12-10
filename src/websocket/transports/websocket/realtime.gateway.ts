@@ -177,6 +177,7 @@ export class RealtimeGateway
       this.authenticated.set(socket, admitRooms(resolvedAuth))
       this.tickets.set(socket, held)
       handedOver = true
+      // Stryker disable next-line CallExpression: equivalent, the only caller's `next` assigns its argument to a variable that is still undefined here
       next()
     } catch (err) {
       next(this.refusalFor(socket, err))

@@ -251,6 +251,7 @@ export class CompositeTransport implements ITransport {
       secondFailed = true
       secondReason = error
     }
+    // Stryker disable next-line CallExpression: equivalent, `returnable` below runs the same check before anything can run in between
     assertBuiltinsIntact()
     // The last thing before the return: resolving with an object asks it, and what it inherits from, for a `then`.
     return returnable({ firstFailed, secondFailed, firstReason, secondReason })
