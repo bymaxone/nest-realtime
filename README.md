@@ -19,7 +19,7 @@
   <a href="https://www.bestpractices.dev/projects/17675"><img src="https://www.bestpractices.dev/projects/17675/badge" alt="OpenSSF Best Practices" /></a>
   <a href="https://github.com/bymaxone/nest-realtime/blob/main/LICENSE"><img src="https://img.shields.io/github/license/bymaxone/nest-realtime?style=flat-square&colorA=000000&colorB=000000" alt="license" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-24%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" /></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-26%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" /></a>
 </p>
 
 <p align="center">
@@ -87,7 +87,7 @@ One package, several entry points — import only what your app needs:
 
 | Subpath           | Import                                   | Purpose                                        |                           Dependencies                            |
 | ----------------- | ---------------------------------------- | ---------------------------------------------- | :---------------------------------------------------------------: |
-| **Server**        | `@bymax-one/nest-realtime`               | NestJS module for SSE, services, contracts     |                          NestJS 11, rxjs                          |
+| **Server**        | `@bymax-one/nest-realtime`               | NestJS module for SSE, services, contracts     |                          NestJS 12, rxjs                          |
 | **WebSocket**     | `@bymax-one/nest-realtime/websocket`     | NestJS module for `'websocket'` and `'both'`   | + `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io` |
 | **Shared**        | `@bymax-one/nest-realtime/shared`        | Types, room prefixes, event names, error codes |                               None                                |
 | **React**         | `@bymax-one/nest-realtime/react`         | Hooks & `RealtimeProvider`                     |                             React 19                              |
@@ -502,7 +502,7 @@ pubClient.publish = ((...args: Parameters<typeof send>) => {
 
 **Replacing the `RealtimeGateway` provider drops the namespace.** `overrideProvider(RealtimeGateway).useClass(...)`, with a subclass of the exported class, serves the library on `/`: the namespace is declared by the class the module registers, not by `RealtimeGateway`. Under `RealtimeIoAdapter`, `websocket.namespace` is then still open with no gateway on it, and a client connects there without authentication. Replace the options provider instead.
 
-**Some connections keep `app.close()` pending.** Authenticated WebSocket and polling clients, a client whose authenticator never answers, and a polling request whose answer is never read do not. A connection that finished the upgrade and then answers nothing is waited for until its close times out, about 30 seconds with the installed `ws`. A TCP connection that sent nothing, or part of a request, is not one the Socket.IO engine knows, and close waits for the peer. This holds with or without `websocket.namespace`. `NestFactory.create(AppModule, { forceCloseConnections: true })` ends them at once on the application's port; it does not reach the server of a gateway on a port of its own.
+**Some connections keep `app.close()` pending.** Authenticated WebSocket and polling clients, a client whose authenticator never answers, and a polling request whose answer is never read do not. A connection that finished the upgrade and then answers nothing is waited for until its close times out, about 30 seconds with the installed `ws`. A TCP connection that sent part of a request is not one the Socket.IO engine knows, and close waits for the peer; Node closes one that sent nothing. This holds with or without `websocket.namespace`. `NestFactory.create(AppModule, { forceCloseConnections: true })` ends them at once on the application's port; it does not reach the server of a gateway on a port of its own.
 
 **A gateway in a module loaded with `LazyModuleLoader` after the application started is not wired.** Nest connects gateways at start only, so no handler of that gateway runs. This is Nest's behavior and the library does not change it. A registration loaded that way does not have its `websocket.allowedOrigins` or `websocket.websocketOnly` applied either, and the load does not refuse: set them on a registration the application starts with.
 
@@ -750,12 +750,12 @@ When integrating `@bymax-one/nest-realtime` in production, verify each of the fo
 ## 🧱 Tech Stack
 
 <p>
-  <img src="https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white" alt="NestJS" />
+  <img src="https://img.shields.io/badge/NestJS-12-E0234E?style=flat-square&logo=nestjs&logoColor=white" alt="NestJS" />
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React" />
   <img src="https://img.shields.io/badge/RxJS-7-B7178C?style=flat-square&logo=reactivex&logoColor=white" alt="RxJS" />
   <img src="https://img.shields.io/badge/Socket.IO-4-010101?style=flat-square&logo=socket.io&logoColor=white" alt="Socket.IO" />
-  <img src="https://img.shields.io/badge/Node.js-24%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Node.js-26%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/Redis-optional-DC382D?style=flat-square&logo=redis&logoColor=white" alt="Redis" />
   <img src="https://img.shields.io/badge/Jest-30-C21325?style=flat-square&logo=jest&logoColor=white" alt="Jest" />
 </p>

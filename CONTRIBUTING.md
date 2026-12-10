@@ -13,7 +13,7 @@ way past `maxConnectionsPerUser` is a security report, not a bug report.
 
 ## Prerequisites
 
-- Node.js >= 24
+- Node.js >= 26
 - pnpm (`corepack enable`)
 - Docker, for the cross-instance E2E suite
 
@@ -65,13 +65,13 @@ pnpm typecheck && pnpm lint && pnpm test:cov:all && pnpm build && \
 
 All of the following must pass:
 
-- **Typecheck** — `tsc --noEmit` (strict, zero errors)
+- **Typecheck** — `tsc --noEmit` with TypeScript 7 and `tsc6 --noEmit` (strict, zero errors)
 - **Lint** — ESLint (zero `any`, import order, security rules)
 - **Coverage** — 100% statements / branches / functions / lines
-- **Build** — tsup produces ESM + CJS + `.d.ts` + `.d.cts` for every subpath
+- **Build** — tsup produces ESM + `.d.ts` for every subpath
 - **Size** — every subpath stays within the budget in `scripts/check-size.mjs`
-- **Exports** — `attw --profile strict` resolves every entrypoint correctly in
-  ESM and CJS, and for resolvers that do not read the `exports` map at all
+- **Exports** — `attw --profile esm-only` resolves every entrypoint correctly
+  for Node 16+ ESM resolution and for bundlers
 - **Published surface** — the README's links resolve and its TypeScript snippets
   compile against the **built** package, and every release tag has a CHANGELOG
   section. `typecheck` compiles `src`, so it cannot see a divergence between the

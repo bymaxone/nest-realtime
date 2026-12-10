@@ -214,6 +214,12 @@ export function isRealtimeIoServer(server: unknown): boolean {
   return typeof server === 'object' && server !== null && realtimeServers.has(server)
 }
 
+// The base's own types: a host may hold two copies of `socket.io`, and a `Server` or
+// `ServerOptions` named from this package's copy does not match the one NestJS declares.
+type BasePort = Parameters<IoAdapter['createIOServer']>[0]
+type BaseOptions = Parameters<IoAdapter['createIOServer']>[1]
+type BaseServer = ReturnType<IoAdapter['createIOServer']>
+
 /**
  * Custom NestJS `IoAdapter` that:
  *
@@ -273,7 +279,7 @@ export class RealtimeIoAdapter extends IoAdapter {
    * When `websocket.redisAdapter.pubClient` is set, installs the
    * `@socket.io/redis-adapter` lazily: the optional peer is needed only then.
    */
-  override createIOServer(port: number, opts?: ServerOptions): unknown {
+  override createIOServer(port: BasePort, opts?: BaseOptions): BaseServer {
     const planted = plantedKeyCount()
     if (planted > 0) {
       throw realtimeError(REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE, plantedKeyMessage(planted), {
@@ -300,7 +306,8 @@ export class RealtimeIoAdapter extends IoAdapter {
       maxHttpBufferSize: wsOpts.maxHttpBufferSize ?? 1_000_000
     })
 
-    const server = super.createIOServer(port, merged) as GuardedServer
+    const created = super.createIOServer(port, merged as unknown as ServerOptions)
+    const server = created as unknown as GuardedServer
     installGuards(server)
     if (policy) this.installSidGuard(server)
     const isLibraryServer = port === 0 && opts?.path === undefined
@@ -319,7 +326,7 @@ export class RealtimeIoAdapter extends IoAdapter {
     realtimeServers.add(server)
     if (policy) serverPolicies.set(server, wsOpts.allowedOrigins)
     if (isLibraryServer) libraryServers.add(server)
-    return server
+    return created
   }
 
   /**

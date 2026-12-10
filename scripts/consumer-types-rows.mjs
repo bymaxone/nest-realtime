@@ -9,7 +9,6 @@
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, symlinkSync, writeFileSync, realpathSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 const MODULE_RESOLUTIONS = ['node16', 'bundler']
@@ -30,8 +29,8 @@ function firstDiagnostic(output) {
  * @returns {string[]} one message for each layout and module resolution whose declarations do not compile
  */
 export function consumerTypeFailures({ rootDir, tarball, packageName, workDir }) {
-  const requireFromRoot = createRequire(join(rootDir, 'package.json'))
-  const tsc = requireFromRoot.resolve('typescript/bin/tsc')
+  // TypeScript 7, installed under an alias: `typescript` itself is the 6 API the build tools load.
+  const tsc = join(rootDir, 'node_modules', '@typescript', 'native', 'bin', 'tsc')
   const secondCopy = realpathSync(join(rootDir, 'node_modules', SECOND_COPY))
   const failures = []
   for (const copies of ['one', 'two']) {

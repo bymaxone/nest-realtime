@@ -4,8 +4,9 @@
  *
  * Constraint under test: Nest holds the root Socket.IO server, so closing the application closes every connection the
  * engine knows, authenticated or not, over WebSocket or polling. A connection that completed the upgrade and then answers
- * nothing is waited for until its close times out; a TCP connection that sent nothing, or part of a request, is not one the
- * engine knows and keeps `app.close()` pending. `forceCloseConnections` ends all three: README, "Known limits".
+ * nothing is waited for until its close times out; a TCP connection that sent part of a request is not one the engine knows
+ * and keeps `app.close()` pending, while Node closes one that sent nothing. `forceCloseConnections` ends all of them: README,
+ * "Known limits".
  */
 import 'reflect-metadata'
 import { connect as netConnect, Socket as NetSocket } from 'node:net'
@@ -137,13 +138,18 @@ describe('app.close() with an open client (e2e)', () => {
     expect(await within(closing, CLOSE_TIMEOUT_MS)).toBe('closed')
   }, 60_000)
 
-  // Scenario: a TCP connection that sent nothing, or part of a request. Expected: close stays pending until the peer ends it.
-  it.each([
-    ['sent nothing', ''],
-    ['sent part of a request', PARTIAL]
-  ])('stays pending with a TCP connection that %s', async (_name, request) => {
+  // Scenario: a TCP connection that sent nothing. Expected: close settles, as Node's HTTP server closes it.
+  it('settles with a TCP connection that sent nothing', async () => {
     const port = await boot(false)
-    await raw(port, request)
+    await raw(port, '')
+
+    expect(await closeOutcome()).toBe('closed')
+  })
+
+  // Scenario: a TCP connection that sent part of a request. Expected: close stays pending until the peer ends it.
+  it('stays pending with a TCP connection that sent part of a request', async () => {
+    const port = await boot(false)
+    await raw(port, PARTIAL)
     const closing = (app as INestApplication).close()
     app = undefined
 

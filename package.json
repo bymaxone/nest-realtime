@@ -1,6 +1,6 @@
 {
   "name": "@bymax-one/nest-realtime",
-  "version": "1.3.3",
+  "version": "1.4.0",
   "description": "Realtime backend → frontend communication for NestJS — dual-transport SSE (default) and WebSocket (opt-in) with a unified server-side API.",
   "author": "Bymax One <support@bymax.one>",
   "license": "MIT",
@@ -20,94 +20,57 @@
     "README.md",
     "CHANGELOG.md"
   ],
-  "main": "./dist/server/index.cjs",
-  "module": "./dist/server/index.mjs",
-  "types": "./dist/server/index.d.cts",
+  "main": "./dist/server/index.mjs",
+  "types": "./dist/server/index.d.ts",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/server/index.d.ts",
-        "default": "./dist/server/index.mjs"
-      },
-      "require": {
-        "types": "./dist/server/index.d.cts",
-        "default": "./dist/server/index.cjs"
-      }
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.mjs"
     },
     "./shared": {
-      "import": {
-        "types": "./dist/shared/index.d.ts",
-        "default": "./dist/shared/index.mjs"
-      },
-      "require": {
-        "types": "./dist/shared/index.d.cts",
-        "default": "./dist/shared/index.cjs"
-      }
+      "types": "./dist/shared/index.d.ts",
+      "default": "./dist/shared/index.mjs"
     },
     "./react": {
-      "import": {
-        "types": "./dist/react/index.d.ts",
-        "default": "./dist/react/index.mjs"
-      },
-      "require": {
-        "types": "./dist/react/index.d.cts",
-        "default": "./dist/react/index.cjs"
-      }
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.mjs"
     },
     "./websocket": {
-      "import": {
-        "types": "./dist/websocket/index.d.ts",
-        "default": "./dist/websocket/index.mjs"
-      },
-      "require": {
-        "types": "./dist/websocket/index.d.cts",
-        "default": "./dist/websocket/index.cjs"
-      }
+      "types": "./dist/websocket/index.d.ts",
+      "default": "./dist/websocket/index.mjs"
     },
     "./observability": {
-      "import": {
-        "types": "./dist/observability/index.d.ts",
-        "default": "./dist/observability/index.mjs"
-      },
-      "require": {
-        "types": "./dist/observability/index.d.cts",
-        "default": "./dist/observability/index.cjs"
-      }
+      "types": "./dist/observability/index.d.ts",
+      "default": "./dist/observability/index.mjs"
     },
     "./internal": {
-      "import": {
-        "types": "./dist/internal/index.d.ts",
-        "default": "./dist/internal/index.mjs"
-      },
-      "require": {
-        "types": "./dist/internal/index.d.cts",
-        "default": "./dist/internal/index.cjs"
-      }
+      "types": "./dist/internal/index.d.ts",
+      "default": "./dist/internal/index.mjs"
     },
     "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
       "shared": [
-        "./dist/shared/index.d.cts"
+        "./dist/shared/index.d.ts"
       ],
       "react": [
-        "./dist/react/index.d.cts"
+        "./dist/react/index.d.ts"
       ],
       "websocket": [
-        "./dist/websocket/index.d.cts"
+        "./dist/websocket/index.d.ts"
       ],
       "observability": [
-        "./dist/observability/index.d.cts"
+        "./dist/observability/index.d.ts"
       ],
       "internal": [
-        "./dist/internal/index.d.cts"
+        "./dist/internal/index.d.ts"
       ]
     }
   },
   "scripts": {
     "build": "pnpm clean && tsup && node scripts/strip-bundle-comments.mjs",
-    "check:exports": "attw --pack . --profile strict",
+    "check:exports": "attw --pack . --profile esm-only",
     "check:trufflehog-version": "node scripts/check-trufflehog-version.mjs",
     "check:mutants": "node scripts/check-mutation-directives.mjs",
     "check:file-length": "node scripts/check-file-length.mjs",
@@ -130,22 +93,22 @@
     "prepublishOnly": "pnpm verify && pnpm check:runtime",
     "release": "npm publish --provenance --access public",
     "size": "node scripts/check-dist-fresh.mjs --also tsup.config.ts --also package.json --also tsconfig.build.json --also tsconfig.json && node scripts/check-size.mjs",
-    "test": "jest",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "test:all": "pnpm test && pnpm test:e2e",
-    "test:cov": "jest --config jest.coverage.config.ts --coverage",
-    "test:cov:all": "jest --config jest.coverage.config.ts --coverage",
-    "test:e2e": "jest --config jest.e2e.config.ts",
-    "test:e2e:cross-instance": "jest --config jest.e2e.cross-instance.config.ts --runInBand",
-    "test:watch": "jest --watch",
+    "test:cov": "NODE_OPTIONS=--experimental-vm-modules jest --config jest.coverage.config.ts --coverage",
+    "test:cov:all": "NODE_OPTIONS=--experimental-vm-modules jest --config jest.coverage.config.ts --coverage",
+    "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest --config jest.e2e.config.ts",
+    "test:e2e:cross-instance": "NODE_OPTIONS=--experimental-vm-modules jest --config jest.e2e.cross-instance.config.ts --runInBand",
+    "test:watch": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
     "verify": "pnpm clean && pnpm typecheck && pnpm lint && pnpm check:mutants && pnpm check:file-length && pnpm check:function-length && pnpm test:cov:all && pnpm build && pnpm check:published && pnpm check:surface && pnpm size && pnpm check:api",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.jest.json"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.jest.json && tsc6 --noEmit && tsc6 --noEmit -p tsconfig.server.json && tsc6 --noEmit -p tsconfig.jest.json"
   },
   "peerDependencies": {
     "@bymax-one/nest-core": "^1.1.0",
-    "@nestjs/common": "^11.0.16",
-    "@nestjs/core": "^11.1.18",
-    "@nestjs/platform-socket.io": "^11.0.0",
-    "@nestjs/websockets": "^11.0.0",
+    "@nestjs/common": "^12.6.0",
+    "@nestjs/core": "^12.6.0",
+    "@nestjs/platform-socket.io": "^12.6.0",
+    "@nestjs/websockets": "^12.6.0",
     "@opentelemetry/api": "^1.9.0",
     "@socket.io/redis-adapter": "^8.0.0",
     "@types/react": "^19.0.0",
@@ -200,70 +163,71 @@
     "@apollo/server": "^5.5.4",
     "@arethetypeswrong/cli": "^0.18.5",
     "@as-integrations/express5": "^1.1.2",
-    "@bymax-one/nest-core": "1.7.3",
+    "@bymax-one/nest-core": "1.7.4",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@nestjs/apollo": "^13.4.5",
-    "@nestjs/common": "^11.1.28",
-    "@nestjs/core": "^11.1.28",
-    "@nestjs/graphql": "^13.4.5",
-    "@nestjs/platform-express": "^11.1.28",
-    "@nestjs/platform-socket.io": "^11.1.28",
-    "@nestjs/terminus": "12.2.0",
-    "@nestjs/testing": "^11.1.28",
-    "@nestjs/websockets": "^11.1.28",
+    "@nestjs/apollo": "^14.2.2",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/graphql": "^14.2.2",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/platform-socket.io": "^12.6.3",
+    "@nestjs/terminus": "12.2.1",
+    "@nestjs/testing": "^12.6.3",
+    "@nestjs/websockets": "^12.6.3",
     "@opentelemetry/api": "^1.10.0",
-    "@socket.io/redis-adapter": "^8.0.0",
-    "@stryker-mutator/core": "^9.6.1",
-    "@stryker-mutator/jest-runner": "^9.6.1",
-    "@stryker-mutator/typescript-checker": "^9.6.1",
-    "@testing-library/react": "^16.0.0",
-    "@types/express": "^5.0.0",
-    "@types/ioredis-mock": "^8.2.7",
+    "@socket.io/redis-adapter": "^8.3.0",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/jest-runner": "^10.1.1",
+    "@stryker-mutator/typescript-checker": "^10.1.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/express": "^5.0.6",
+    "@types/ioredis-mock": "^8.2.8",
     "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^24.19.4",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/redis-errors": "^1.2.3",
     "@types/supertest": "^7.2.1",
-    "@typescript-eslint/eslint-plugin": "^8.65.0",
-    "@typescript-eslint/parser": "^8.65.0",
-    "eslint": "^10.8.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-import-resolver-typescript": "^4.4.5",
-    "eslint-plugin-import-x": "^4.18.1",
-    "eslint-plugin-prettier": "^5.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-import-x": "^4.19.0",
+    "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-security": "^4.0.1",
-    "eventsource": "^5.1.0",
+    "eslint-plugin-security": "^4.2.1",
+    "eventsource": "^5.1.7",
     "graphql": "^16.15.0",
     "husky": "^9.1.7",
-    "ioredis": "^6.0.0",
+    "ioredis": "^6.1.1",
     "ioredis-mock": "^9.0.0",
-    "jest": "^30.0.0",
-    "jest-environment-jsdom": "^30.0.0",
-    "jest-environment-node": "^30.0.0",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "jest-environment-node": "^30.5.2",
     "jsonwebtoken": "^9.0.3",
-    "prettier": "^3.9.6",
+    "prettier": "^3.10.2",
     "prom-client": "^15.1.3",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.0",
+    "rxjs": "^7.8.2",
     "socket-io-4-8-3": "npm:socket.io@4.8.3",
-    "socket.io": "^4.6.2",
-    "socket.io-client": "^4.0.0",
-    "supertest": "^7.3.1",
-    "ts-jest": "^29.4.12",
-    "ts-node": "^10.9.0",
-    "tslib": "^2.6.0",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
+    "supertest": "^7.3.2",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "tslib": "^2.9.1",
     "tsup": "^9.0.0",
-    "typescript": "^5.6.0"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
-  "packageManager": "pnpm@11.20.0",
+  "packageManager": "pnpm@12.28.0",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "keywords": [
     "nestjs",

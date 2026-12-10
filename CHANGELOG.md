@@ -7,6 +7,21 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-09
+
+### Changed
+
+- **Breaking: Node.js 26 or newer is required.** `engines.node` is `>=26.0.0`.
+  - **Apply to a derived backend:** run the backend on Node.js 26.
+- **Breaking: NestJS 12 is required.** The `@nestjs/common`, `@nestjs/core`, `@nestjs/websockets` and `@nestjs/platform-socket.io` peers are `^12.6.0`; NestJS 11 is no longer in range.
+  - **Apply to a derived backend:** upgrade every `@nestjs/*` package to 12 together with this release.
+- **Breaking: the package ships ES modules only.** The `.cjs` bundles and `.d.cts` declarations are gone, and each subpath declares `types` and `default`. `require()` still loads the package through Node's `require(esm)`.
+  - **Apply to a derived backend:** nothing for `import` or `require`. Drop any deep reference to a `.cjs` file under `dist/`, and let a test runner that loads CommonJS load ES modules (Jest needs `--experimental-vm-modules`).
+- **`RealtimeIoAdapter.createIOServer` follows the NestJS 12 signature.** Its parameter and return types are the ones `IoAdapter` declares: `port` may be `undefined`, and the result is the Socket.IO `Server` instead of `unknown`.
+  - **Apply to a derived backend:** only a subclass that overrides the method changes: widen its `port` parameter and return what `super.createIOServer` returns.
+- **`app.close()` no longer waits for a TCP connection that sent nothing.** Node.js 26 closes it. One that sent part of a request still keeps `close` pending.
+  - **Apply to a derived backend:** nothing to change.
+
 ## [1.3.3] - 2026-12-07
 
 ### Fixed
@@ -1684,7 +1699,8 @@ First published release.
   rather than by the manual sweep that raised the NestJS floors — that sweep
   asked about NestJS and never put the same question to the other ten peers.
 
-[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/bymaxone/nest-realtime/compare/v1.3.3...v1.4.0
 [1.3.3]: https://github.com/bymaxone/nest-realtime/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/bymaxone/nest-realtime/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/bymaxone/nest-realtime/compare/v1.3.0...v1.3.1

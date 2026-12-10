@@ -11,8 +11,8 @@
  * `Symbol` is a different injection token: registering a module from one entry
  * and injecting its services from another then fails with
  * `UnknownElementException`. Owning the shared graph in one bundle that both
- * import by package specifier gives it a single identity in ESM and CommonJS
- * alike — which code splitting alone could not, since esbuild splits ESM only.
+ * import by package specifier gives it a single identity, which code splitting
+ * could not: the entries are built separately.
  *
  * Anything that touches `@nestjs/websockets`, `@nestjs/platform-socket.io` or
  * `socket.io` stays out: this bundle is reachable from the root, and pulling
