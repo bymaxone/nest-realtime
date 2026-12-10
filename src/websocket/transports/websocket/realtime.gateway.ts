@@ -144,13 +144,13 @@ export class RealtimeGateway
   }
 
   /** Authenticate before accept: a refusal is a `connect_error` with `data.code`; a failure is generic. */
-  private async handshake(socket: Socket, next: (err?: Error) => void): Promise<void> {
+  private async handshake(socket: Socket, refuse: (err: Error) => void): Promise<void> {
     let ticket: AdmissionTicket | undefined
     let handedOver = false
     try {
       if (this.transport.shuttingDown) {
         this.tally?.refused('unavailable')
-        next(this.unavailable())
+        refuse(this.unavailable())
         return
       }
       // Room is taken before the authenticator is asked, and given back when the socket is
@@ -162,14 +162,14 @@ export class RealtimeGateway
       // Authentication is asynchronous, so shutdown may have begun while this handshake waited.
       if (this.transport.shuttingDown) {
         this.tally?.refused('unavailable')
-        next(this.unavailable())
+        refuse(this.unavailable())
         return
       }
       if (!auth) {
         this.tally?.refused('unauthorized')
         const refusal = new Error(REALTIME_ERROR_CODES.AUTH_FAILED) as Error & { data: unknown }
         refusal.data = { code: REALTIME_ERROR_CODES.AUTH_FAILED }
-        next(refusal)
+        refuse(refusal)
         return
       }
       const resolvedAuth = resolveAuthTenant(this.options, auth)
@@ -177,10 +177,8 @@ export class RealtimeGateway
       this.authenticated.set(socket, admitRooms(resolvedAuth))
       this.tickets.set(socket, held)
       handedOver = true
-      // Stryker disable next-line CallExpression: equivalent, the only caller's `next` assigns its argument to a variable that is still undefined here
-      next()
     } catch (err) {
-      next(this.refusalFor(socket, err))
+      refuse(this.refusalFor(socket, err))
     } finally {
       if (!handedOver) ticket?.release()
     }
