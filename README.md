@@ -91,7 +91,7 @@ One package, several entry points — import only what your app needs:
 | **WebSocket**     | `@bymax-one/nest-realtime/websocket`     | NestJS module for `'websocket'` and `'both'`   | + `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io` |
 | **Shared**        | `@bymax-one/nest-realtime/shared`        | Types, room prefixes, event names, error codes |                               None                                |
 | **React**         | `@bymax-one/nest-realtime/react`         | Hooks & `RealtimeProvider`                     |                             React 19                              |
-| **Observability** | `@bymax-one/nest-realtime/observability` | Metrics contributor, pub/sub health indicator  |        + `@bymax-one/nest-core`, `prom-client` (optional)         |
+| **Observability** | `@bymax-one/nest-realtime/observability` | Metrics contributor, pub/sub health indicator  |   + `@bymax-one/nest-core`, `@prometheus-io/client` (optional)    |
 
 ```
        shared (zero deps)
@@ -535,9 +535,9 @@ The Socket.IO server closes first, then the adapter's `dispose()` runs, and `dis
 
 ### Observability
 
-Everything here is optional. The root and the shared runtime import none of `@bymax-one/nest-core`, `prom-client` or `@opentelemetry/api` statically, so an application that publishes no metrics installs none of them.
+Everything here is optional. The root and the shared runtime import none of `@bymax-one/nest-core`, `@prometheus-io/client` or `@opentelemetry/api` statically, so an application that publishes no metrics installs none of them.
 
-Importing `@bymax-one/nest-realtime/observability` needs `@bymax-one/nest-core` and `prom-client`; without them the import fails with the runtime's own `Cannot find module` error, which names the missing peer.
+Importing `@bymax-one/nest-realtime/observability` needs `@bymax-one/nest-core` and `@prometheus-io/client`; without them the import fails with the runtime's own `Cannot find module` error, which names the missing peer.
 
 **Metrics.** Register `RealtimeMetrics` in a module of your application; `BymaxCoreModule` discovers it and calls it once at bootstrap with the registry its scrape endpoint serves. It injects what the realtime module exports, so nothing else is wired.
 

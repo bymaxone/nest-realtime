@@ -27,7 +27,7 @@ const externalAll = [
   'react-dom',
   'socket.io-client',
   '@bymax-one/nest-core',
-  'prom-client',
+  '@prometheus-io/client',
   '@opentelemetry/api'
 ]
 
@@ -103,9 +103,9 @@ export default defineConfig([
     treeshake: true,
     sourcemap: false
   },
-  // Observability entry — the metrics contributor, the health indicator and the spans. Everything that
-  // reaches `@bymax-one/nest-core`, `prom-client` or `@opentelemetry/api` lives here and only here: the
-  // root and the shared runtime stay free of them, so an application that publishes nothing installs none.
+  // Observability entry — the metrics contributor, and the health indicator. Everything that
+  // reaches `@bymax-one/nest-core` or `@prometheus-io/client` lives here and only here: the
+  // root and the shared runtime stay free of both, so an application that publishes nothing installs neither.
   {
     entry: { 'observability/index': 'src/observability/index.ts' },
     format: ['esm'],

@@ -279,7 +279,7 @@ main().catch((error) => {
 const esmProbe = `import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import { Module } from '@nestjs/common'
-import * as prom from 'prom-client'
+import * as prom from '@prometheus-io/client'
 import * as root from '${packageName}'
 import * as ws from '${packageName}/websocket'
 import * as obs from '${packageName}/observability'
@@ -293,7 +293,7 @@ ${probeBody}`
 const cjsProbe = `require('reflect-metadata')
 const { NestFactory } = require('@nestjs/core')
 const { Module } = require('@nestjs/common')
-const prom = require('prom-client')
+const prom = require('@prometheus-io/client')
 const root = require('${packageName}')
 const ws = require('${packageName}/websocket')
 const obs = require('${packageName}/observability')

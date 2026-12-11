@@ -172,7 +172,11 @@ const SSE_ONLY_BUNDLES = ['dist/server/index.mjs', 'dist/internal/index.mjs']
 const SOCKET_IO_TOKENS = ['@nestjs/websockets', '@nestjs/platform-socket.io', 'socket.io']
 // The optional peers only the observability entry may name: an application that publishes no metrics does
 // not install them, so a static import in the root or the shared runtime would make the package unimportable.
-const OBSERVABILITY_PEER_TOKENS = ['@bymax-one/nest-core', 'prom-client', '@opentelemetry/api']
+const OBSERVABILITY_PEER_TOKENS = [
+  '@bymax-one/nest-core',
+  '@prometheus-io/client',
+  '@opentelemetry/api'
+]
 
 const FORBIDDEN_STATIC = [
   { path: 'dist/react/index.mjs', token: 'socket.io-client' },

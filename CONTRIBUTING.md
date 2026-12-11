@@ -14,7 +14,7 @@ way past `maxConnectionsPerUser` is a security report, not a bug report.
 ## Prerequisites
 
 - Node.js >= 26
-- pnpm (`corepack enable`)
+- pnpm (`npm install -g pnpm`; the version in `packageManager` is then used)
 - Docker, for the cross-instance E2E suite
 
 ## Getting started

@@ -11,6 +11,7 @@
   "tsconfigFile": "tsconfig.json",
   "coverageAnalysis": "perTest",
   "concurrency": 2,
+  "maxTestRunnerReuse": 2,
   "mutate": [
     "src/server/**/*.ts",
     "src/websocket/**/*.ts",

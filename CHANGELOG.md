@@ -17,6 +17,8 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
   - **Apply to a derived backend:** upgrade every `@nestjs/*` package to 12 together with this release.
 - **Breaking: the package ships ES modules only.** The `.cjs` bundles and `.d.cts` declarations are gone, and each subpath declares `types` and `default`. `require()` still loads the package through Node's `require(esm)`.
   - **Apply to a derived backend:** nothing for `import` or `require`. Drop any deep reference to a `.cjs` file under `dist/`, and let a test runner that loads CommonJS load ES modules (Jest needs `--experimental-vm-modules`).
+- **Breaking: the metrics client is `@prometheus-io/client`.** The optional `prom-client` peer is replaced by `@prometheus-io/client` `^0.16.1`, the `@bymax-one/nest-core` peer is `^1.8.0` and the `@opentelemetry/api` peer is `^1.10.0`. The exposed metrics are unchanged.
+  - **Apply to a derived backend:** if you import `@bymax-one/nest-realtime/observability`, replace `prom-client` with `@prometheus-io/client` and upgrade `@bymax-one/nest-core` to 1.8.0 in the same change. If you install `@opentelemetry/api`, upgrade it to 1.10.0.
 - **`RealtimeIoAdapter.createIOServer` follows the NestJS 12 signature.** Its parameter and return types are the ones `IoAdapter` declares: `port` may be `undefined`, and the result is the Socket.IO `Server` instead of `unknown`.
   - **Apply to a derived backend:** only a subclass that overrides the method changes: widen its `port` parameter and return what `super.createIOServer` returns.
 - **`app.close()` no longer waits for a TCP connection that sent nothing.** Node.js 26 closes it. One that sent part of a request still keeps `close` pending.

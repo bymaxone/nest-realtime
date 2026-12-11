@@ -40,6 +40,10 @@ const config: Config = {
     '^@bymax-one/nest-realtime/shared$': '<rootDir>/shared/index.ts',
     '^@bymax-one/nest-realtime/react$': '<rootDir>/react/index.ts'
   },
+  /**
+   * Off for the mutation run: a stalled watchman query makes a killed mutant read as a Timeout.
+   */
+  watchman: false,
   maxWorkers: '50%',
   passWithNoTests: false,
   clearMocks: true,

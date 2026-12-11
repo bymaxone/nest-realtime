@@ -2,14 +2,14 @@
  * @fileoverview Publishes what the transports counted to the application's metrics registry.
  * @layer observability
  *
- * An optional subpath: it names `@bymax-one/nest-core` and `prom-client`, which an application that
+ * An optional subpath: it names `@bymax-one/nest-core` and `@prometheus-io/client`, which an application that
  * publishes no metrics never installs, so nothing outside `src/observability` may import it. The counts are
  * kept by `RealtimeMetricsTally` in the shared runtime, in plain numbers; this class only reads them.
  */
 import { BymaxMetricsContributor } from '@bymax-one/nest-core/metrics'
 import type { IMetricsContributor, MetricsRegistry } from '@bymax-one/nest-core/metrics'
 import { Inject, Injectable } from '@nestjs/common'
-import { Counter, Gauge } from 'prom-client'
+import { Counter, Gauge } from '@prometheus-io/client'
 import {
   ConnectionRegistry,
   EVICTION_REASONS,
