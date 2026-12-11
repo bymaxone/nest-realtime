@@ -537,7 +537,7 @@ The Socket.IO server closes first, then the adapter's `dispose()` runs, and `dis
 
 Everything here is optional. The root and the shared runtime import none of `@bymax-one/nest-core`, `@prometheus-io/client` or `@opentelemetry/api` statically, so an application that publishes no metrics installs none of them.
 
-Importing `@bymax-one/nest-realtime/observability` needs `@bymax-one/nest-core` and `@prometheus-io/client`; without them the import fails with the runtime's own `Cannot find module` error, which names the missing peer.
+Importing `@bymax-one/nest-realtime/observability` needs `@bymax-one/nest-core` and `@prometheus-io/client`; without them the import fails with the runtime's own module resolution error, which names the missing peer.
 
 **Metrics.** Register `RealtimeMetrics` in a module of your application; `BymaxCoreModule` discovers it and calls it once at bootstrap with the registry its scrape endpoint serves. It injects what the realtime module exports, so nothing else is wired.
 
