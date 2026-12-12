@@ -7,7 +7,7 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
-## [1.4.0] - 2026-12-09
+## [1.4.0] - 2026-12-12
 
 ### Changed
 
@@ -28,6 +28,11 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 - **With NestJS 12 the process can hold more resident memory than with NestJS 11.** With idle WebSocket connections on Node 26 we measured about 38 to 49 MiB more at 1,000 (four runs) and about 10 MiB more at 3,000 and 5,000 (one run each). About 12 MiB is there before any client connects; the rest of the gap at 1,000 is mostly V8's young generation (new space) reaching its larger size at fewer connections. It does not grow with the connection count; the live heap after garbage collection differs by 6 MiB or less.
   - **Apply to a derived backend:** nothing to change.
+
+### Documentation
+
+- **A composite `userId` is what callers pass back.** `emitToUser` and `disconnectUser` take the same composite id the authenticator returns. The behavior did not change.
+  - **Apply to a derived backend:** if your authenticator returns a composite id, pass that exact string to `emitToUser` and `disconnectUser`.
 
 ## [1.3.3] - 2026-12-07
 
