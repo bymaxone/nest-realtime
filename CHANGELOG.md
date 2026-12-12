@@ -24,6 +24,11 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 - **`app.close()` no longer waits for a TCP connection that sent nothing.** Node.js 26 closes it. One that sent part of a request still keeps `close` pending.
   - **Apply to a derived backend:** nothing to change.
 
+### Known limits
+
+- **With NestJS 12 the process can hold more resident memory than with NestJS 11.** With idle WebSocket connections on Node 26 we measured about 38 MiB more at 1,000 and about 10 MiB more at 3,000 and 5,000. About 12 MiB is there before any client connects; the rest of the gap at 1,000 is mostly V8's young generation (new space) reaching its larger size at fewer connections. It does not grow with the connection count; the live heap after garbage collection differs by 6 MiB or less.
+  - **Apply to a derived backend:** nothing to change.
+
 ## [1.3.3] - 2026-12-07
 
 ### Fixed
