@@ -81,7 +81,6 @@ export class EventReplayBuffer {
    * entry has had no connection here, so nothing would ever replay it, and it is not kept.
    */
   append(userId: string, event: MessageEvent): void {
-    this.sweep()
     const ring = this.rings.get(userId)
     if (!ring) return
     ring.events.push(event)

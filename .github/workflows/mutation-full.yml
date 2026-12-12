@@ -47,3 +47,6 @@ jobs:
       # reach mutated source are listed with a reason in scripts/mutation-inventory.exempt.json;
       # the list is held to account both ways by the action.
       inventory: enforce
+      node-version: '26'
+      # NestJS 12 ships ES modules only, which Jest loads under this flag.
+      inventory-node-options: '--experimental-vm-modules'

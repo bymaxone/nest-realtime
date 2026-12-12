@@ -106,11 +106,14 @@ describe('RealtimeIoAdapter rejected publishes', () => {
   let now: jest.SpyInstance
 
   beforeEach(() => {
-    jest.spyOn(IoAdapter.prototype, 'createIOServer').mockImplementation(() => ({
-      adapter: jest.fn(),
-      of: jest.fn().mockReturnValue({ on: jest.fn() }),
-      on: jest.fn()
-    }))
+    jest.spyOn(IoAdapter.prototype, 'createIOServer').mockImplementation(
+      () =>
+        ({
+          adapter: jest.fn(),
+          of: jest.fn().mockReturnValue({ on: jest.fn() }),
+          on: jest.fn()
+        }) as never
+    )
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
     now = jest.spyOn(performance, 'now').mockReturnValue(0)

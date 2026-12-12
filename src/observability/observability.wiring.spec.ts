@@ -7,7 +7,8 @@
  */
 import { Module } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
-import { Registry } from 'prom-client'
+import { BYMAX_METRICS_REGISTRY, BymaxCoreModule } from '@bymax-one/nest-core'
+import { Registry } from '@prometheus-io/client'
 import { BymaxRealtimeModule } from '../server/realtime.module'
 import { RealtimeMetrics } from './realtime-metrics'
 import { RealtimePubSubHealthIndicator } from './realtime-health'
@@ -32,6 +33,28 @@ describe('observability providers in a host module', () => {
     await expect(module.get(RealtimePubSubHealthIndicator).check()).resolves.toEqual({
       status: 'up'
     })
+    await module.close()
+  })
+
+  // Scenario: nest-core serves metrics and discovers the contributor. Expected: the realtime collectors land on the very
+  // registry the scrape endpoint reads, which is a `@prometheus-io/client` one.
+  it('registers on the registry nest-core serves', async () => {
+    const module = await Test.createTestingModule({
+      imports: [
+        BymaxCoreModule.forRoot({ metrics: { enabled: true } }),
+        BymaxRealtimeModule.forRoot({
+          transport: 'sse',
+          authenticator: { authenticate: async () => null }
+        }),
+        HostModule
+      ]
+    }).compile()
+    await module.init()
+
+    const registry = module.get<Registry>(BYMAX_METRICS_REGISTRY, { strict: false })
+
+    expect(registry).toBeInstanceOf(Registry)
+    expect(registry.getSingleMetric('bymax_realtime_connections')).toBeDefined()
     await module.close()
   })
 })

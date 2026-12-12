@@ -93,8 +93,8 @@ For the predominant SaaS use cases (server-push notifications, live dashboards, 
 | Registry           | Public npm (`@bymax-one/nest-realtime`)                |
 | Cost               | Zero — open source package                             |
 | License            | MIT                                                    |
-| Runtime            | Node.js 24+                                            |
-| Backend framework  | NestJS 11+                                             |
+| Runtime            | Node.js 26+                                            |
+| Backend framework  | NestJS 12                                              |
 | Frontend framework | React 19+ via subpath `./react` (optional)             |
 | Subpaths           | `.` (SSE server), `./websocket`, `./shared`, `./react` |
 
@@ -420,63 +420,32 @@ src/
 ```json
 "exports": {
   ".": {
-    "import": {
-      "types": "./dist/server/index.d.ts",
-      "default": "./dist/server/index.mjs"
-    },
-    "require": {
-      "types": "./dist/server/index.d.cts",
-      "default": "./dist/server/index.cjs"
-    }
+    "types": "./dist/server/index.d.ts",
+    "default": "./dist/server/index.mjs"
   },
   "./shared": {
-    "import": {
-      "types": "./dist/shared/index.d.ts",
-      "default": "./dist/shared/index.mjs"
-    },
-    "require": {
-      "types": "./dist/shared/index.d.cts",
-      "default": "./dist/shared/index.cjs"
-    }
+    "types": "./dist/shared/index.d.ts",
+    "default": "./dist/shared/index.mjs"
   },
   "./react": {
-    "import": {
-      "types": "./dist/react/index.d.ts",
-      "default": "./dist/react/index.mjs"
-    },
-    "require": {
-      "types": "./dist/react/index.d.cts",
-      "default": "./dist/react/index.cjs"
-    }
+    "types": "./dist/react/index.d.ts",
+    "default": "./dist/react/index.mjs"
   },
   "./websocket": {
-    "import": {
-      "types": "./dist/websocket/index.d.ts",
-      "default": "./dist/websocket/index.mjs"
-    },
-    "require": {
-      "types": "./dist/websocket/index.d.cts",
-      "default": "./dist/websocket/index.cjs"
-    }
+    "types": "./dist/websocket/index.d.ts",
+    "default": "./dist/websocket/index.mjs"
   },
   "./internal": {
-    "import": {
-      "types": "./dist/internal/index.d.ts",
-      "default": "./dist/internal/index.mjs"
-    },
-    "require": {
-      "types": "./dist/internal/index.d.cts",
-      "default": "./dist/internal/index.cjs"
-    }
+    "types": "./dist/internal/index.d.ts",
+    "default": "./dist/internal/index.mjs"
   },
   "./package.json": "./package.json"
 }
 ```
 
-The `types` condition is declared **per condition** rather than shared: a
-CommonJS consumer resolving `require` must land on `.d.cts`, and the top-level
-`main`/`types`/`typesVersions` exist for resolvers that do not read this map at
-all. `attw --profile strict` covers every entry point.
+The package ships ES modules only. Each subpath declares `types` and `default`
+rather than `import`, so `require()` resolves the same file and loads it through
+Node's `require(esm)`. `attw --profile esm-only` covers every entry point.
 
 `./internal` is not public API and carries no compatibility promise. It is in the
 map because it has to resolve at runtime — §3.3.1.
@@ -516,8 +485,8 @@ registers would fail to resolve with `UnknownElementException`.
 The shared graph therefore lives in one bundle, `src/internal/index.ts`, which
 both entry points import by package specifier (`@bymax-one/nest-realtime/internal`,
 kept `external` in `tsup.config.ts`). Nothing under `src/websocket/` reaches
-`src/server/` by a relative path. Code splitting is not an alternative: esbuild
-splits ESM only, and the package ships CommonJS as well.
+`src/server/` by a relative path. Code splitting is not an alternative: it shares
+chunks inside one build, and these entries are built separately.
 
 The same boundary rule applies in reverse — nothing in `src/internal/` may touch
 the Socket.IO peers, since it is reachable from the root.
@@ -526,7 +495,7 @@ Two gates hold this in place, one cheap and one conclusive. `pnpm size` asserts
 statically that the root and WebSocket bundles _import_ the specifier instead of
 inlining it, and that neither the root nor the internal bundle references the
 Socket.IO stack. `pnpm check:runtime` packs the tarball, lays it out the way npm
-would, and boots NestJS against it in ESM and in CommonJS, registering each
+would, and boots NestJS against it with `import` and with `require`, registering each
 transport mode and resolving every exported token through the package root. It is
 the only gate that exercises the built artifact from outside, which is why it is
 the only one that can see this class of defect at all.
@@ -2384,8 +2353,8 @@ In WebSocket, client → server reserved events:
 
 ```json
 "peerDependencies": {
-  "@nestjs/common": "^11.0.16",
-  "@nestjs/core": "^11.1.18",
+  "@nestjs/common": "^12.6.0",
+  "@nestjs/core": "^12.6.0",
   "rxjs": "^7.8.0",
   "reflect-metadata": "^0.2.0"
 }
@@ -2395,8 +2364,8 @@ In WebSocket, client → server reserved events:
 
 ```json
 "peerDependencies": {
-  "@nestjs/websockets": "^11.0.0",
-  "@nestjs/platform-socket.io": "^11.0.0",
+  "@nestjs/websockets": "^12.6.0",
+  "@nestjs/platform-socket.io": "^12.6.0",
   "socket.io": "^4.6.2",
   "@socket.io/redis-adapter": "^8.0.0",
   "ioredis": "^6.0.0",

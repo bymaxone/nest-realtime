@@ -2,6 +2,7 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "packageManager": "pnpm",
   "testRunner": "jest",
+  "testRunnerNodeArgs": ["--experimental-vm-modules"],
   "plugins": ["@stryker-mutator/jest-runner", "@stryker-mutator/typescript-checker"],
   "jest": {
     "configFile": "jest.stryker.config.ts"
@@ -10,6 +11,7 @@
   "tsconfigFile": "tsconfig.json",
   "coverageAnalysis": "perTest",
   "concurrency": 2,
+  "maxTestRunnerReuse": 2,
   "mutate": [
     "src/server/**/*.ts",
     "src/websocket/**/*.ts",

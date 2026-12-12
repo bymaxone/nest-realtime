@@ -101,7 +101,9 @@ describe('RealtimeIoAdapter guards', () => {
 
   beforeEach(() => {
     server = makeServer()
-    superSpy = jest.spyOn(IoAdapter.prototype, 'createIOServer').mockImplementation(() => server)
+    superSpy = jest
+      .spyOn(IoAdapter.prototype, 'createIOServer')
+      .mockImplementation(() => server as never)
     const options = new Map<symbol, unknown>([[REALTIME_OPTIONS_TOKEN, {}]])
     adapter = new RealtimeIoAdapter({ get: (token: symbol) => options.get(token) } as never)
   })

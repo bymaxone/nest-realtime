@@ -122,7 +122,9 @@ export function corsWithOwnNames(cors: unknown): unknown {
  *
  * @param options - What the adapter merged: the options Nest passed and the library's own.
  */
-export function serverOptionsWithOwnNames(options: object): Record<string, unknown> {
+export function serverOptionsWithOwnNames<T extends object>(
+  options: T
+): T & Record<string, unknown> {
   const merged = withOwn(SERVER_OWN_NAMES, options)
   merged.cookie = nested(COOKIE_OWN_NAMES, merged.cookie)
   merged.perMessageDeflate = nested(DEFLATE_OWN_NAMES, merged.perMessageDeflate)
@@ -131,7 +133,7 @@ export function serverOptionsWithOwnNames(options: object): Record<string, unkno
     merged.httpCompression === undefined
       ? withOwn(COMPRESSION_OWN_NAMES, { threshold: 1024 })
       : nested(COMPRESSION_OWN_NAMES, merged.httpCompression)
-  return merged
+  return merged as T & Record<string, unknown>
 }
 
 /** The names a Socket.IO server reads off itself that it sets only on some paths, so a planted one would answer the rest. */

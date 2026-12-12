@@ -4,7 +4,6 @@
  */
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import {
-  assertBuiltinsIntact,
   awaitable,
   describeError,
   logEvent,
@@ -251,7 +250,6 @@ export class CompositeTransport implements ITransport {
       secondFailed = true
       secondReason = error
     }
-    assertBuiltinsIntact()
     // The last thing before the return: resolving with an object asks it, and what it inherits from, for a `then`.
     return returnable({ firstFailed, secondFailed, firstReason, secondReason })
   }

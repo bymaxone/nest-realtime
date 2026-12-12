@@ -39,7 +39,7 @@ describe('RealtimeIoAdapter', () => {
   beforeEach(() => {
     superSpy = jest
       .spyOn(IoAdapter.prototype, 'createIOServer')
-      .mockImplementation(() => makeServer())
+      .mockImplementation(() => makeServer() as never)
     errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
   })

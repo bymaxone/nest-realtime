@@ -111,6 +111,15 @@ check('websocket exports', () => {
   return absent && 'not exported: ' + absent
 })
 
+check('shared, react and internal exports', () => {
+  const absent = [
+    missing(shared, ['RESERVED_EVENT_NAMES', 'PRESENCE_EVENT_NAMES']),
+    missing(react, ['useRealtime', 'useRealtimeConnection', 'usePresence', 'RealtimeProvider']),
+    missing(internal, ['RealtimeService'])
+  ].filter(Boolean).join(', ')
+  return absent && 'not exported: ' + absent
+})
+
 // The gate itself: a module registered from one entry point, every public token
 // resolved through the object the *other* entry point exports. A second copy of
 // the shared runtime fails here and nowhere else.
@@ -270,10 +279,13 @@ main().catch((error) => {
 const esmProbe = `import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import { Module } from '@nestjs/common'
-import * as prom from 'prom-client'
+import * as prom from '@prometheus-io/client'
 import * as root from '${packageName}'
 import * as ws from '${packageName}/websocket'
 import * as obs from '${packageName}/observability'
+import * as shared from '${packageName}/shared'
+import * as react from '${packageName}/react'
+import * as internal from '${packageName}/internal'
 import IORedisMock from 'ioredis-mock'
 const FORMAT = 'ESM'
 ${probeBody}`
@@ -281,10 +293,13 @@ ${probeBody}`
 const cjsProbe = `require('reflect-metadata')
 const { NestFactory } = require('@nestjs/core')
 const { Module } = require('@nestjs/common')
-const prom = require('prom-client')
+const prom = require('@prometheus-io/client')
 const root = require('${packageName}')
 const ws = require('${packageName}/websocket')
 const obs = require('${packageName}/observability')
+const shared = require('${packageName}/shared')
+const react = require('${packageName}/react')
+const internal = require('${packageName}/internal')
 const IORedisMock = require('ioredis-mock')
 const FORMAT = 'CJS'
 ${probeBody}`
@@ -622,7 +637,8 @@ try {
       'socket.io',
       '@socket.io/redis-adapter',
       'ioredis',
-      'ioredis-mock'
+      'ioredis-mock',
+      'react'
     ],
     // Inside this repository esbuild would resolve the package name to the repository itself;
     // every entry point is pinned to the extracted tarball so the bundle holds one copy of it.
@@ -631,7 +647,8 @@ try {
       [`${packageName}/websocket`]: join(packageDir, 'dist/websocket/index.mjs'),
       [`${packageName}/observability`]: join(packageDir, 'dist/observability/index.mjs'),
       [`${packageName}/internal`]: join(packageDir, 'dist/internal/index.mjs'),
-      [`${packageName}/shared`]: join(packageDir, 'dist/shared/index.mjs')
+      [`${packageName}/shared`]: join(packageDir, 'dist/shared/index.mjs'),
+      [`${packageName}/react`]: join(packageDir, 'dist/react/index.mjs')
     },
     logLevel: 'silent'
   })

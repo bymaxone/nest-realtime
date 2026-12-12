@@ -1,8 +1,8 @@
 # @bymax-one/nest-realtime — AI Agent Quick Reference
 
 > **Type:** npm public library (NOT an application)
-> **Package:** `@bymax-one/nest-realtime` — dual-transport realtime for NestJS 11 + React 19
-> **Runtime:** Node.js 24+ | Zero direct dependencies (peer deps for transports)
+> **Package:** `@bymax-one/nest-realtime` — dual-transport realtime for NestJS 12 + React 19
+> **Runtime:** Node.js 26+ | Zero direct dependencies (peer deps for transports)
 
 ---
 
@@ -28,7 +28,7 @@
   another fails with `UnknownElementException` while the source suite, the type
   tests and `attw` all stay green. Anything under `src/websocket/` that needs
   shared code imports `@bymax-one/nest-realtime/internal`. Splitting cannot
-  substitute: esbuild splits ESM only, and the package ships CommonJS too.
+  substitute: it shares chunks inside one build, and the entries are built separately.
   Gates: `pnpm size` (the bundles must import the specifier, not inline it) and
   `pnpm check:runtime` (a real consumer boots NestJS against the tarball).
 - `"dependencies": {}` in `package.json` — verify before any release.
@@ -75,7 +75,7 @@
   `shared/index`, `react/index`. The package's own subpaths are `external`, which
   is what keeps the shared runtime a single bundle.
 - `sideEffects: false`. All peer deps in `external`.
-- Output: `.mjs` + `.cjs` + `.d.ts` for each subpath under `dist/`.
+- Output: ESM only, `.mjs` + `.d.ts` for each subpath under `dist/`.
 
 ---
 
@@ -135,7 +135,7 @@ pnpm check:surface --update   # accept a deliberate change, then commit the diff
 ```
 
 Consumer runtime audit — the only gate that boots NestJS against the packed
-tarball, in ESM and CommonJS, and the only one that can see a defect in how the
+tarball, with `import` and with `require`, and the only one that can see a defect in how the
 entry points are bundled:
 
 ```bash
