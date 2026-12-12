@@ -8,8 +8,7 @@ import { defineConfig } from 'tsup'
  * copied class or `Symbol` is a different injection token — registering a module
  * from one entry and injecting its services from another then fails with
  * `UnknownElementException`. Keeping the specifier external makes the shared
- * runtime a single bundle both entries import, in CommonJS as well as ESM, which
- * code splitting could not do since esbuild splits ESM only.
+ * runtime a single bundle both entries import.
  *
  * `socket.io-client` is listed here deliberately: it must stay external AND must
  * never appear in the static bundle of `dist/react/index.mjs`. The React subpath
@@ -28,7 +27,7 @@ const externalAll = [
   'react-dom',
   'socket.io-client',
   '@bymax-one/nest-core',
-  'prom-client',
+  '@prometheus-io/client',
   '@opentelemetry/api'
 ]
 
@@ -38,13 +37,13 @@ export default defineConfig([
   // public API; present in `exports` only because it must resolve at runtime.
   {
     entry: { 'internal/index': 'src/internal/index.ts' },
-    format: ['esm', 'cjs'],
+    format: ['esm'],
     dts: true,
     tsconfig: 'tsconfig.build.json',
     outDir: 'dist',
-    outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
+    outExtension: () => ({ js: '.mjs' }),
     external: externalAll,
-    target: 'node24',
+    target: 'node26',
     clean: false,
     splitting: false,
     treeshake: true,
@@ -53,13 +52,13 @@ export default defineConfig([
   // Server entry (main) — the SSE module, re-exported from the shared runtime.
   {
     entry: { 'server/index': 'src/server/index.ts' },
-    format: ['esm', 'cjs'],
+    format: ['esm'],
     dts: true,
     tsconfig: 'tsconfig.build.json',
     outDir: 'dist',
-    outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
+    outExtension: () => ({ js: '.mjs' }),
     external: externalAll,
-    target: 'node24',
+    target: 'node26',
     clean: false,
     splitting: false,
     treeshake: true,
@@ -70,25 +69,21 @@ export default defineConfig([
   // it shares with the root comes from the internal entry, never a relative path.
   {
     entry: { 'websocket/index': 'src/websocket/index.ts' },
-    format: ['esm', 'cjs'],
+    format: ['esm'],
     dts: true,
     tsconfig: 'tsconfig.build.json',
     outDir: 'dist',
-    outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
+    outExtension: () => ({ js: '.mjs' }),
     external: externalAll,
     // `RealtimeIoAdapter` loads the optional Redis adapter with a bare `require`, which an ES
     // module does not have: esbuild turns it into a call that throws, so the adapter can never
-    // install. The ESM bundle gets a real `require` that resolves from the package's own
-    // location, the way the CommonJS bundle already does. A consumer's bundler picks this build
-    // by import syntax and may emit CommonJS, where `import.meta.url` is undefined: `__filename`
-    // is read only then, so a real ES module never touches it.
-    banner: ({ format }) =>
-      format === 'esm'
-        ? {
-            js: 'import { createRequire } from "node:module";\nconst require = createRequire(import.meta.url || __filename);'
-          }
-        : {},
-    target: 'node24',
+    // install. The bundle gets a real `require` that resolves from the package's own location.
+    // A consumer's bundler may emit CommonJS from this build, where `import.meta.url` is
+    // undefined: `__filename` is read only then, so a real ES module never touches it.
+    banner: {
+      js: 'import { createRequire } from "node:module";\nconst require = createRequire(import.meta.url || __filename);'
+    },
+    target: 'node26',
     clean: false,
     splitting: false,
     treeshake: true,
@@ -97,29 +92,29 @@ export default defineConfig([
   // Shared entry — zero-dependency types + constants (no NestJS externals).
   {
     entry: { 'shared/index': 'src/shared/index.ts' },
-    format: ['esm', 'cjs'],
+    format: ['esm'],
     dts: true,
     tsconfig: 'tsconfig.build.json',
     outDir: 'dist',
-    outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
-    target: 'node24',
+    outExtension: () => ({ js: '.mjs' }),
+    target: 'node26',
     clean: false,
     splitting: false,
     treeshake: true,
     sourcemap: false
   },
-  // Observability entry — the metrics contributor, the health indicator and the spans. Everything that
-  // reaches `@bymax-one/nest-core`, `prom-client` or `@opentelemetry/api` lives here and only here: the
-  // root and the shared runtime stay free of them, so an application that publishes nothing installs none.
+  // Observability entry — the metrics contributor, and the health indicator. Everything that
+  // reaches `@bymax-one/nest-core` or `@prometheus-io/client` lives here and only here: the
+  // root and the shared runtime stay free of both, so an application that publishes nothing installs neither.
   {
     entry: { 'observability/index': 'src/observability/index.ts' },
-    format: ['esm', 'cjs'],
+    format: ['esm'],
     dts: true,
     tsconfig: 'tsconfig.build.json',
     outDir: 'dist',
-    outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
+    outExtension: () => ({ js: '.mjs' }),
     external: externalAll,
-    target: 'node24',
+    target: 'node26',
     clean: false,
     splitting: false,
     treeshake: true,
@@ -128,11 +123,11 @@ export default defineConfig([
   // React entry — browser hooks/provider; SSE-only base bundle.
   {
     entry: { 'react/index': 'src/react/index.ts' },
-    format: ['esm', 'cjs'],
+    format: ['esm'],
     dts: true,
     tsconfig: 'tsconfig.build.json',
     outDir: 'dist',
-    outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.cjs' }),
+    outExtension: () => ({ js: '.mjs' }),
     external: externalAll,
     target: 'es2022',
     platform: 'neutral',

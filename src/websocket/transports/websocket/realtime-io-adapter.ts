@@ -87,13 +87,15 @@ type GuardedServer = {
   adapter: (a: unknown) => void
   close: () => Promise<void>
   engine?: {
-    middlewares: EngineGuard[]
     use: (guard: typeof refuseSid) => void
     on: (event: 'connection', listener: (connection: EngineSocket) => void) => void
   }
   of: (name: string) => Namespace
   on: (event: 'new_namespace', listener: (namespace: Namespace) => void) => void
 }
+
+/** The engine with its middleware list, which engine.io declares protected, so no public type names it. */
+type GuardedEngine = NonNullable<GuardedServer['engine']> & { middlewares: EngineGuard[] }
 
 /**
  * Gives a server the own keys and the guards the library installs on one it creates. Per request and per packet, after
@@ -104,7 +106,10 @@ type GuardedServer = {
 function installGuards(server: GuardedServer): void {
   shadowServerInstance(server)
   shadowDecoder(server)
-  if (server.engine !== undefined && !placeFirst(server.engine.middlewares, stateGuard)) {
+  if (
+    server.engine !== undefined &&
+    !placeFirst((server.engine as GuardedEngine).middlewares, stateGuard)
+  ) {
     server.close().catch(() => undefined)
     throw realtimeError(
       REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE,
@@ -214,6 +219,12 @@ export function isRealtimeIoServer(server: unknown): boolean {
   return typeof server === 'object' && server !== null && realtimeServers.has(server)
 }
 
+// The base's own types: a host may hold two copies of `socket.io`, and a `Server` or
+// `ServerOptions` named from this package's copy does not match the one NestJS declares.
+type BasePort = Parameters<IoAdapter['createIOServer']>[0]
+type BaseOptions = Parameters<IoAdapter['createIOServer']>[1]
+type BaseServer = ReturnType<IoAdapter['createIOServer']>
+
 /**
  * Custom NestJS `IoAdapter` that:
  *
@@ -273,7 +284,7 @@ export class RealtimeIoAdapter extends IoAdapter {
    * When `websocket.redisAdapter.pubClient` is set, installs the
    * `@socket.io/redis-adapter` lazily: the optional peer is needed only then.
    */
-  override createIOServer(port: number, opts?: ServerOptions): unknown {
+  override createIOServer(port: BasePort, opts?: BaseOptions): BaseServer {
     const planted = plantedKeyCount()
     if (planted > 0) {
       throw realtimeError(REALTIME_ERROR_CODES.TRANSPORT_UNAVAILABLE, plantedKeyMessage(planted), {
@@ -300,7 +311,8 @@ export class RealtimeIoAdapter extends IoAdapter {
       maxHttpBufferSize: wsOpts.maxHttpBufferSize ?? 1_000_000
     })
 
-    const server = super.createIOServer(port, merged) as GuardedServer
+    const created = super.createIOServer(port, merged as BaseOptions)
+    const server: GuardedServer = created
     installGuards(server)
     if (policy) this.installSidGuard(server)
     const isLibraryServer = port === 0 && opts?.path === undefined
@@ -319,7 +331,7 @@ export class RealtimeIoAdapter extends IoAdapter {
     realtimeServers.add(server)
     if (policy) serverPolicies.set(server, wsOpts.allowedOrigins)
     if (isLibraryServer) libraryServers.add(server)
-    return server
+    return created
   }
 
   /**

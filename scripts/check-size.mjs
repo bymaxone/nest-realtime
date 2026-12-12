@@ -168,16 +168,15 @@ const BUDGETS = [
 // The Socket.IO stack must not be reachable from anything an SSE application
 // loads. It is the whole reason the transports are split across entry points,
 // and a stray import puts it back into every install without failing anything.
-const SSE_ONLY_BUNDLES = [
-  'dist/server/index.mjs',
-  'dist/server/index.cjs',
-  'dist/internal/index.mjs',
-  'dist/internal/index.cjs'
-]
+const SSE_ONLY_BUNDLES = ['dist/server/index.mjs', 'dist/internal/index.mjs']
 const SOCKET_IO_TOKENS = ['@nestjs/websockets', '@nestjs/platform-socket.io', 'socket.io']
 // The optional peers only the observability entry may name: an application that publishes no metrics does
 // not install them, so a static import in the root or the shared runtime would make the package unimportable.
-const OBSERVABILITY_PEER_TOKENS = ['@bymax-one/nest-core', 'prom-client', '@opentelemetry/api']
+const OBSERVABILITY_PEER_TOKENS = [
+  '@bymax-one/nest-core',
+  '@prometheus-io/client',
+  '@opentelemetry/api'
+]
 
 const FORBIDDEN_STATIC = [
   { path: 'dist/react/index.mjs', token: 'socket.io-client' },
@@ -193,11 +192,8 @@ const FORBIDDEN_STATIC = [
 // consequence; this catches the cause at build time, in a second.
 const REQUIRED_STATIC = [
   'dist/server/index.mjs',
-  'dist/server/index.cjs',
   'dist/websocket/index.mjs',
-  'dist/websocket/index.cjs',
-  'dist/observability/index.mjs',
-  'dist/observability/index.cjs'
+  'dist/observability/index.mjs'
 ].map((path) => ({ path, token: '@bymax-one/nest-realtime/internal' }))
 
 function brotliSize(buffer) {

@@ -29,16 +29,20 @@ jobs:
   ci:
     uses: bymaxone/.github/.github/workflows/node-lib-ci.yml@v1
     with:
+      node-version: '26'
       run-format-check: true
       run-build: false # build + size verified in the `verify` job below
       unit-command: pnpm test:cov # unit coverage across the server/shared/react projects
       # The lockfile stays on the peer floor; this non-blocking job type-checks and tests
       # against the newest ioredis the peer range admits.
       peer-latest: ioredis
-      # Type-checks and tests against the oldest React types the peer range admits.
-      peer-floor: '@types/react'
+      # Type-checks and tests against the oldest React types and NestJS the peer ranges admit.
+      peer-floor: >-
+        @types/react @nestjs/common @nestjs/core @nestjs/platform-socket.io @nestjs/websockets
       run-mutation: true
       mutation-inventory: enforce
+      # NestJS 12 ships ES modules only, which Jest loads under this flag.
+      mutation-inventory-node-options: '--experimental-vm-modules'
       mutation-dispatch: true
       # Anything that can change a mutation verdict, not just the mutated sources.
       # `test/` holds shared spec harnesses, and a harness the runner cannot see from
@@ -98,6 +102,8 @@ jobs:
           # not stay in the repository's git configuration for them to read.
           persist-credentials: false
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+        with:
+          node-version: '26'
       - name: TruffleHog runs the release its pin names
         run: pnpm check:trufflehog-version
       - name: Mutation directives parse and carry their reason
@@ -165,15 +171,15 @@ jobs:
         run: pnpm build
       - name: Verify build output integrity
         run: |
-          for subpath in internal server websocket shared react; do
-            for ext in mjs cjs d.ts d.cts; do
+          for subpath in internal server websocket shared react observability; do
+            for ext in mjs d.ts; do
               if [ ! -f "dist/$subpath/index.$ext" ]; then
                 echo "Missing dist/$subpath/index.$ext"
                 exit 1
               fi
             done
           done
-          echo "Every entry point produced ESM + CJS + .d.ts + .d.cts"
+          echo "Every entry point produced ESM + .d.ts"
       - name: Verify published type resolution
         # A source-level typecheck compiles `src`, so it cannot catch a broken
         # `exports` map: a consumer resolving through the packed tarball may still
@@ -198,8 +204,8 @@ jobs:
         # still green. The snapshot turns that into a reviewable diff.
         run: pnpm check:surface
       - name: Consumer runtime
-        # The only gate that boots NestJS against the packed tarball, in ESM and
-        # in CommonJS. Every other gate reads the source or the declarations, so
+        # The only gate that boots NestJS against the packed tarball, with `import`
+        # and with `require`. Every other gate reads the source or the declarations, so
         # a defect in how the entry points are bundled is invisible to them.
         run: pnpm check:runtime
 
@@ -218,6 +224,8 @@ jobs:
           # not stay in the repository's git configuration for them to read.
           persist-credentials: false
       - uses: bymaxone/.github/.github/actions/setup-node-pnpm@v1
+        with:
+          node-version: '26'
       - name: E2E tests (cross-instance suite excluded)
         run: pnpm test:e2e
 

@@ -22,7 +22,6 @@
     "skipLibCheck": false,
     "declaration": true,
     "sourceMap": false,
-    "baseUrl": ".",
     "paths": {
       "@bymax-one/nest-realtime": ["./src/server/index.ts"],
       "@bymax-one/nest-realtime/internal": ["./src/internal/index.ts"],

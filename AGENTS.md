@@ -224,7 +224,7 @@ Each entry is a separate bundle, so a module two of them reach relatively is **c
 and a copied class or `Symbol` is a different injection token. Registering a module from one entry
 and injecting its services from another then fails at runtime with `UnknownElementException` while
 the source suite, the type tests and `attw` all stay green. Code splitting cannot substitute:
-esbuild splits ESM only, and this package ships CommonJS too.
+it shares chunks inside one build, and the entries are built separately.
 
 **Safe path:** anything under `src/websocket/` that needs shared code imports
 `@bymax-one/nest-realtime/internal`. `pnpm check:runtime` is the only gate that boots NestJS against
@@ -421,7 +421,7 @@ Before marking any change complete:
 - [ ] `pnpm build && pnpm size` → all budgets and bundle boundaries green
 - [ ] `pnpm check:surface` → no export added or removed without updating the snapshot,
       and no declaration imports a package the manifest does not declare
-- [ ] `pnpm check:runtime` → a consumer boots NestJS against the tarball in ESM and CJS
+- [ ] `pnpm check:runtime` → a consumer boots NestJS against the tarball with `import` and with `require`
 - [ ] Nothing under `src/websocket/` imports `src/server/` relatively — shared code
       comes from `@bymax-one/nest-realtime/internal`, or the bundles duplicate it
 - [ ] `package.json` `"dependencies": {}` — no direct deps added
