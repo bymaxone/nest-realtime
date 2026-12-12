@@ -95,6 +95,7 @@ describe('the SSE transport, with a built-in replaced', () => {
   // Expected: the built-ins refusal, ahead of any other answer.
   it.each([
     ['joinRoom', (t: Transport) => t.joinRoom('elsewhere', '')],
+    ['leaveRoom', (t: Transport) => t.leaveRoom('elsewhere', '')],
     ['disconnectUserLocal', (t: Transport) => t.disconnectUserLocal('nobody')]
   ] as const)('%s is refused first', async (_name, call) => {
     const { transport } = build()
@@ -126,6 +127,24 @@ describe('the SSE transport, with a built-in replaced', () => {
 
     expect(failure).toMatchObject(REFUSED)
     expect(join).not.toHaveBeenCalled()
+  })
+})
+
+describe('the SSE handler, with a built-in replaced while the queue is read', () => {
+  // Scenario: the second read of the queue answers, and by then a built-in is replaced. Expected: the request is
+  // refused before the replay ring is read.
+  it('reads no replay ring', async () => {
+    const transport = mkTransport()
+    const handler = new SseSubscriptionHandler(transport, mkHeartbeat(), mkOptions())
+    jest.spyOn(handler as never, 'readAppended').mockImplementation(() => {
+      restore = replaceABuiltin()
+      return Promise.resolve([]) as never
+    })
+
+    await expect(
+      handler.handle(mkReq({ headers: { 'last-event-id': 'e1' } }), mkRes())
+    ).rejects.toMatchObject(REFUSED)
+    expect(transport.getReplayEvents).not.toHaveBeenCalled()
   })
 })
 
@@ -170,6 +189,26 @@ describe('the offline queue, with a built-in replaced', () => {
   })
 })
 
+describe('the offline queue, with a built-in replaced before the second read', () => {
+  // Scenario: the second read of a reconnect, made when no built-in was replaced at the first. Expected: the built-ins
+  // refusal, and the store is not read.
+  it('does not read the store', async () => {
+    const retrieveSince = jest.fn().mockResolvedValue([])
+    const delivery = new OfflineQueueDeliveryService(
+      { retrieveSince } as never,
+      undefined,
+      {} as never
+    )
+
+    const failure = await underReplacement(() =>
+      delivery.retrieveAppended('u1', 'e1', { events: [], degraded: false } as never)
+    )
+
+    expect(failure).toMatchObject(REFUSED)
+    expect(retrieveSince).not.toHaveBeenCalled()
+  })
+})
+
 describe('the authentication gate, with a built-in replaced', () => {
   // Scenario: a handshake arrives when no more may wait. Expected: the refusal is the built-ins one, not a saturated
   // answer the application would read as load.
@@ -183,6 +222,18 @@ describe('the authentication gate, with a built-in replaced', () => {
 
     expect(failure).toMatchObject(REFUSED)
     expect(failure).not.toBeInstanceOf(AuthenticationUnavailableError)
+  })
+
+  // Scenario: a handshake arrives with room to wait while a built-in is replaced. Expected: refused, and the
+  // authenticator is not asked.
+  it('does not ask the authenticator', async () => {
+    const authenticate = jest.fn()
+    const gate = new AuthenticationGate({} as never, { authenticate } as never)
+
+    const failure = await underReplacement(() => gate.authenticate({} as never))
+
+    expect(failure).toMatchObject(REFUSED)
+    expect(authenticate).not.toHaveBeenCalled()
   })
 })
 
