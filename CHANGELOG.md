@@ -13,7 +13,7 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
   - **Apply to a derived backend:** nothing to change.
 - **`closeReason` on the hooks' result,** typed `RealtimeCloseReason`. On WebSocket it is always `'none'`.
   - **Apply to a derived backend:** nothing to change, unless a test double of the hooks' result must now include the field.
-- **`connectionId` in the payload of `connection:reauthentication-failed`,** beside `reason`. The notice reaches every connection of the user, and `connectionId` names the one being dropped, so only that hook reports `'reauthentication_failed'`.
+- **`connectionId` in the payload of `connection:reauthentication-failed`,** beside `reason`. The notice reaches every connection of the user, and `connectionId` names the one being dropped, so no other hook reports `'reauthentication_failed'`.
   - **Apply to a derived backend:** nothing to change, unless a test asserts the exact payload.
 
 ### Changed
