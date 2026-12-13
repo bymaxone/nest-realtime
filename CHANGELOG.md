@@ -11,7 +11,7 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 - **`enabled` option for `useRealtime`, `useRealtimeConnection` and `RealtimeProvider`.** `false` closes the connection and opens none, on both transports.
   - **Apply to a derived backend:** nothing to change.
-- **`closeReason` on the hooks' result,** typed `RealtimeCloseReason`: `'none'`, `'error'`, `'reauthentication_failed'` or `'max_attempts'`. On WebSocket it is always `'none'`.
+- **`closeReason` on the hooks' result,** typed `RealtimeCloseReason`. On WebSocket it is always `'none'`.
   - **Apply to a derived backend:** nothing to change, unless a test double of the hooks' result must now include the field.
 
 ### Changed
