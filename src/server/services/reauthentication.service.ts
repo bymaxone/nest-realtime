@@ -369,7 +369,8 @@ export class ReauthenticationService implements OnModuleInit, OnApplicationShutd
     try {
       this.realtime
         .emitToUser(conn.userId, RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED, {
-          reason: REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED
+          reason: REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED,
+          connectionId: conn.connectionId
         })
         .catch(failed)
     } catch (err) {

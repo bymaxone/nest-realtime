@@ -1152,14 +1152,16 @@ Every name below is exported; the subpath says where to import it from. A type i
 
 On SSE, `closeReason`, typed `RealtimeCloseReason`, says why the stream is not open:
 
-| `closeReason`             | Meaning                                                          | What to do                                    |
-| ------------------------- | ---------------------------------------------------------------- | --------------------------------------------- |
-| `none`                    | Open, being opened on request, or disabled                       | Nothing                                       |
-| `error`                   | The connection failed and will be retried                        | Nothing, or show that it is reconnecting      |
-| `reauthentication_failed` | The server sent `connection:reauthentication-failed` and dropped | Sign in again, or set `enabled: false`        |
-| `max_attempts`            | `maxAttempts` consecutive failures; the hook gave up             | Call `reconnect()`, for example from a button |
+| `closeReason`             | Meaning                                                        | What to do                                    |
+| ------------------------- | -------------------------------------------------------------- | --------------------------------------------- |
+| `none`                    | Open, being opened on request, or disabled                     | Nothing                                       |
+| `error`                   | The connection failed and will be retried                      | Nothing, or show that it is reconnecting      |
+| `reauthentication_failed` | The server dropped this connection after a failed revalidation | Sign in again, or set `enabled: false`        |
+| `max_attempts`            | `maxAttempts` consecutive failures; the hook gave up           | Call `reconnect()`, for example from a button |
 
 On WebSocket it is always `none`.
+
+`reauthentication_failed` needs `reauthenticationPolicy.onFailure: 'event'`. The server then sends `connection:reauthentication-failed`, with `{ reason, connectionId }`, to every connection of the user and drops the one `connectionId` names, so the hook reports it only when that is its own id from `connection:established`. A server that sends no `connectionId` (1.4.0 or older) leaves `closeReason` at `error`.
 
 ---
 

@@ -203,7 +203,7 @@ describe('ReauthenticationService', () => {
     expect(realtime.emitToUser).toHaveBeenCalledWith(
       'u1',
       RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED,
-      { reason: REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED }
+      { reason: REALTIME_ERROR_CODES.REAUTHENTICATION_FAILED, connectionId: 'c1' }
     )
     expect(realtime.disconnect).toHaveBeenCalledWith(
       'c1',

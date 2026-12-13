@@ -124,7 +124,7 @@ export type SseEventEntry<TEvents extends Record<string, unknown>> = {
  *
  * - `'none'`: nothing to report. The stream is open, is being opened on request, or the hook is disabled.
  * - `'error'`: the connection failed. A retry is scheduled.
- * - `'reauthentication_failed'`: the server sent `connection:reauthentication-failed` before the connection failed.
+ * - `'reauthentication_failed'`: the server sent `connection:reauthentication-failed` for this connection before it failed.
  *   A retry is scheduled, with the same url.
  * - `'max_attempts'`: `maxAttempts` consecutive attempts failed and the hook gave up.
  */
@@ -169,8 +169,10 @@ interface SseStreamContext<TEvents extends Record<string, unknown>> {
   readonly setError: (error: Error | undefined) => void
   readonly setReconnectAttempts: (attempts: number) => void
   readonly setCloseReason: (reason: RealtimeCloseReason) => void
-  /** Whether the server said, during the current attempt, that reauthentication failed. */
+  /** Whether the server said, during the current attempt, that reauthentication failed for this connection. */
   readonly reauthFailedRef: MutableRefObject<boolean>
+  /** The `connectionId` of the current attempt, from its `connection:established`. */
+  readonly connectionIdRef: MutableRefObject<string | undefined>
   readonly setEvents: Dispatch<SetStateAction<Array<SseEventEntry<TEvents>>>>
   readonly setLastEvent: (entry: SseEventEntry<TEvents>) => void
   readonly sourceRef: MutableRefObject<EventSource | null>
@@ -205,6 +207,7 @@ function useSseStreamState<TEvents extends Record<string, unknown>>(
   const [reconnectAttempts, setReconnectAttempts] = useState(0)
   const [closeReason, setCloseReason] = useState<RealtimeCloseReason>('none')
   const reauthFailedRef = useRef(false)
+  const connectionIdRef = useRef<string | undefined>(undefined)
   const sourceRef = useRef<EventSource | null>(null)
   const reconnectMsRef = useRef<number>(validDelay(opts.reconnectInitialMs, 1_000))
   const attemptsRef = useRef<number>(0)
@@ -224,6 +227,7 @@ function useSseStreamState<TEvents extends Record<string, unknown>>(
     setReconnectAttempts,
     setCloseReason,
     reauthFailedRef,
+    connectionIdRef,
     setEvents,
     setLastEvent,
     sourceRef,
@@ -304,6 +308,7 @@ function onErrorHandler<TEvents extends Record<string, unknown>>(
     // restart of this source included, starts without it.
     const reason = context.reauthFailedRef.current ? 'reauthentication_failed' : 'error'
     context.reauthFailedRef.current = false
+    context.connectionIdRef.current = undefined
     context.setCloseReason(reason)
     // Give up once the caller's attempt budget is exhausted; `reconnect` resets it.
     // Closing is what actually stops the retrying: a browser restarts a dropped
@@ -328,6 +333,23 @@ function onErrorHandler<TEvents extends Record<string, unknown>>(
 }
 
 /**
+ * Keep this stream's own `connectionId`, and take the server's word that reauthentication failed only when it
+ * names that id: the notice reaches every stream of the user, and only the one it names is dropped. A notice
+ * without an id, as an older server sends it, marks none.
+ */
+function noteConnection<TEvents extends Record<string, unknown>>(
+  context: SseStreamContext<TEvents>,
+  type: string,
+  data: unknown
+): void {
+  const id = (data as { connectionId?: unknown } | null)?.connectionId
+  if (typeof id !== 'string') return
+  if (type === RESERVED_EVENT_NAMES.CONNECTION_ESTABLISHED) context.connectionIdRef.current = id
+  if (type !== RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED) return
+  if (id === context.connectionIdRef.current) context.reauthFailedRef.current = true
+}
+
+/**
  * The handler for both the default `message` event and every named event.
  *
  * `e.type` is `'message'` for the default stream and the event name for named
@@ -339,9 +361,6 @@ function eventHandler<TEvents extends Record<string, unknown>>(
   url: string
 ): (e: MessageEvent) => void {
   return (e) => {
-    if (e.type === RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED) {
-      context.reauthFailedRef.current = true
-    }
     // A frame without an id says nothing about where the stream stands.
     if (e.lastEventId !== '') context.lastIdRef.current = { url, id: e.lastEventId }
     let data: TEvents[keyof TEvents]
@@ -354,6 +373,7 @@ function eventHandler<TEvents extends Record<string, unknown>>(
       context.setError(new Error(`Malformed SSE payload on "${e.type}"`))
       return
     }
+    noteConnection(context, e.type, data)
     const entry: SseEventEntry<TEvents> = {
       type: e.type as keyof TEvents,
       data,
@@ -389,6 +409,7 @@ function openStream<TEvents extends Record<string, unknown>>(
   })
   context.sourceRef.current = source
   context.reauthFailedRef.current = false
+  context.connectionIdRef.current = undefined
   source.onopen = onOpenHandler(context, opts)
   source.onerror = onErrorHandler(context, opts, source, retry)
   const handleEvent = eventHandler(context, opts.url)

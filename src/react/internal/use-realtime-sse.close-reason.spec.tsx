@@ -56,11 +56,95 @@ describe('useRealtimeSse, closeReason and enabled', () => {
     })
   }
 
-  const reauthFailed = () => {
+  const established = (connectionId: string, source = latest()) => {
     act(() => {
-      emitNamedEvent(latest(), 'connection:reauthentication-failed', {})
+      emitNamedEvent(source, 'connection:established', { connectionId })
     })
   }
+
+  const notice = (payload: unknown, source = latest()) => {
+    act(() => {
+      emitNamedEvent(source, 'connection:reauthentication-failed', payload)
+    })
+  }
+
+  /** The server revokes this stream: it says which connection it is, then drops it for that one. */
+  const reauthFailed = () => {
+    established('c-own')
+    notice({ connectionId: 'c-own' })
+  }
+
+  // Scenario: two tabs of one user, one revoked, and both get the notice. Expected: only the revoked one reports
+  // it; the other's later drop is a plain error.
+  it('reports reauthentication_failed on the revoked stream only', () => {
+    const revoked = open()
+    const revokedSource = latest()
+    const healthy = open()
+    const healthySource = latest()
+    established('c-revoked', revokedSource)
+    established('c-healthy', healthySource)
+
+    notice({ connectionId: 'c-revoked' }, revokedSource)
+    notice({ connectionId: 'c-revoked' }, healthySource)
+    act(() => {
+      emitError(revokedSource)
+      emitError(healthySource)
+    })
+
+    expect(revoked.result.current.closeReason).toBe('reauthentication_failed')
+    expect(healthy.result.current.closeReason).toBe('error')
+  })
+
+  // Scenario: a notice that does not name a connection, as an older server sends it. Expected: error.
+  it.each([
+    ['no connectionId', { reason: 'REALTIME_REAUTHENTICATION_FAILED' }],
+    ['a connectionId that is not a string', { connectionId: 1 }],
+    ['a payload that is not an object', null]
+  ])('reports error for a notice with %s', (_name, payload) => {
+    const { result } = open()
+    established('c-own')
+
+    notice(payload)
+    fail()
+
+    expect(result.current.closeReason).toBe('error')
+  })
+
+  // Scenario: the stream never said which connection it is, and the notice names none either. Expected: error.
+  it('reports error for a nameless notice on a stream that has no id yet', () => {
+    const { result } = open()
+
+    notice({})
+    fail()
+
+    expect(result.current.closeReason).toBe('error')
+  })
+
+  // Scenario: a notice replayed after the connection it names has ended. Expected: it sets no reason.
+  it('does not keep the id of a failed connection for the next one', () => {
+    const { result } = open()
+    established('c-old')
+    fail()
+
+    notice({ connectionId: 'c-old' })
+    fail()
+
+    expect(result.current.closeReason).toBe('error')
+  })
+
+  // Scenario: the same, on a stream opened by `reconnect()`. Expected: the old id is not this stream's.
+  it('does not keep the id of the previous stream', () => {
+    const { result } = open()
+    established('c-old')
+    act(() => {
+      result.current.reconnect()
+    })
+
+    notice({ connectionId: 'c-old' })
+    fail()
+
+    expect(result.current.closeReason).toBe('error')
+  })
 
   // Scenario: the stream is open. Expected: there is nothing to report.
   it('reports none while the stream is open', () => {
