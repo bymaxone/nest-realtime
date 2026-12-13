@@ -170,7 +170,7 @@ interface SseStreamContext<TEvents extends Record<string, unknown>> {
   readonly setReconnectAttempts: (attempts: number) => void
   readonly setCloseReason: (reason: RealtimeCloseReason) => void
   /** Whether the server said, during the current attempt, that reauthentication failed for this connection. */
-  readonly reauthFailedRef: MutableRefObject<boolean>
+  readonly reauthFailedRef: MutableRefObject<boolean | undefined>
   /** The `connectionId` of the current attempt, from its `connection:established`. */
   readonly connectionIdRef: MutableRefObject<string | undefined>
   readonly setEvents: Dispatch<SetStateAction<Array<SseEventEntry<TEvents>>>>
@@ -206,7 +206,8 @@ function useSseStreamState<TEvents extends Record<string, unknown>>(
   const [error, setError] = useState<Error | undefined>(undefined)
   const [reconnectAttempts, setReconnectAttempts] = useState(0)
   const [closeReason, setCloseReason] = useState<RealtimeCloseReason>('none')
-  const reauthFailedRef = useRef(false)
+  // No initial value: `openStream` sets it before any handler reads it.
+  const reauthFailedRef = useRef<boolean | undefined>(undefined)
   const connectionIdRef = useRef<string | undefined>(undefined)
   const sourceRef = useRef<EventSource | null>(null)
   const reconnectMsRef = useRef<number>(validDelay(opts.reconnectInitialMs, 1_000))
