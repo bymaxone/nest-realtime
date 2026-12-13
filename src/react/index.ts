@@ -13,6 +13,7 @@
 // Hooks
 export { useRealtime } from './hooks/use-realtime'
 export type { UseRealtimeOptions } from './hooks/use-realtime'
+export type { RealtimeCloseReason } from './internal/use-realtime-sse'
 export { useRealtimeConnection } from './hooks/use-realtime-connection'
 export { usePresence } from './hooks/use-presence'
 export type { UsePresenceReturn } from './hooks/use-presence'

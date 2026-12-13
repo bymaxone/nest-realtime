@@ -1124,9 +1124,9 @@ Every name below is exported; the subpath says where to import it from. A type i
 
 | Hook                             | Returns                                                                                                                                     |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useRealtime(options)`           | `{ transport, connected, events, lastEvent, error, reconnectAttempts, reconnect, emit }` — opens the connection                             |
+| `useRealtime(options)`           | `{ transport, connected, events, lastEvent, error, reconnectAttempts, closeReason, reconnect, emit }` — opens the connection                |
 | `useRealtimeContext()`           | The same value, from the nearest `<RealtimeProvider>` — throws when used outside one                                                        |
-| `useRealtimeConnection(options)` | `{ connected, error, reconnectAttempts, reconnect }` — status only, no events array                                                         |
+| `useRealtimeConnection(options)` | `{ connected, error, reconnectAttempts, closeReason, reconnect }` — status only, no events array                                            |
 | `usePresence()`                  | `UsePresenceReturn`: `{ onlineUserIds, isOnline(userId), count }` — reads `presence:*` events from the provider; your server must emit them |
 
 `RealtimeProvider` takes a single `options` prop of type `UseRealtimeOptions`:
@@ -1134,6 +1134,7 @@ Every name below is exported; the subpath says where to import it from. A type i
 | Option               | Type                             | Default       | Notes                                               |
 | -------------------- | -------------------------------- | ------------- | --------------------------------------------------- |
 | `url`                | `string`                         | — (required)  | `ws://` or `wss://` selects WebSocket automatically |
+| `enabled`            | `boolean`                        | `true`        | `false` closes the connection and opens none        |
 | `transport`          | `'auto' \| 'sse' \| 'websocket'` | `'auto'`      | Overrides URL-scheme detection                      |
 | `eventNames`         | `readonly string[]`              | —             | **SSE only** — application event names to subscribe |
 | `withCredentials`    | `boolean`                        | `false`       | **SSE only** — send cookies cross-origin            |
@@ -1146,6 +1147,19 @@ Every name below is exported; the subpath says where to import it from. A type i
 
 > [!NOTE]
 > `emit` is WebSocket-exclusive — SSE is server → client only — and the server ignores what it sends: `RealtimeGateway` registers no message handlers, so receiving client events needs a gateway of your own, declared on the namespace of `websocket.namespace` (see [Known limits](#known-limits)). `reconnectAttempts` is always `0` on WebSocket, where Socket.IO owns the retry policy and exposes no count.
+
+#### When the stream closes
+
+On SSE, `closeReason`, typed `RealtimeCloseReason`, says why the stream is not open:
+
+| `closeReason`             | Meaning                                                          | What to do                                    |
+| ------------------------- | ---------------------------------------------------------------- | --------------------------------------------- |
+| `none`                    | Open, being opened on request, or disabled                       | Nothing                                       |
+| `error`                   | The connection failed and will be retried                        | Nothing, or show that it is reconnecting      |
+| `reauthentication_failed` | The server sent `connection:reauthentication-failed` and dropped | Sign in again, or set `enabled: false`        |
+| `max_attempts`            | `maxAttempts` consecutive failures; the hook gave up             | Call `reconnect()`, for example from a button |
+
+On WebSocket it is always `none`.
 
 ---
 

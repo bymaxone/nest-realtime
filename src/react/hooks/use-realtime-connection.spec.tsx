@@ -41,6 +41,7 @@ describe('useRealtimeConnection', () => {
     expect('connected' in result.current).toBe(true)
     expect('error' in result.current).toBe(true)
     expect('reconnectAttempts' in result.current).toBe(true)
+    expect(result.current.closeReason).toBe('none')
     expect('reconnect' in result.current).toBe(true)
     expect('events' in result.current).toBe(false)
   })

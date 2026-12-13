@@ -220,6 +220,26 @@ function useConnectionLifecycle(
   }, [connect])
 }
 
+/** A disabled hook: the cleanup removed the socket's listeners, so no `disconnect` reaches the state. */
+function forgetSocket<TEvents extends Record<string, unknown>>(sinks: SocketSinks<TEvents>): void {
+  sinks.setConnected(false)
+  sinks.setError(undefined)
+}
+
+/** The connection state of one hook instance. */
+function useSocketState<TEvents extends Record<string, unknown>>() {
+  const [connected, setConnected] = useState(false)
+  const [events, setEvents] = useState<Array<WsEventEntry<TEvents>>>([])
+  const [lastEvent, setLastEvent] = useState<WsEventEntry<TEvents> | undefined>(undefined)
+  const [error, setError] = useState<Error | undefined>(undefined)
+  // One object for the life of the component: `connect` depends on it, and a new one on each render
+  // would reopen the socket on each render.
+  const [sinks] = useState((): SocketSinks<TEvents> => {
+    return { setConnected, setError, setEvents, setLastEvent }
+  })
+  return { view: { connected, events, lastEvent, error }, sinks }
+}
+
 /**
  * Internal WebSocket hook — loads socket.io-client via dynamic import and
  * exposes connection state, accumulated events, and a full-duplex `emit`.
@@ -236,10 +256,7 @@ function useConnectionLifecycle(
 export function useRealtimeWs<TEvents extends Record<string, unknown>>(
   opts: UseRealtimeWsOptions
 ): UseRealtimeWsReturn<TEvents> {
-  const [connected, setConnected] = useState(false)
-  const [events, setEvents] = useState<Array<WsEventEntry<TEvents>>>([])
-  const [lastEvent, setLastEvent] = useState<WsEventEntry<TEvents> | undefined>(undefined)
-  const [error, setError] = useState<Error | undefined>(undefined)
+  const { view, sinks } = useSocketState<TEvents>()
   const { socketRef, disposeSocket, emit, claimAttempt } = useSocketHandle()
 
   // Depend on the credential VALUES, never on the `auth` object identity. A consumer
@@ -253,19 +270,19 @@ export function useRealtimeWs<TEvents extends Record<string, unknown>>(
   const { url, path, enabled } = opts
 
   const connect = useCallback(async () => {
-    if (enabled === false) return
+    if (enabled === false) return forgetSocket(sinks)
     // Dispose any existing socket BEFORE opening a new one so reconnect() never leaks
     // the previous connection or leaves stale listeners mutating state.
     disposeSocket()
-    setConnected(false)
+    sinks.setConnected(false)
     const wanted = claimAttempt()
     try {
       const socket = await openSocket(url, path, authTicket, authToken, websocketOnly)
       if (!wanted()) return discardSocket(socket)
       socketRef.current = socket
-      bindSocket(socket, { setConnected, setError, setEvents, setLastEvent })
+      bindSocket(socket, sinks)
     } catch (e) {
-      if (wanted()) setError(asError(e))
+      if (wanted()) sinks.setError(asError(e))
     }
   }, [
     enabled,
@@ -276,10 +293,11 @@ export function useRealtimeWs<TEvents extends Record<string, unknown>>(
     websocketOnly,
     disposeSocket,
     socketRef,
-    claimAttempt
+    claimAttempt,
+    sinks
   ])
 
   const reconnect = useConnectionLifecycle(connect, enabled, disposeSocket)
 
-  return { connected, events, lastEvent, error, emit, reconnect }
+  return { ...view, emit, reconnect }
 }

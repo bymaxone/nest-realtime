@@ -119,6 +119,17 @@ export type SseEventEntry<TEvents extends Record<string, unknown>> = {
   id: string
 }
 
+/**
+ * Why the SSE stream is not open.
+ *
+ * - `'none'`: nothing to report. The stream is open, is being opened on request, or the hook is disabled.
+ * - `'error'`: the connection failed. A retry is scheduled.
+ * - `'reauthentication_failed'`: the server sent `connection:reauthentication-failed` before the connection failed.
+ *   A retry is scheduled, with the same url.
+ * - `'max_attempts'`: `maxAttempts` consecutive attempts failed and the hook gave up.
+ */
+export type RealtimeCloseReason = 'none' | 'error' | 'reauthentication_failed' | 'max_attempts'
+
 /** Return value of {@link useRealtimeSse}. */
 export interface UseRealtimeSseReturn<TEvents extends Record<string, unknown>> {
   /** Whether the connection is open. */
@@ -136,6 +147,8 @@ export interface UseRealtimeSseReturn<TEvents extends Record<string, unknown>> {
    * successful open or a manual `reconnect`.
    */
   reconnectAttempts: number
+  /** Why the stream is not open. See {@link RealtimeCloseReason}. */
+  closeReason: RealtimeCloseReason
   /**
    * Force a new `EventSource` immediately, resetting the backoff counter.
    *
@@ -155,6 +168,9 @@ interface SseStreamContext<TEvents extends Record<string, unknown>> {
   readonly setConnected: (connected: boolean) => void
   readonly setError: (error: Error | undefined) => void
   readonly setReconnectAttempts: (attempts: number) => void
+  readonly setCloseReason: (reason: RealtimeCloseReason) => void
+  /** Whether the server said, during the current attempt, that reauthentication failed. */
+  readonly reauthFailedRef: MutableRefObject<boolean>
   readonly setEvents: Dispatch<SetStateAction<Array<SseEventEntry<TEvents>>>>
   readonly setLastEvent: (entry: SseEventEntry<TEvents>) => void
   readonly sourceRef: MutableRefObject<EventSource | null>
@@ -187,6 +203,8 @@ function useSseStreamState<TEvents extends Record<string, unknown>>(
   const [lastEvent, setLastEvent] = useState<SseEventEntry<TEvents> | undefined>(undefined)
   const [error, setError] = useState<Error | undefined>(undefined)
   const [reconnectAttempts, setReconnectAttempts] = useState(0)
+  const [closeReason, setCloseReason] = useState<RealtimeCloseReason>('none')
+  const reauthFailedRef = useRef(false)
   const sourceRef = useRef<EventSource | null>(null)
   const reconnectMsRef = useRef<number>(validDelay(opts.reconnectInitialMs, 1_000))
   const attemptsRef = useRef<number>(0)
@@ -204,6 +222,8 @@ function useSseStreamState<TEvents extends Record<string, unknown>>(
     setConnected,
     setError,
     setReconnectAttempts,
+    setCloseReason,
+    reauthFailedRef,
     setEvents,
     setLastEvent,
     sourceRef,
@@ -218,7 +238,8 @@ function useSseStreamState<TEvents extends Record<string, unknown>>(
       }
     }
   }))
-  return { view: { connected, events, lastEvent, error, reconnectAttempts }, context }
+  const view = { connected, events, lastEvent, error, reconnectAttempts, closeReason }
+  return { view, context }
 }
 
 /**
@@ -256,6 +277,8 @@ function onOpenHandler<TEvents extends Record<string, unknown>>(
   return () => {
     context.setConnected(true)
     context.setError(undefined)
+    context.setCloseReason('none')
+    context.reauthFailedRef.current = false
     // The browser restarts a dropped stream by itself, and usually beats our own
     // backoff to it. Drop the scheduled retry so it cannot tear down the stream
     // that just came back.
@@ -277,11 +300,17 @@ function onErrorHandler<TEvents extends Record<string, unknown>>(
     context.setError(new Error('SSE connection error'))
     context.attemptsRef.current += 1
     context.setReconnectAttempts(context.attemptsRef.current)
+    // The server's word holds for the attempt it arrived on: the next one, the browser's own
+    // restart of this source included, starts without it.
+    const reason = context.reauthFailedRef.current ? 'reauthentication_failed' : 'error'
+    context.reauthFailedRef.current = false
+    context.setCloseReason(reason)
     // Give up once the caller's attempt budget is exhausted; `reconnect` resets it.
     // Closing is what actually stops the retrying: a browser restarts a dropped
     // EventSource on its own, so merely skipping our own timer would leave the
     // endpoint being hammered forever. Only readyState CLOSED ends that.
     if (opts.maxAttempts !== undefined && context.attemptsRef.current >= opts.maxAttempts) {
+      context.setCloseReason('max_attempts')
       source.close()
       return
     }
@@ -310,6 +339,9 @@ function eventHandler<TEvents extends Record<string, unknown>>(
   url: string
 ): (e: MessageEvent) => void {
   return (e) => {
+    if (e.type === RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED) {
+      context.reauthFailedRef.current = true
+    }
     // A frame without an id says nothing about where the stream stands.
     if (e.lastEventId !== '') context.lastIdRef.current = { url, id: e.lastEventId }
     let data: TEvents[keyof TEvents]
@@ -355,6 +387,7 @@ function openStream<TEvents extends Record<string, unknown>>(
     withCredentials: opts.withCredentials ?? false
   })
   context.sourceRef.current = source
+  context.reauthFailedRef.current = false
   source.onopen = onOpenHandler(context, opts)
   source.onerror = onErrorHandler(context, opts, source, retry)
   const handleEvent = eventHandler(context, opts.url)
@@ -367,6 +400,29 @@ function openStream<TEvents extends Record<string, unknown>>(
   for (const name of extraEventNames === '' ? [] : extraEventNames.split('\n')) {
     source.addEventListener(name, handleEvent as EventListener)
   }
+}
+
+/**
+ * A disabled hook reports nothing left over from the stream it closed, and its next one starts with
+ * a fresh backoff and attempt count.
+ */
+function forgetStream<TEvents extends Record<string, unknown>>(
+  context: SseStreamContext<TEvents>,
+  reconnectInitialMs: number | undefined
+): void {
+  resetBackoff(context, reconnectInitialMs)
+  context.setError(undefined)
+}
+
+/** Close the stream and its scheduled retry. No stream is open until the next one says it is. */
+function closeStream<TEvents extends Record<string, unknown>>(
+  context: SseStreamContext<TEvents>
+): void {
+  context.clearReconnectTimer()
+  context.sourceRef.current?.close()
+  context.sourceRef.current = null
+  context.setConnected(false)
+  context.setCloseReason('none')
 }
 
 /**
@@ -390,7 +446,7 @@ export function useRealtimeSse<TEvents extends Record<string, unknown>>(
   const extraEventNames = joinEventNames(opts.eventNames)
 
   const connect = useCallback(() => {
-    if (opts.enabled === false) return
+    if (opts.enabled === false) return forgetStream(context, opts.reconnectInitialMs)
     openStream(
       context,
       {
@@ -416,15 +472,12 @@ export function useRealtimeSse<TEvents extends Record<string, unknown>>(
 
   useEffect(() => {
     connect()
-    return () => {
-      context.clearReconnectTimer()
-      context.sourceRef.current?.close()
-      context.sourceRef.current = null
-    }
+    return () => closeStream(context)
   }, [connect, opts.enabled, context])
 
   const reconnect = useCallback(() => {
     resetBackoff(context, opts.reconnectInitialMs)
+    context.setCloseReason('none')
     connect()
   }, [connect, opts.reconnectInitialMs, context])
 

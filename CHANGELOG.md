@@ -7,6 +7,18 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+### Added
+
+- **`enabled` option for `useRealtime`, `useRealtimeConnection` and `RealtimeProvider`.** `false` closes the connection and opens none, on both transports.
+  - **Apply to a derived backend:** nothing to change.
+- **`closeReason` on the hooks' result,** typed `RealtimeCloseReason`: `'none'`, `'error'`, `'reauthentication_failed'` or `'max_attempts'`. On WebSocket it is always `'none'`.
+  - **Apply to a derived backend:** nothing to change, unless a test double of the hooks' result must now include the field.
+
+### Changed
+
+- **SSE: `connected` is `false` between closing one stream and the opening of the next,** for example after `url` changes. It used to stay `true` until the new stream opened or failed.
+  - **Apply to a derived backend:** nothing to change.
+
 ## [1.4.0] - 2026-12-13
 
 ### Changed

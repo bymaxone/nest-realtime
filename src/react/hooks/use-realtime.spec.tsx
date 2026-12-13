@@ -201,3 +201,27 @@ describe('useRealtime — option forwarding', () => {
     expect(passed).not.toHaveProperty('path')
   })
 })
+
+describe('useRealtime — enabled and closeReason', () => {
+  // Scenario: enabled is false on either transport. Expected: both internal hooks are disabled.
+  it.each(['/realtime/sse', 'ws://localhost'])('disables both transports for %s', (url) => {
+    renderHook(() => useRealtime({ url, enabled: false }))
+
+    expect(mockSse).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }))
+    expect(mockWs).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }))
+  })
+
+  // Scenario: enabled is true. Expected: the transport of the url is enabled.
+  it('keeps the selected transport enabled when enabled is true', () => {
+    renderHook(() => useRealtime({ url: '/realtime/sse', enabled: true }))
+
+    expect(mockSse).toHaveBeenCalledWith(expect.objectContaining({ enabled: true }))
+  })
+
+  // Scenario: the WebSocket branch. Expected: closeReason is present and says none.
+  it('reports closeReason none on WebSocket', () => {
+    const { result } = renderHook(() => useRealtime({ url: 'ws://localhost' }))
+
+    expect(result.current.closeReason).toBe('none')
+  })
+})

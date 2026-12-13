@@ -10,7 +10,7 @@
  * Note: `'use client'` is required for React Server Components compatibility.
  */
 'use client'
-import { useRealtimeSse } from '../internal/use-realtime-sse'
+import { useRealtimeSse, type RealtimeCloseReason } from '../internal/use-realtime-sse'
 import { useRealtimeWs } from '../internal/use-realtime-ws'
 
 /** Transport mode for the universal hook. */
@@ -27,6 +27,11 @@ export interface UseRealtimeOptions {
    * Use the `transport` field to override the auto-detection.
    */
   url: string
+  /**
+   * When false no connection is opened, and an open one is closed. Setting it back to true connects
+   * again. Applies to both transports. Default true.
+   */
+  enabled?: boolean
   /**
    * Override automatic transport detection.
    * - `'auto'` (default) — detect from the URL scheme.
@@ -88,10 +93,10 @@ function detectTransport(url: string): 'sse' | 'websocket' {
  * Both internal hooks are always invoked (Rules of Hooks compliance); only the
  * one matching the detected transport is active.
  *
- * The returned shape is identical across transports, but two fields are
- * transport-specific: `emit` works only on WebSocket, and `reconnectAttempts` is
- * always `0` on WebSocket because Socket.IO owns its own retry policy and does not
- * report the count.
+ * The returned shape is identical across transports, but three fields are
+ * transport-specific: `emit` works only on WebSocket, and on WebSocket `reconnectAttempts`
+ * is always `0` and `closeReason` always `'none'`, because Socket.IO owns its own retry
+ * policy and reports neither.
  *
  * @example
  * function MyComponent() {
@@ -110,6 +115,7 @@ export function useRealtime<TEvents extends Record<string, unknown> = Record<str
       : detectTransport(opts.url)
 
   const isWs = detected === 'websocket'
+  const enabled = opts.enabled !== false
 
   // Both hooks are always called to satisfy Rules of Hooks. The inactive
   // hook receives enabled: false and returns a stable no-op state.
@@ -122,20 +128,25 @@ export function useRealtime<TEvents extends Record<string, unknown> = Record<str
       : {}),
     ...(opts.reconnectMaxMs !== undefined ? { reconnectMaxMs: opts.reconnectMaxMs } : {}),
     ...(opts.maxAttempts !== undefined ? { maxAttempts: opts.maxAttempts } : {}),
-    enabled: !isWs
+    enabled: enabled && !isWs
   })
   const wsResult = useRealtimeWs<TEvents>({
     url: opts.url,
     ...(opts.auth !== undefined ? { auth: opts.auth } : {}),
     ...(opts.path !== undefined ? { path: opts.path } : {}),
     ...(opts.websocketOnly !== undefined ? { websocketOnly: opts.websocketOnly } : {}),
-    enabled: isWs
+    enabled: enabled && isWs
   })
 
   if (isWs) {
     // Socket.IO owns its own retry policy, so the counter is not meaningful here;
     // it is reported as zero to keep the return shape identical across branches.
-    return { transport: <'websocket'>'websocket', reconnectAttempts: 0, ...wsResult }
+    return {
+      transport: <'websocket'>'websocket',
+      reconnectAttempts: 0,
+      closeReason: <RealtimeCloseReason>'none',
+      ...wsResult
+    }
   }
   return {
     transport: <'sse'>'sse',

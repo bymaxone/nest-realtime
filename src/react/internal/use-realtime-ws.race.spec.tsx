@@ -102,3 +102,31 @@ describe('race: an attempt overtaken or failing around the import', () => {
     await waitFor(() => expect(result.current.error?.message).toBe('boom'))
   })
 })
+
+describe('disabled after it was connected', () => {
+  /** The handler the hook registered for a socket signal. */
+  const handler = (name: string) =>
+    mockSocket.on.mock.calls.find(([event]) => event === name)?.[1] as (...args: unknown[]) => void
+
+  // Scenario: an open socket whose hook is disabled. Expected: not connected and no error left, though the
+  // listeners are removed before the socket could report either.
+  it('reports not connected and drops the error', async () => {
+    const { result, rerender } = renderHook(
+      ({ enabled }) => useRealtimeWs({ url: 'ws://localhost', enabled }),
+      { initialProps: { enabled: true } }
+    )
+    await waitFor(() => expect(mockSocket.on).toHaveBeenCalled())
+    act(() => {
+      handler('connect')()
+      handler('error')(new Error('boom'))
+    })
+    expect(result.current.connected).toBe(true)
+
+    await act(async () => {
+      rerender({ enabled: false })
+    })
+
+    expect(result.current.connected).toBe(false)
+    expect(result.current.error).toBeUndefined()
+  })
+})
