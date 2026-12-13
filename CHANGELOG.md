@@ -16,7 +16,7 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ### Changed
 
-- **SSE: `connected` is `false` between closing one stream and the opening of the next,** for example after `url` changes. It used to stay `true` until the new stream opened or failed.
+- **SSE: `connected` is `false` between closing one stream and the opening of the next,** for example after `url` changes or on `reconnect()`. It used to stay `true` until the new stream opened or failed.
   - **Apply to a derived backend:** nothing to change.
 
 ## [1.4.0] - 2026-12-13

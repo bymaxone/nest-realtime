@@ -176,6 +176,23 @@ describe('useRealtimeSse, closeReason and enabled', () => {
     expect(result.current.connected).toBe(false)
   })
 
+  // Scenario: `reconnect()` on an open stream. Expected: not connected until the new stream opens.
+  it('is not connected between reconnect() and the next open', () => {
+    const { result } = open()
+    const first = latest()
+    first.readyState = 0
+    act(() => {
+      emitNativeReconnect(first)
+    })
+    expect(result.current.connected).toBe(true)
+
+    act(() => {
+      result.current.reconnect()
+    })
+
+    expect(result.current.connected).toBe(false)
+  })
+
   // Scenario: an open hook is disabled. Expected: the source is closed and nothing of it is left in the state.
   it('closes the stream and clears its state when disabled', () => {
     const { result, rerender } = open()

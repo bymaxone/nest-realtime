@@ -378,6 +378,7 @@ function openStream<TEvents extends Record<string, unknown>>(
   // Close any existing source before opening a fresh one.
   context.sourceRef.current?.close()
   context.clearReconnectTimer()
+  context.setConnected(false)
 
   // A new EventSource has seen no event, so it sends no `Last-Event-ID`: the last id seen on this
   // url goes in the query instead. An id never outlives a change of url, so one from before a
