@@ -33,11 +33,11 @@ jobs:
   full:
     uses: bymaxone/.github/.github/workflows/mutation-full.yml@v1
     with:
-      # Four shards of two workers each. A cold run of the whole suite takes an hour or more on one
-      # runner and grows with the suite, so it is split across four runners instead of given a longer
+      # Six shards of two workers each. A cold run of the whole suite takes an hour or more on one
+      # runner and grows with the suite, so it is split across six runners instead of given a longer
       # one. The shard count is passed here, not written into stryker.config.json, which the per-push
       # incremental job and local runs share; concurrency matches that config's 2.
-      shards: 4
+      shards: 6
       concurrency: 2
       # The ceiling of one shard. Nothing blocks on this job, so a wide ceiling costs only the minutes
       # it uses, while a tight one costs the whole run and leaves the week without a measured
