@@ -1161,7 +1161,7 @@ On SSE, `closeReason`, typed `RealtimeCloseReason`, says why the stream is not o
 
 On WebSocket it is always `none`.
 
-`reauthentication_failed` needs `reauthenticationPolicy.onFailure: 'event'`. The server then sends `connection:reauthentication-failed`, with `{ reason, connectionId }`, to every connection of the user and drops the one `connectionId` names, so the hook reports it only when that is its own id from `connection:established`. A server that sends no `connectionId` (1.4.0 or older) leaves `closeReason` at `error`.
+`reauthentication_failed` needs `reauthenticationPolicy.onFailure: 'event'`, and `sse.emitConnectionEvent` left on, since the hook learns its own id from `connection:established`. The server then sends `connection:reauthentication-failed`, with `{ reason, connectionId }`, to every connection of the user and drops the one `connectionId` names, so the hook reports it only when that is its own id from `connection:established`. A server that sends no `connectionId` (1.4.0 or older) leaves `closeReason` at `error`.
 
 ---
 
