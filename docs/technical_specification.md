@@ -2307,7 +2307,7 @@ Canonical events reserved by the lib (do not use these names for custom events):
 
 > `presence:online` / `presence:offline` are likewise reserved and never emitted by the library: `IPresenceStorage` (§5.6) is a contract the application drives and `usePresence` only listens.
 >
-> The SSE **heartbeat** is a `: keepalive` comment (§6.1), **not** a named event — it never reaches `addEventListener` and so is not listed here. Events marked _Reserved_ are names the lib owns (so consumers must not reuse them) but does not yet emit in v0.1; emitting `room:joined`/`room:left` from `joinRoom`/`leaveRoom` is a candidate for a later minor version. The `connection:reauthentication-failed` payload is `{ reason: string, connectionId: string }` consistently in §8.3 and here. It reaches every connection of the user; `connectionId` names the one being dropped.
+> The SSE **heartbeat** is a `: keepalive` comment (§6.1), **not** a named event — it never reaches `addEventListener` and so is not listed here. Events marked _Reserved_ are names the lib owns (so consumers must not reuse them) but does not yet emit in v0.1; emitting `room:joined`/`room:left` from `joinRoom`/`leaveRoom` is a candidate for a later minor version. `connection:reauthentication-failed` reaches every connection of the user; `connectionId` names the one being dropped.
 
 In WebSocket, client → server reserved events:
 
