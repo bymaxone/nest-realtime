@@ -54,7 +54,7 @@ export function tenantRoom(
   return isOwn ? { roomId, kind, members: members.length } : undefined
 }
 
-/** Every room one tenant sees: those its connections are in that hold nothing of anyone else. */
+/** Every room one tenant sees among those its connections are in. */
 export function tenantRooms(reads: RealtimeReads, tenantId: string): RoomView[] {
   const names = new Set(
     reads.connectionsOfTenant(tenantId).flatMap((record) => reads.roomsOf(record.connectionId))

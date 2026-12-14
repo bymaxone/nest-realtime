@@ -197,7 +197,7 @@ export class RealtimeInspectionService {
     }
   }
 
-  /** The rooms of this instance that hold the tenant's connections and nothing of anyone else. */
+  /** The rooms of this instance that the tenant's connections are in, as that tenant sees them. */
   listRooms(params: ListRoomsParams): AdminPage<RoomView> {
     const read = parameters(params)
     const tenantId = identifier(read('tenantId'), 'tenantId')
@@ -233,7 +233,7 @@ export class RealtimeInspectionService {
    * One room of this instance; a room nobody is in has no members.
    *
    * @throws HttpException `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE` when a `tenantId` is given and the
-   *   room is one that tenant's listing leaves out because it is, or holds, somebody else's.
+   *   room is another tenant's, or one the application named that is not only the tenant's.
    */
   getRoom(params: GetRoomParams): RoomView {
     const read = parameters(params)
