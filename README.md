@@ -1194,6 +1194,17 @@ In a `describeConfig()` answer, `websocket.pingIntervalMs`, `pingTimeoutMs` and 
 
 A tenant sees its own `tenant:` room, and in a `user:` room only its own connections, so a user who is in it only under another tenant counts as `0`. A room your application named is shown to a tenant only when every member is that tenant's: asking for one that is shared answers `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE`, which tells the caller that somebody else is in a room of that name. Do not put anything secret in a room name.
 
+#### Types
+
+| Type                                                                                                               | Describes                                                            |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `RealtimeAdminOptions`, `RealtimeAdminModuleOptions`, `RealtimeAdminModuleAsyncOptions`                            | What the module is registered with                                   |
+| `AdminSnapshotOptions`, `RedisLike`                                                                                | The cluster view's options and the client it takes                   |
+| `TenantParams`, `ListConnectionsParams`, `ListRoomsParams`, `ListRoomsPlatformParams`, `GetRoomParams`             | The parameters of the methods                                        |
+| `InstanceSummary`, `ClusterSummary`, `ClusterInstance`, `TenantSummary`, `ConnectionTotals`, `RealtimeAdminConfig` | The answers about figures and configuration                          |
+| `AdminPage`, `ConnectionView`, `AdminTransport`, `RoomView`, `RoomKind`                                            | The answers about connections and rooms                              |
+| `ResolvedAdminOptions`, `REALTIME_ADMIN_OPTIONS_TOKEN`                                                             | The options with defaults filled in, and the token they are bound to |
+
 #### Bounds and errors
 
 `limit` is 50 when left out and at most 200; a larger one is refused, never cut down. A `tenantId` or `userId` is at most 256 characters with no control character, `prefix` at most 64 and not starting with `user:`, `tenant:` or `connection:`. A cursor is valid only for the method and filters that issued it.
