@@ -7,7 +7,7 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
-## [1.4.1] - 2026-12-13
+## [1.4.1] - 2026-12-14
 
 ### Added
 
