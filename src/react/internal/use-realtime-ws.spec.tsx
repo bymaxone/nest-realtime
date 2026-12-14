@@ -466,6 +466,15 @@ describe('useRealtimeWs — closeReason', () => {
     expect(result.current.closeReason).toBe('error')
   })
 
+  // Scenario: a drop on a socket that never got a notice and never reported a connection. Expected: a plain error, as
+  // nothing said that reauthentication failed.
+  it('reports error for a drop that no notice preceded', async () => {
+    const { result } = renderHook(() => useRealtimeWs({ url: 'ws://localhost' }))
+    await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
+    act(() => trigger('disconnect'))
+    expect(result.current.closeReason).toBe('error')
+  })
+
   // Scenario: the handshake is refused or cannot be made. Expected: error.
   it('reports error on connect_error', async () => {
     const { result } = await connectedHook()
