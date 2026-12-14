@@ -19,7 +19,7 @@
  * 5. There is one command site: {@link COMMAND_SITE}. Its `call` method alone calls
  *    `callHostMethod`, on `this.options.client` and with its own `method` parameter, and `call` is
  *    only used as `this.call` with one of {@link COMMANDS} written as a literal. Nothing else
- *    reaches `.client`, a value named `client` is never used as an object, and `this.options` is
+ *    reaches `.client`, a value named `client` is only declared, probed, checked or put back under that name, and `this.options` is
  *    not passed on.
  * 6. A member of the host's options in {@link HOST_OPTIONS} is only compared with `undefined` or
  *    passed to `hostMethod`, whose answer is only compared with `undefined`.
@@ -232,8 +232,8 @@ function isCommandTarget(node, path) {
   )
 }
 
-/** Whether a value is what a member is read from or what is called, however it is wrapped. */
-function isUsedAsObject(node) {
+/** The value a node is, once the type wrappers around it are counted in. */
+function wrapped(node) {
   let value = node
   while (
     ts.isAsExpression(value.parent) ||
@@ -243,12 +243,26 @@ function isUsedAsObject(node) {
   ) {
     value = value.parent
   }
-  const { parent } = value
-  const isAccess =
-    ts.isPropertyAccessExpression(parent) ||
-    ts.isElementAccessExpression(parent) ||
-    ts.isCallExpression(parent)
-  return isAccess && parent.expression === value
+  return value
+}
+
+/** Whether a value named `client` is declared, probed, checked or put back under that name. */
+function isClientUse(node) {
+  const { parent } = wrapped(node)
+  if (isPropertyName(node) || isArgumentOf(node, 'hostMethod')) return true
+  if (ts.isVariableDeclaration(node.parent) && node.parent.name === node) return true
+  if (ts.isTypeOfExpression(parent)) return true
+  if (ts.isBinaryExpression(parent)) return parent.right.getText() === 'null'
+  return ts.isPropertyAssignment(parent) && parent.name.getText() === 'client'
+}
+
+/** Whether `readHostKey(…, 'client')` is bound to a variable of another name. */
+function isRenamedRead(node) {
+  if (!ts.isCallExpression(node) || node.expression.getText() !== 'readHostKey') return false
+  const key = node.arguments[1]
+  if (!key || !ts.isStringLiteral(key) || key.text !== 'client') return false
+  const { parent } = node
+  return !ts.isVariableDeclaration(parent) || parent.name.getText() !== 'client'
 }
 
 /** The problems of reaching the application's client. */
@@ -256,8 +270,9 @@ function clientProblems(node, path) {
   if (memberNamed(node) === 'client' && !isCommandTarget(node, path)) {
     return ['reaches the client outside the command site']
   }
-  const isValue = ts.isIdentifier(node) && node.text === 'client' && isUsedAsObject(node)
-  return isValue ? ['uses client as an object'] : []
+  if (isRenamedRead(node)) return ['reads the client under another name']
+  const isStray = ts.isIdentifier(node) && node.text === 'client' && !isClientUse(node)
+  return isStray ? ['passes the client on'] : []
 }
 
 /** Whether a node is the `method` parameter of the method named `call`. */

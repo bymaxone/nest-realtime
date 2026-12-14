@@ -223,7 +223,19 @@ const BYPASSES = [
     'the client read at the options site and used',
     OPTIONS,
     swap("const key = readHostKey(raw, 'key')", 'void (client as any).flushall()\n  $&'),
-    /uses client as an object/
+    /passes the client on/
+  ],
+  [
+    'the client kept under another name',
+    OPTIONS,
+    swap("const key = readHostKey(raw, 'key')", 'const held = client as any\n  $&'),
+    /passes the client on/
+  ],
+  [
+    'the client read into another name',
+    OPTIONS,
+    swap("const key = readHostKey(raw, 'key')", "const held = readHostKey(raw, 'client')\n  $&"),
+    /under another name/
   ],
   [
     'a host object destructured and used',
