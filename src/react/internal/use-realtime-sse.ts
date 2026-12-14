@@ -446,8 +446,9 @@ function openStream<TEvents extends Record<string, unknown>>(
     (url) => {
       context.attemptedUrlRef.current = opts.url
       try {
-        // `EventSource` would open `undefined`, `null` or '' as a url relative to the page.
-        if (typeof url !== 'string' || url === '') throw new TypeError(URL_FAILED)
+        // `EventSource` would open `undefined`, `null` or a blank string relative to the page.
+        // A non-string has no `trim`, so it throws here and is counted the same way.
+        if (url.trim() === '') throw new TypeError(URL_FAILED)
         attachSource(context, opts, extraEventNames, retry, url)
       } catch {
         // The browser's error quotes the url, so it is not kept as the cause.

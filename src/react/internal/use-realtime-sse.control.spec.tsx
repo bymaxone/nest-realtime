@@ -201,11 +201,12 @@ describe('useRealtimeSse, reconnect control', () => {
     })
 
     // Scenario: resolveUrl answers without a url. `EventSource` would take each as a relative url and
-    // open `/undefined`, `/null` or the page itself. Expected: a failed attempt and no stream.
+    // open a url relative to the page, or the page itself. Expected: a failed attempt and no stream.
     it.each([
       ['undefined', undefined],
       ['null', null],
-      ['an empty string', '']
+      ['an empty string', ''],
+      ['only white space', ' \n\t']
     ])(
       'counts an answer that is %s as a failed attempt and opens nothing',
       async (_name, answer) => {
