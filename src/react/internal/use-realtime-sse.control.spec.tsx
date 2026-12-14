@@ -364,6 +364,32 @@ describe('useRealtimeSse, reconnect control', () => {
       expect(calls[1]).toMatchObject({ attempt: 1, isReconnect: false })
     })
 
+    // Scenario: an option changes while the first call hangs. Expected: a call nobody answered is no
+    // attempt, so the next one is still the first.
+    it('does not count a call nobody answered', async () => {
+      const { calls, resolveUrl } = pending()
+      const { rerender } = mount({ resolveUrl })
+
+      rerender({ ...base, resolveUrl, eventNames: ['order.created'] })
+
+      expect(calls[1]).toMatchObject({ attempt: 1, isReconnect: false })
+    })
+
+    // Scenario: the url changes and changes back before the other one is answered. Expected: each
+    // change of url starts over.
+    it('calls the attempt after a detour to another url no reconnection', async () => {
+      const { calls, resolveUrl } = pending()
+      const { rerender } = mount({ resolveUrl })
+      await act(async () => {
+        calls[0]?.answer.resolve('/realtime/sse?ticket=a')
+      })
+
+      rerender({ ...base, url: '/other', resolveUrl })
+      rerender({ ...base, resolveUrl })
+
+      expect(calls[2]).toMatchObject({ attempt: 1, isReconnect: false })
+    })
+
     // Scenario: React runs the effects twice on mount. Expected: the attempt that opens is the first.
     it('calls the first attempt that reaches a source no reconnection under StrictMode', async () => {
       const { calls, resolveUrl } = pending()
