@@ -135,7 +135,7 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     2026-12-02; each budget is 30 B above.
 //     with the `./admin` subpath: internal measures 29,731 B (the per-transport and per-tenant counts, the room
 //     listing and the names that subpath reads), observability 1,220 B (the metric names it shares), shared 556 B
-//     (three error codes) and admin 7,244 B, measured on 2026-12-14; each budget is 30 B above.
+//     (three error codes) and admin 7,235 B, measured on 2026-12-14; each budget is 30 B above.
 //     websocket measures 11,797 B with the boot window of the Socket.IO Redis
 //     adapter's first SUBSCRIBE and PSUBSCRIBE commands: an error reply inside two seconds fails the boot with
 //     `REALTIME_REDIS_ADAPTER_FAILED`, as the SSE bus does, and the command is named in the adapter's warnings;
@@ -170,7 +170,7 @@ const BUDGETS = [
     path: 'dist/observability/index.mjs',
     brotli: 1_250
   },
-  { name: 'admin (read-only inspection)', path: 'dist/admin/index.mjs', brotli: 7_274 },
+  { name: 'admin (read-only inspection)', path: 'dist/admin/index.mjs', brotli: 7_265 },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 586 },
   { name: 'react (hooks + provider, SSE-only base)', path: 'dist/react/index.mjs', brotli: 4_070 }
 ]
