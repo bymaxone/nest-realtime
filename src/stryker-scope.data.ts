@@ -21,7 +21,8 @@ export const EXCLUSIONS: readonly Exclusion[] = [
       'src/shared/index.ts',
       'src/websocket/index.ts',
       'src/observability/index.ts',
-      'src/react/index.ts'
+      'src/react/index.ts',
+      'src/admin/index.ts'
     ]
   },
   {
@@ -29,6 +30,7 @@ export const EXCLUSIONS: readonly Exclusion[] = [
     reason:
       'Types only: it compiles to nothing, and a runtime declaration added to it fails this spec.',
     files: [
+      'src/admin/admin.interface.ts',
       'src/server/composition/transport-wiring.interface.ts',
       'src/server/interfaces/*.interface.ts',
       'src/shared/types/*.ts'
@@ -46,16 +48,17 @@ export const EXCLUSIONS: readonly Exclusion[] = [
 
 /** What the closure of the package entries must contain, so that an empty closure cannot pass every check. */
 export const EXPECTED = {
-  entries: 6,
+  entries: 7,
   includes: [
     'src/internal/index.ts',
     'src/server/index.ts',
     'src/websocket/index.ts',
     'src/observability/index.ts',
     'src/shared/index.ts',
-    'src/react/index.ts'
+    'src/react/index.ts',
+    'src/admin/index.ts'
   ],
-  shipped: 107
+  shipped: 124
 } as const
 
 /** Shipped files that are data, not TypeScript, copied by `tsup.config.ts`. This library ships none. */

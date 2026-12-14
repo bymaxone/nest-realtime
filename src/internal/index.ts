@@ -43,6 +43,7 @@ export { DEFAULT_HOOK_TIMEOUT_MS } from '../server/constants/injection-tokens.co
 
 // Services and registries — classes used as injection tokens.
 export { ConnectionRegistry } from '../server/services/connection-registry.service'
+export type { ConnectionRecord } from '../server/services/connection-registry.service'
 export { EventIdGenerator } from '../server/services/event-id-generator.service'
 export { RealtimeService } from '../server/services/realtime.service'
 export { ReauthenticationService } from '../server/services/reauthentication.service'
@@ -138,3 +139,13 @@ export type {
   RoomPrefix,
   TransportMode
 } from '../shared'
+
+export { socketNamespace } from '../server/utils/socket-namespace'
+export { DEFAULT_SSE, DEFAULT_WS_MAX_CONNECTIONS_PER_USER } from '../server/config/default-options'
+export {
+  DEFAULT_AUTHENTICATE_TIMEOUT_MS,
+  DEFAULT_MAX_PENDING_HANDSHAKES
+} from '../server/services/authentication-gate.service'
+export { DEFAULT_MAX_CONNECTIONS } from '../server/services/connection-admission.service'
+export { resolvePolicy } from '../server/services/reauthentication.service'
+export { REALTIME_METRIC_NAMES } from '../server/constants/metric-names.constants'

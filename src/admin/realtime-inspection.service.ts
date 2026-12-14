@@ -1,0 +1,260 @@
+/**
+ * @fileoverview What the library holds, answered to an application's own admin controllers.
+ * @layer services
+ *
+ * Read-only: it changes no connection and no room. It does not authorize anybody, so the application
+ * puts its guard in front, and takes `tenantId` from the authenticated principal.
+ */
+import { Inject, Injectable } from '@nestjs/common'
+import {
+  DEFAULT_HOOK_TIMEOUT_MS,
+  DEFAULT_MAX_CONNECTIONS,
+  REALTIME_ERROR_CODES,
+  REALTIME_INSTANCE_ID_TOKEN,
+  REALTIME_OPTIONS_TOKEN,
+  unavailableError
+} from '@bymax-one/nest-realtime/internal'
+import type { BymaxRealtimeModuleOptions } from '@bymax-one/nest-realtime/internal'
+import { outOfScope } from './admin-errors'
+import { REALTIME_ADMIN_OPTIONS_TOKEN } from './admin-options'
+import type { ResolvedAdminOptions } from './admin-options'
+import type {
+  AdminPage,
+  ClusterInstance,
+  ClusterSummary,
+  ConnectionTotals,
+  ConnectionView,
+  GetRoomParams,
+  InstanceSummary,
+  ListConnectionsParams,
+  ListRoomsParams,
+  ListRoomsPlatformParams,
+  RealtimeAdminConfig,
+  RoomView,
+  TenantParams,
+  TenantSummary
+} from './admin.interface'
+import { RealtimeReads } from './admin-reads'
+import { connectionView } from './connection-view'
+import { decodeCursor, pageAfter } from './cursor'
+import { describeConfig } from './describe-config'
+import {
+  identifier,
+  optionalIdentifier,
+  pageLimit,
+  parameters,
+  prefixFilter,
+  roomName,
+  transportFilter
+} from './request-validation'
+import { platformRoom, tenantRoom, tenantRooms } from './room-views'
+import { SnapshotStore } from './snapshot-store'
+import type { StoredSnapshot } from './snapshot-store'
+
+/** The sum of each part of the connection totals. */
+function summed(totals: readonly ConnectionTotals[]): ConnectionTotals {
+  return totals.reduce(
+    (sum, part) => ({
+      total: sum.total + part.total,
+      sse: sum.sse + part.sse,
+      websocket: sum.websocket + part.websocket
+    }),
+    { total: 0, sse: 0, websocket: 0 }
+  )
+}
+
+/** Read-only figures and listings of the running library. */
+@Injectable()
+export class RealtimeInspectionService {
+  private readonly since = Date.now()
+  private readonly store: SnapshotStore | undefined
+
+  constructor(
+    @Inject(RealtimeReads) private readonly reads: RealtimeReads,
+    @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions,
+    @Inject(REALTIME_INSTANCE_ID_TOKEN) private readonly instanceId: string,
+    @Inject(REALTIME_ADMIN_OPTIONS_TOKEN) private readonly adminOptions: ResolvedAdminOptions
+  ) {
+    const { snapshots } = adminOptions
+    this.store =
+      snapshots === undefined
+        ? undefined
+        : new SnapshotStore(snapshots, options.hookTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS)
+  }
+
+  /** The configuration in effect, with no secret in it. */
+  describeConfig(): RealtimeAdminConfig {
+    return describeConfig({
+      options: this.options,
+      instanceId: this.instanceId,
+      isPubSubDistributed: this.reads.isPubSubDistributed(),
+      isPubSubReady: this.reads.isPubSubReady(),
+      snapshotIntervalMs: this.adminOptions.snapshots?.intervalMs ?? null
+    })
+  }
+
+  /** What this instance holds, in time that does not grow with the number of connections. */
+  getInstanceSummary(): InstanceSummary {
+    const used = this.reads.countConnections()
+    return {
+      scope: 'instance',
+      instanceId: this.instanceId,
+      connections: {
+        total: used,
+        sse: this.reads.countByTransport('sse'),
+        websocket: this.reads.countByTransport('websocket')
+      },
+      users: this.reads.countUsers(),
+      rooms: this.reads.countApplicationRooms(),
+      roomsScope: 'instance',
+      capacity: {
+        maxConnections: this.options.maxConnections ?? DEFAULT_MAX_CONNECTIONS,
+        used
+      },
+      since: this.since
+    }
+  }
+
+  /**
+   * Every instance's figures added up, or this instance's alone when no snapshot store is configured.
+   *
+   * @throws ServiceUnavailableException `REALTIME_ADMIN_STORE_UNAVAILABLE` when the store could not be read.
+   */
+  async getClusterSummary(): Promise<ClusterSummary> {
+    const now = Date.now()
+    const self = this.snapshot(now)
+    if (this.store === undefined) {
+      return {
+        scope: 'instance',
+        isComplete: true,
+        instances: [{ ...self, isSelf: true }],
+        connections: self.connections,
+        users: self.users,
+        roomsScope: 'instance'
+      }
+    }
+    const { live, isComplete } = await this.readStore(this.store, now)
+    const instances: ClusterInstance[] = [
+      { ...self, isSelf: true },
+      ...live
+        .filter((other) => other.instanceId !== this.instanceId)
+        .map((other) => ({ ...other, isSelf: false }))
+    ].sort((left, right) => (left.instanceId < right.instanceId ? -1 : 1))
+    return {
+      scope: 'cluster',
+      isComplete,
+      instances,
+      connections: summed(instances.map((instance) => instance.connections)),
+      users: null,
+      roomsScope: 'instance'
+    }
+  }
+
+  /** This instance's figures as they are reported to the snapshot store. */
+  snapshot(at: number): StoredSnapshot {
+    const { instanceId, connections, users, rooms } = this.getInstanceSummary()
+    return { instanceId, connections, users, rooms, at }
+  }
+
+  /** One tenant's connections on this instance. */
+  getTenantSummary(params: TenantParams): TenantSummary {
+    const tenantId = identifier(parameters(params)('tenantId'), 'tenantId')
+    const held = this.reads.connectionsOfTenant(tenantId)
+    const sse = held.filter((record) => record.transport === 'sse').length
+    return {
+      tenantId,
+      connections: { sse, websocket: held.length - sse },
+      users: new Set(held.map((record) => record.userId)).size,
+      scope: 'instance'
+    }
+  }
+
+  /** One tenant's connections on this instance, oldest first. */
+  listConnections(params: ListConnectionsParams): AdminPage<ConnectionView> {
+    const read = parameters(params)
+    const tenantId = identifier(read('tenantId'), 'tenantId')
+    const transport = transportFilter(read('transport'))
+    const userId = optionalIdentifier(read('userId'), 'userId')
+    const limit = pageLimit(read('limit'))
+    const scope = ['listConnections', tenantId, transport ?? null, userId ?? null]
+    const after = decodeCursor(read('cursor'), scope, ['number', 'string'])
+    const held = this.reads
+      .connectionsOfTenant(tenantId, transport)
+      .filter((record) => userId === undefined || record.userId === userId)
+    const page = pageAfter(
+      held,
+      (record) => [record.connectedAt.getTime(), record.connectionId],
+      after,
+      limit,
+      scope
+    )
+    return {
+      items: page.items.map((record) =>
+        connectionView(record, this.reads.roomsOf(record.connectionId).length)
+      ),
+      nextCursor: page.nextCursor,
+      scope: 'instance'
+    }
+  }
+
+  /** The rooms of this instance that hold the tenant's connections and nothing of anyone else. */
+  listRooms(params: ListRoomsParams): AdminPage<RoomView> {
+    const read = parameters(params)
+    const tenantId = identifier(read('tenantId'), 'tenantId')
+    const limit = pageLimit(read('limit'))
+    const scope = ['listRooms', tenantId]
+    const after = decodeCursor(read('cursor'), scope, ['string'])
+    const views = tenantRooms(this.reads, tenantId)
+    return {
+      ...pageAfter(views, (view) => [view.roomId], after, limit, scope),
+      scope: 'instance'
+    }
+  }
+
+  /** Every room of this instance, across tenants. For the platform's own operators. */
+  listRoomsPlatform(params: ListRoomsPlatformParams): AdminPage<RoomView> {
+    const read = parameters(params)
+    const prefix = prefixFilter(read('prefix'))
+    const limit = pageLimit(read('limit'))
+    const scope = ['listRoomsPlatform', prefix ?? null]
+    const after = decodeCursor(read('cursor'), scope, ['string'])
+    const names = this.reads
+      .roomNames()
+      .filter((name) => prefix === undefined || name.startsWith(prefix))
+    const page = pageAfter(names, (name) => [name], after, limit, scope)
+    return {
+      items: page.items.map((name) => platformRoom(this.reads, name)),
+      nextCursor: page.nextCursor,
+      scope: 'instance'
+    }
+  }
+
+  /**
+   * One room of this instance; a room nobody is in has no members.
+   *
+   * @throws HttpException `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE` when a `tenantId` is given and the
+   *   room is one that tenant's listing leaves out because it is, or holds, somebody else's.
+   */
+  getRoom(params: GetRoomParams): RoomView {
+    const read = parameters(params)
+    const roomId = roomName(read('roomId'))
+    const tenantId = optionalIdentifier(read('tenantId'), 'tenantId')
+    if (tenantId === undefined) return platformRoom(this.reads, roomId)
+    const view = tenantRoom(this.reads, roomId, tenantId)
+    if (view === undefined) throw outOfScope('roomId')
+    return view
+  }
+
+  private async readStore(store: SnapshotStore, now: number) {
+    try {
+      return await store.read(now)
+    } catch (error) {
+      throw unavailableError(
+        REALTIME_ERROR_CODES.ADMIN_STORE_UNAVAILABLE,
+        'RealtimeInspectionService',
+        'the snapshot store could not be read',
+        error
+      )
+    }
+  }
+}

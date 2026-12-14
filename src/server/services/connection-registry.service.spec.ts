@@ -127,4 +127,32 @@ describe('ConnectionRegistry', () => {
     const byTenantId = registry['byTenantId']
     expect(byTenantId.has('t1')).toBe(false)
   })
+
+  // The per-tenant count covers that tenant alone, and is zero for one with no connection.
+  it('counts connections per tenant', () => {
+    registry.register(mkRecord({ connectionId: 'c1', userId: 'u1', tenantId: 't1' }))
+    registry.register(mkRecord({ connectionId: 'c2', userId: 'u2' }))
+    expect(registry.countByTenant('t1')).toBe(1)
+    expect(registry.countByTenant('nope')).toBe(0)
+  })
+
+  // The per-transport count follows registrations and removals, without building a list.
+  it('counts connections per transport', () => {
+    registry.register(mkRecord({ connectionId: 'c1', userId: 'u1' }))
+    registry.register(mkRecord({ connectionId: 'c2', userId: 'u1', transport: 'websocket' }))
+    registry.register(mkRecord({ connectionId: 'c3', userId: 'u2', transport: 'websocket' }))
+    expect(registry.countByTransport('sse')).toBe(1)
+    expect(registry.countByTransport('websocket')).toBe(2)
+    registry.unregister('c2')
+    registry.unregister('c3')
+    expect(registry.countByTransport('websocket')).toBe(0)
+    expect(registry.countByTransport('sse')).toBe(1)
+  })
+
+  // The same id registered twice is one connection in the count. Edge case: repeated registration.
+  it('counts a connection registered twice once', () => {
+    registry.register(mkRecord({ connectionId: 'c1', userId: 'u1' }))
+    registry.register(mkRecord({ connectionId: 'c1', userId: 'u1' }))
+    expect(registry.countByTransport('sse')).toBe(1)
+  })
 })

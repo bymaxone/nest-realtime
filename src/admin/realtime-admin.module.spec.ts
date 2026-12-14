@@ -1,0 +1,142 @@
+/**
+ * @fileoverview The admin module wired into a real application, beside each realtime module.
+ * @layer composition
+ */
+import { Module } from '@nestjs/common'
+import { Test } from '@nestjs/testing'
+import {
+  ConnectionRegistry,
+  RedisRealtimePubSub,
+  RoomRegistry
+} from '@bymax-one/nest-realtime/internal'
+import { FakeHash, record } from '../../test/fixtures/admin/admin-records'
+import { BymaxRealtimeModule } from '../server/realtime.module'
+import { BymaxRealtimeWebSocketModule } from '../websocket/realtime-websocket.module'
+import { BymaxRealtimeAdminModule } from './realtime-admin.module'
+import { RealtimeInspectionService } from './realtime-inspection.service'
+
+const authenticator = { authenticate: async () => null }
+
+/** An application with the SSE module and the admin module. */
+async function application(admin = BymaxRealtimeAdminModule.forRoot()) {
+  const module = await Test.createTestingModule({
+    imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator }), admin]
+  }).compile()
+  await module.init()
+  return module
+}
+
+describe('BymaxRealtimeAdminModule', () => {
+  // The services are built on what the global realtime module exports.
+  it('resolves the service beside the SSE module', async () => {
+    const module = await application()
+    const inspection = module.get(RealtimeInspectionService)
+    expect(inspection.getInstanceSummary()).toMatchObject({ connections: { total: 0 } })
+    expect(inspection.describeConfig()).toMatchObject({
+      transport: 'sse',
+      isPubSubDistributed: false,
+      isPubSubReady: true,
+      bounds: { snapshotIntervalMs: null }
+    })
+    await module.close()
+  })
+
+  // Both ways of wiring the WebSocket module give the admin module the same registries.
+  it.each([
+    BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator }),
+    BymaxRealtimeWebSocketModule.forRootAsync({
+      transport: 'websocket',
+      useFactory: () => ({ transport: 'websocket', authenticator })
+    })
+  ])('resolves beside the WebSocket module (%#)', async (realtime) => {
+    const module = await Test.createTestingModule({
+      imports: [realtime, BymaxRealtimeAdminModule.forRoot()]
+    }).compile()
+    module
+      .get(ConnectionRegistry, { strict: false })
+      .register(record({ connectionId: 'w1', userId: 'u1', transport: 'websocket' }))
+    module.get(RoomRegistry, { strict: false }).join('w1', 'lobby')
+    expect(module.get(RealtimeInspectionService).getInstanceSummary()).toMatchObject({
+      connections: { total: 1, sse: 0, websocket: 1 },
+      rooms: 1
+    })
+    await module.close()
+  })
+
+  // A factory may inject from a module it imports.
+  it('takes its options from a factory', async () => {
+    const hash = new FakeHash()
+    @Module({ providers: [{ provide: 'HASH', useValue: hash }], exports: ['HASH'] })
+    class HashModule {}
+    const module = await application(
+      BymaxRealtimeAdminModule.forRootAsync({
+        imports: [HashModule],
+        inject: ['HASH'],
+        useFactory: (client: FakeHash) => ({ snapshots: { client, key: 'k' } })
+      })
+    )
+    expect(module.get(RealtimeInspectionService).describeConfig().bounds.snapshotIntervalMs).toBe(
+      10_000
+    )
+    await module.close()
+    expect(hash.calls).toEqual(['hset', 'hdel'])
+  })
+
+  // Without an inject list or imports, the factory is still called.
+  it('takes its options from a factory with nothing to inject', async () => {
+    const module = await application(
+      BymaxRealtimeAdminModule.forRootAsync({ useFactory: () => ({}) })
+    )
+    expect(
+      module.get(RealtimeInspectionService).describeConfig().bounds.snapshotIntervalMs
+    ).toBeNull()
+    await module.close()
+  })
+
+  // A wrong option stops the boot in both forms.
+  it('refuses wrong options at boot', async () => {
+    const snapshots = { client: {}, key: 'k' } as never
+    expect(() => BymaxRealtimeAdminModule.forRoot({ snapshots })).toThrow(
+      'REALTIME_INVALID_OPTIONS'
+    )
+    await expect(
+      application(BymaxRealtimeAdminModule.forRootAsync({ useFactory: () => ({ snapshots }) }))
+    ).rejects.toThrow('REALTIME_INVALID_OPTIONS')
+  })
+
+  // Global only when asked.
+  it('is global only when asked', () => {
+    expect(BymaxRealtimeAdminModule.forRoot().global).toBe(false)
+    expect(BymaxRealtimeAdminModule.forRoot({ isGlobal: true }).global).toBe(true)
+    expect(BymaxRealtimeAdminModule.forRootAsync({ useFactory: () => ({}) }).global).toBe(false)
+    expect(
+      BymaxRealtimeAdminModule.forRootAsync({ isGlobal: true, useFactory: () => ({}) }).global
+    ).toBe(true)
+  })
+
+  // An application that does not import the module has none of its services.
+  it('provides nothing to an application that does not wire it', async () => {
+    const module = await Test.createTestingModule({
+      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })]
+    }).compile()
+    expect(() => module.get(RealtimeInspectionService, { strict: false })).toThrow()
+    await module.close()
+  })
+
+  // A bus of the host's own is a distributed one.
+  it('reports a distributed bus', async () => {
+    const module = await Test.createTestingModule({
+      imports: [
+        BymaxRealtimeModule.forRoot({
+          transport: 'sse',
+          authenticator,
+          pubsub: { publish: async () => {}, subscribe: async () => async () => {} } as never
+        }),
+        BymaxRealtimeAdminModule.forRoot()
+      ]
+    }).compile()
+    expect(module.get(RealtimeInspectionService).describeConfig().isPubSubDistributed).toBe(true)
+    expect(RedisRealtimePubSub).toBeDefined()
+    await module.close()
+  })
+})

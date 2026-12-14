@@ -23,7 +23,8 @@ import {
   UNBOUNDED_TICKET,
   refuseReservedRoom,
   requireRoomName,
-  shielded
+  shielded,
+  DEFAULT_WS_MAX_CONNECTIONS_PER_USER
 } from '@bymax-one/nest-realtime/internal'
 import type {
   ITransport,
@@ -44,9 +45,6 @@ import { ConnectHookFailure } from './connect-hook-failure'
  * consumer-facing application room.
  */
 const CONNECTION_ROOM_PREFIX = 'connection'
-
-/** Per-user WebSocket connections kept when `websocket.maxConnectionsPerUser` is unset; the SSE default. */
-const DEFAULT_MAX_CONNECTIONS_PER_USER = 5
 
 /**
  * WebSocket transport implementing `ITransport` over a Socket.IO `Server`.
@@ -509,12 +507,12 @@ export class WebSocketTransport implements ITransport {
 
   /**
    * Evict the user's oldest WebSocket connections (FIFO) when over
-   * `websocket.maxConnectionsPerUser`, which is {@link DEFAULT_MAX_CONNECTIONS_PER_USER} when
+   * `websocket.maxConnectionsPerUser`, which is {@link DEFAULT_WS_MAX_CONNECTIONS_PER_USER} when
    * unset and unbounded when `0`. Emits `REALTIME_TOO_MANY_CONNECTIONS`
    * as the disconnect reason — never rejects the new connection with HTTP 429.
    */
   private async evictBeyondLimit(userId: string): Promise<void> {
-    const max = this.options.websocket?.maxConnectionsPerUser ?? DEFAULT_MAX_CONNECTIONS_PER_USER
+    const max = this.options.websocket?.maxConnectionsPerUser ?? DEFAULT_WS_MAX_CONNECTIONS_PER_USER
     if (max <= 0) return
 
     let userConnections = this.connections.byUser(userId, 'websocket')

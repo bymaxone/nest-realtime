@@ -133,6 +133,9 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     internal measures 29,194 B and websocket 11,241 B with an own `__proto__` key left out of the copy of the
 //     options and of the blocks handed to cors, Socket.IO, cookie and the compression options, measured on
 //     2026-12-02; each budget is 30 B above.
+//     with the `./admin` subpath: internal measures 29,741 B (the per-transport and per-tenant counts, the room
+//     listing and the names that subpath reads), observability 1,220 B (the metric names it shares), shared 573 B
+//     (four error codes) and admin 6,770 B, measured on 2026-12-14; each budget is 30 B above.
 //     websocket measures 11,797 B with the boot window of the Socket.IO Redis
 //     adapter's first SUBSCRIBE and PSUBSCRIBE commands: an error reply inside two seconds fails the boot with
 //     `REALTIME_REDIS_ADAPTER_FAILED`, as the SSE bus does, and the command is named in the adapter's warnings;
@@ -160,14 +163,15 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 // code that has to exist; the ceiling is what must never move.
 const BUDGETS = [
   { name: 'server (root facade)', path: 'dist/server/index.mjs', brotli: 265 },
-  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 29_378 },
+  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 29_771 },
   { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 11_868 },
   {
     name: 'observability (metrics contributor)',
     path: 'dist/observability/index.mjs',
-    brotli: 1_195
+    brotli: 1_250
   },
-  { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 520 },
+  { name: 'admin (read-only inspection)', path: 'dist/admin/index.mjs', brotli: 6_800 },
+  { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 603 },
   { name: 'react (hooks + provider, SSE-only base)', path: 'dist/react/index.mjs', brotli: 4_070 }
 ]
 
@@ -186,6 +190,11 @@ const OBSERVABILITY_PEER_TOKENS = [
 
 const FORBIDDEN_STATIC = [
   { path: 'dist/react/index.mjs', token: 'socket.io-client' },
+  // The admin surface is imported by an application that wants it, and by nothing else.
+  ...[...SSE_ONLY_BUNDLES, 'dist/websocket/index.mjs'].map((path) => ({
+    path,
+    token: '@bymax-one/nest-realtime/admin'
+  })),
   ...SSE_ONLY_BUNDLES.flatMap((path) =>
     [...SOCKET_IO_TOKENS, ...OBSERVABILITY_PEER_TOKENS].map((token) => ({ path, token }))
   )
@@ -199,7 +208,8 @@ const FORBIDDEN_STATIC = [
 const REQUIRED_STATIC = [
   'dist/server/index.mjs',
   'dist/websocket/index.mjs',
-  'dist/observability/index.mjs'
+  'dist/observability/index.mjs',
+  'dist/admin/index.mjs'
 ].map((path) => ({ path, token: '@bymax-one/nest-realtime/internal' }))
 
 function brotliSize(buffer) {

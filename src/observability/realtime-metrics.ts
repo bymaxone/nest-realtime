@@ -13,6 +13,7 @@ import { Counter, Gauge } from '@prometheus-io/client'
 import {
   ConnectionRegistry,
   EVICTION_REASONS,
+  REALTIME_METRIC_NAMES,
   REFUSAL_REASONS,
   RealtimeMetricsTally,
   TALLY_TRANSPORTS
@@ -87,7 +88,7 @@ export class RealtimeMetrics implements IMetricsContributor {
     const { tally, connections } = this
 
     new Gauge({
-      name: 'bymax_realtime_connections',
+      name: REALTIME_METRIC_NAMES.CONNECTIONS,
       help: 'Connections open on this instance now, by transport.',
       labelNames: ['transport'],
       registers: [registry],
@@ -98,33 +99,33 @@ export class RealtimeMetrics implements IMetricsContributor {
       }
     })
     countedBy(registry, {
-      name: 'bymax_realtime_connections_refused_total',
+      name: REALTIME_METRIC_NAMES.CONNECTIONS_REFUSED,
       help: 'Handshakes refused since start, by reason: limit, unauthorized, unavailable or error.',
       label: 'reason',
       keys: REFUSAL_REASONS,
       read: () => tally.snapshot().refused
     })
     countedBy(registry, {
-      name: 'bymax_realtime_evictions_total',
+      name: REALTIME_METRIC_NAMES.EVICTIONS,
       help: 'Connections closed since start, by reason: per_user_cap, slow_consumer or revoked.',
       label: 'reason',
       keys: EVICTION_REASONS,
       read: () => tally.snapshot().evicted
     })
     countedBy(registry, {
-      name: 'bymax_realtime_events_emitted_total',
+      name: REALTIME_METRIC_NAMES.EVENTS_EMITTED,
       help: 'Emit calls handled on this instance since start, by transport, whether or not a connection received the event.',
       label: 'transport',
       keys: TALLY_TRANSPORTS,
       read: () => tally.snapshot().emitted
     })
     total(registry, {
-      name: 'bymax_realtime_slow_consumer_drops_total',
+      name: REALTIME_METRIC_NAMES.SLOW_CONSUMER_DROPS,
       help: 'Connections cut since start for not reading what they were sent.',
       read: () => tally.snapshot().slowConsumerDrops
     })
     total(registry, {
-      name: 'bymax_realtime_adapter_publish_failures_total',
+      name: REALTIME_METRIC_NAMES.ADAPTER_PUBLISH_FAILURES,
       help: 'Publishes of the Socket.IO Redis adapter rejected since start.',
       read: () => tally.snapshot().adapterPublishFailures
     })

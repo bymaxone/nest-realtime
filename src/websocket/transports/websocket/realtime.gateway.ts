@@ -25,7 +25,8 @@ import {
   shielded,
   entries,
   isArray,
-  keys
+  keys,
+  socketNamespace
 } from '@bymax-one/nest-realtime/internal'
 import type {
   AdmissionTicket,
@@ -36,7 +37,6 @@ import type {
 import { ConnectHookFailure } from './connect-hook-failure'
 import { wantsPolicy } from './origin-policy'
 import { awaitAdapterBoot, isRealtimeIoServer, policyMismatch } from './realtime-io-adapter'
-import { socketNamespace } from './socket-namespace'
 import { WebSocketTransport } from './websocket.transport'
 
 /** The `websocket` options only `RealtimeIoAdapter` applies; the others reach the library without it. */

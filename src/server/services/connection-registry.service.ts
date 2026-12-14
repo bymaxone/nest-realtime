@@ -49,8 +49,8 @@ export interface ConnectionRecord {
 /**
  * Indexed registry of active connections.
  *
- * Maintains three maps — `byId` (connectionId → record), `byUserId` (userId →
- * Set<connectionId>) and `byTenantId` (tenantId → Set<connectionId>) — kept
+ * Maintains `byId` (connectionId → record) and three indexes of connection ids — `byUserId`,
+ * `byTenantId` and `byTransport` — kept
  * consistent on every `register`/`unregister`. Operations are amortized O(1);
  * mutation is single-threaded (the Node.js event loop), so no locking is needed.
  */
@@ -59,6 +59,7 @@ export class ConnectionRegistry {
   private readonly byId = new Map<string, ConnectionRecord>()
   private readonly byUserId = new Map<string, Set<string>>()
   private readonly byTenantId = new Map<string, Set<string>>()
+  private readonly byTransport = new Map<ConnectionTransport, Set<string>>()
 
   /**
    * Register a connection and index it by user and tenant.
@@ -67,6 +68,7 @@ export class ConnectionRegistry {
    */
   register(record: ConnectionRecord): void {
     this.byId.set(record.connectionId, record)
+    this.addToSetMap(this.byTransport, record.transport, record.connectionId)
     this.addToSetMap(this.byUserId, record.userId, record.connectionId)
     if (record.tenantId !== undefined) {
       this.addToSetMap(this.byTenantId, record.tenantId, record.connectionId)
@@ -82,6 +84,7 @@ export class ConnectionRegistry {
     const record = this.byId.get(connectionId)
     if (!record) return undefined
     this.byId.delete(connectionId)
+    this.removeFromSetMap(this.byTransport, record.transport, connectionId)
     this.removeFromSetMap(this.byUserId, record.userId, connectionId)
     if (record.tenantId !== undefined) {
       this.removeFromSetMap(this.byTenantId, record.tenantId, connectionId)
@@ -114,6 +117,16 @@ export class ConnectionRegistry {
     return this.byId.size
   }
 
+  /** Number of active connections of one transport, without building the list of them. */
+  countByTransport(transport: ConnectionTransport): number {
+    return this.byTransport.get(transport)?.size ?? 0
+  }
+
+  /** Number of active connections of one tenant, without building the list of them. */
+  countByTenant(tenantId: string): number {
+    return this.byTenantId.get(tenantId)?.size ?? 0
+  }
+
   /** Number of distinct users currently connected. */
   countUsers(): number {
     return this.byUserId.size
@@ -134,13 +147,13 @@ export class ConnectionRegistry {
     return out
   }
 
-  private addToSetMap(map: Map<string, Set<string>>, key: string, value: string): void {
+  private addToSetMap<K>(map: Map<K, Set<string>>, key: K, value: string): void {
     const existing = map.get(key)
     if (existing) existing.add(value)
     else map.set(key, new Set([value]))
   }
 
-  private removeFromSetMap(map: Map<string, Set<string>>, key: string, value: string): void {
+  private removeFromSetMap<K>(map: Map<K, Set<string>>, key: K, value: string): void {
     const existing = map.get(key)
     if (!existing) return
     existing.delete(value)

@@ -92,6 +92,7 @@ One package, several entry points — import only what your app needs:
 | **Shared**        | `@bymax-one/nest-realtime/shared`        | Types, room prefixes, event names, error codes |                               None                                |
 | **React**         | `@bymax-one/nest-realtime/react`         | Hooks & `RealtimeProvider`                     |                             React 19                              |
 | **Observability** | `@bymax-one/nest-realtime/observability` | Metrics contributor, pub/sub health indicator  |   + `@bymax-one/nest-core`, `@prometheus-io/client` (optional)    |
+| **Admin**         | `@bymax-one/nest-realtime/admin`         | Read-only inspection for your admin endpoints  |                          NestJS 12, rxjs                          |
 
 ```
        shared (zero deps)
@@ -103,9 +104,9 @@ One package, several entry points — import only what your app needs:
 
 **The `websocket` subpath exists so the server one costs nothing extra.** Everything that touches `@nestjs/websockets`, `@nestjs/platform-socket.io` and `socket.io` is reachable only through it, so an SSE application never installs the Socket.IO stack. Importing it is what opts in.
 
-The package also exposes `@bymax-one/nest-realtime/internal`. It is **not public API** and carries no compatibility promise — it is the shared runtime the two server subpaths import so that a service registered through one and injected through the other is the same class. Import the four above; nothing you need is only there.
+The package also exposes `@bymax-one/nest-realtime/internal`. It is **not public API** and carries no compatibility promise — it is the shared runtime the two server subpaths import so that a service registered through one and injected through the other is the same class. Import the subpaths above; nothing you need is only there.
 
-These names from `./internal`, none of them API and none with a compatibility promise, are grouped below. Composition: `composeForRoot`, `composeForRootAsync`, `TransportRegistration`, `TransportWiring` and `sseWiring`. Shared services: `EventIdGenerator`, `ReauthenticationService`, `AuthenticationGate`, `AuthenticationUnavailableError`, `ConnectionAdmission`, `ConnectionLimitError`, `UNBOUNDED_TICKET`, `AdmissionTicket`, `OfflineQueueDeliveryService`, `EventReplayBuffer`, `HeartbeatService`, `SseSubscriptionHandler`, `createSseController`, `RoomRegistry`, `SseTransport` and `RealtimePubSubSubscriber`. Observability seams: `RealtimeMetricsTally`, `REFUSAL_REASONS`, `EVICTION_REASONS`, `TALLY_TRANSPORTS`, `RefusalReason`, `EvictionReason`, `TallyTransport`, `RealtimeTracing`, `RealtimeSpanName`, `RealtimeSpanAttributes`, `windowedReport`, `logEvent`, `REALTIME_LOG_EVENTS`, `RealtimeLogEvent` and `LogFields`. Utilities: `DEFAULT_HOOK_TIMEOUT_MS`, `assertIdentityIsNotBlank`, `resolveAuthTenant`, `admitRooms`, `assertBuiltinsIntact`, `replacedBuiltinCount`, `returnable`, `awaitable`, `shielded`, `started`, `describeError`, `callHostMethod`, `hostMethod`, `readHostKey`, `isErrorReply`, `redisFailure`, `quitWithin`, `QuitableClient`, `runHook`, `unavailableError`, `refuseReservedRoom`, `requireRoomName`, `realtimeError`, `CodedError`, `reportDeliveryFailure` and `parseCookieHeader`. Built-ins as the runtime found them when it loaded: `apply`, `entries`, `freeze`, `includes`, `isArray` and `keys`.
+These names from `./internal`, none of them API and none with a compatibility promise, are grouped below. Composition: `composeForRoot`, `composeForRootAsync`, `TransportRegistration`, `TransportWiring` and `sseWiring`. Shared services: `EventIdGenerator`, `ReauthenticationService`, `AuthenticationGate`, `AuthenticationUnavailableError`, `ConnectionAdmission`, `ConnectionLimitError`, `UNBOUNDED_TICKET`, `AdmissionTicket`, `OfflineQueueDeliveryService`, `EventReplayBuffer`, `HeartbeatService`, `SseSubscriptionHandler`, `createSseController`, `RoomRegistry`, `SseTransport` and `RealtimePubSubSubscriber`. Observability seams: `RealtimeMetricsTally`, `REFUSAL_REASONS`, `EVICTION_REASONS`, `TALLY_TRANSPORTS`, `RefusalReason`, `EvictionReason`, `TallyTransport`, `RealtimeTracing`, `RealtimeSpanName`, `RealtimeSpanAttributes`, `windowedReport`, `logEvent`, `REALTIME_LOG_EVENTS`, `RealtimeLogEvent` and `LogFields`. Utilities: `DEFAULT_HOOK_TIMEOUT_MS`, `assertIdentityIsNotBlank`, `resolveAuthTenant`, `admitRooms`, `assertBuiltinsIntact`, `replacedBuiltinCount`, `returnable`, `awaitable`, `shielded`, `started`, `describeError`, `callHostMethod`, `hostMethod`, `readHostKey`, `isErrorReply`, `redisFailure`, `quitWithin`, `QuitableClient`, `runHook`, `unavailableError`, `refuseReservedRoom`, `requireRoomName`, `realtimeError`, `CodedError`, `reportDeliveryFailure` and `parseCookieHeader`. Read by the admin subpath: `ConnectionRecord`, `socketNamespace`, `resolvePolicy`, `REALTIME_METRIC_NAMES`, `DEFAULT_SSE`, `DEFAULT_WS_MAX_CONNECTIONS_PER_USER`, `DEFAULT_AUTHENTICATE_TIMEOUT_MS`, `DEFAULT_MAX_PENDING_HANDSHAKES` and `DEFAULT_MAX_CONNECTIONS`. Built-ins as the runtime found them when it loaded: `apply`, `entries`, `freeze`, `includes`, `isArray` and `keys`.
 
 ---
 
@@ -579,6 +580,7 @@ A label is one of the values listed and never an id, a tenant or a user. A revoc
 | `REALTIME_DISCONNECT_FAILED`           | warn        | Closing a connection failed.                                                        | `connectionId`                                                           |
 | `REALTIME_RECONNECTS_GIVEN_UP`         | warn        | Reconnects were given up on because the offline queue did not answer (windowed).    | `count`, `timeoutMs`, `maxPending`                                       |
 | `REALTIME_OFFLINE_QUEUE_LIMIT`         | warn        | A read of the offline queue reached its event limit.                                | `limit`                                                                  |
+| `REALTIME_ADMIN_SNAPSHOT_FAILED`       | warn        | This instance could not write its snapshot for the cluster view (windowed).         | `failures`                                                               |
 | `REALTIME_OFFLINE_QUEUE_ACK_FAILED`    | warn        | Acknowledging the offline queue failed.                                             | none                                                                     |
 | `REALTIME_PUBSUB_NOT_PROVIDED`         | warn        | In production, no `IRealtimePubSub` was provided: single instance only.             | none                                                                     |
 | `REALTIME_PUBSUB_UNSUBSCRIBE_FAILED`   | warn        | Unsubscribing from the bus failed at shutdown.                                      | none                                                                     |
@@ -1056,20 +1058,24 @@ These names belong to the library. Do not reuse them for application events. The
 
 ### Error Codes
 
-| Code                               | Status                                                                                                                                                                                                                                   |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REALTIME_INVALID_OPTIONS`         | Raised at bootstrap for an invalid option                                                                                                                                                                                                |
-| `REALTIME_NO_AUTHENTICATOR`        | Raised at bootstrap when the authenticator is missing or invalid                                                                                                                                                                         |
-| `REALTIME_AUTH_FAILED`             | Raised when authentication is refused: the SSE 401 body and the WebSocket handshake refusal                                                                                                                                              |
-| `REALTIME_REAUTHENTICATION_FAILED` | Raised when a revalidation fails                                                                                                                                                                                                         |
-| `REALTIME_SLOW_CONSUMER`           | Raised as the reason an SSE connection is closed because its client is not reading                                                                                                                                                       |
-| `REALTIME_TOO_MANY_CONNECTIONS`    | Raised as the reason an evicted connection is closed                                                                                                                                                                                     |
-| `REALTIME_INVALID_TICKET`          | Reserved, never raised today: a ticket store is yours to write                                                                                                                                                                           |
-| `REALTIME_PUBSUB_UNAVAILABLE`      | Raised as the rejection of a disconnect when the bus refuses the revocation; an emit's publish failure is logged and passed to the delivery-failure hook                                                                                 |
-| `REALTIME_TRANSPORT_UNAVAILABLE`   | Raised as the rejection of a disconnect when the WebSocket transport fails or has no server attached, and of an emit that has no delivery path left. Also what a stream or handshake that arrives during shutdown is refused with, below |
-| `REALTIME_REDIS_ADAPTER_FAILED`    | Raised at bootstrap when the Redis adapter is configured and cannot be installed                                                                                                                                                         |
-| `REALTIME_PAYLOAD_TOO_LARGE`       | Reserved, never raised today                                                                                                                                                                                                             |
-| `REALTIME_REPLAY_BUFFER_MISS`      | Reserved, never raised today                                                                                                                                                                                                             |
+| Code                                 | Status                                                                                                                                                                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REALTIME_INVALID_OPTIONS`           | Raised at bootstrap for an invalid option                                                                                                                                                                                                |
+| `REALTIME_NO_AUTHENTICATOR`          | Raised at bootstrap when the authenticator is missing or invalid                                                                                                                                                                         |
+| `REALTIME_AUTH_FAILED`               | Raised when authentication is refused: the SSE 401 body and the WebSocket handshake refusal                                                                                                                                              |
+| `REALTIME_REAUTHENTICATION_FAILED`   | Raised when a revalidation fails                                                                                                                                                                                                         |
+| `REALTIME_SLOW_CONSUMER`             | Raised as the reason an SSE connection is closed because its client is not reading                                                                                                                                                       |
+| `REALTIME_TOO_MANY_CONNECTIONS`      | Raised as the reason an evicted connection is closed                                                                                                                                                                                     |
+| `REALTIME_INVALID_TICKET`            | Reserved, never raised today: a ticket store is yours to write                                                                                                                                                                           |
+| `REALTIME_PUBSUB_UNAVAILABLE`        | Raised as the rejection of a disconnect when the bus refuses the revocation; an emit's publish failure is logged and passed to the delivery-failure hook                                                                                 |
+| `REALTIME_TRANSPORT_UNAVAILABLE`     | Raised as the rejection of a disconnect when the WebSocket transport fails or has no server attached, and of an emit that has no delivery path left. Also what a stream or handshake that arrives during shutdown is refused with, below |
+| `REALTIME_REDIS_ADAPTER_FAILED`      | Raised at bootstrap when the Redis adapter is configured and cannot be installed                                                                                                                                                         |
+| `REALTIME_PAYLOAD_TOO_LARGE`         | Reserved, never raised today                                                                                                                                                                                                             |
+| `REALTIME_REPLAY_BUFFER_MISS`        | Reserved, never raised today                                                                                                                                                                                                             |
+| `REALTIME_ADMIN_INVALID_REQUEST`     | Raised by the admin subpath for a parameter whose shape or content is not accepted: 400                                                                                                                                                  |
+| `REALTIME_ADMIN_LIMIT_EXCEEDED`      | Raised by the admin subpath for a numeric ceiling that was passed, with the ceiling in its details: 400                                                                                                                                  |
+| `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE` | Raised by the admin subpath for a room that is, or holds, another tenant's: 403                                                                                                                                                          |
+| `REALTIME_ADMIN_STORE_UNAVAILABLE`   | Raised by the admin subpath when the snapshot store could not be read: 503                                                                                                                                                               |
 
 ### What a client is told
 
@@ -1119,6 +1125,93 @@ Every name below is exported; the subpath says where to import it from. A type i
 ### DI Tokens
 
 `REALTIME_OPTIONS_TOKEN` · `REALTIME_TRANSPORT_TOKEN` · `REALTIME_AUTHENTICATOR_TOKEN` · `REALTIME_PUBSUB_TOKEN` · `REALTIME_OFFLINE_QUEUE_TOKEN` · `REALTIME_PRESENCE_TOKEN` · `REALTIME_HOOKS_TOKEN` · `REALTIME_INSTANCE_ID_TOKEN`
+
+### Admin inspection
+
+`@bymax-one/nest-realtime/admin` answers what the running library holds, for the admin endpoints of your own application. It only reads: it opens, closes, joins and emits nothing.
+
+**The library does no authorization here.** It ships no controller and no guard. Put your guard in front of every route, and take `tenantId` from the authenticated principal, never from the request. The methods that take no `tenantId` cover every tenant and are for your platform's operators.
+
+```typescript
+import { Controller, Get, Module, Query, Req, UseGuards } from '@nestjs/common'
+import type { CanActivate } from '@nestjs/common'
+import { BymaxRealtimeAdminModule, RealtimeInspectionService } from '@bymax-one/nest-realtime/admin'
+
+class TenantAdminGuard implements CanActivate {
+  canActivate(): boolean {
+    return false // your own check
+  }
+}
+
+@Controller('admin/realtime')
+@UseGuards(TenantAdminGuard)
+class RealtimeAdminController {
+  constructor(private readonly inspection: RealtimeInspectionService) {}
+
+  @Get('connections')
+  connections(@Req() request: { user: { tenantId: string } }, @Query('cursor') cursor?: string) {
+    return this.inspection.listConnections({
+      tenantId: request.user.tenantId,
+      ...(cursor === undefined ? {} : { cursor })
+    })
+  }
+}
+
+@Module({
+  // Beside BymaxRealtimeModule or BymaxRealtimeWebSocketModule, which this one reads.
+  imports: [BymaxRealtimeAdminModule.forRoot()],
+  controllers: [RealtimeAdminController]
+})
+class AdminModule {}
+```
+
+#### Options
+
+| Option                 | Default  | Meaning                                                                                        |
+| ---------------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `isGlobal`             | `false`  | Makes `RealtimeInspectionService` injectable everywhere                                        |
+| `snapshots`            | none     | Turns the cluster view on; without it every figure is this instance's                          |
+| `snapshots.client`     | required | Your own Redis client, with `hset`, `hgetall` and `hdel` (`ioredis` has this shape)            |
+| `snapshots.key`        | required | The hash that holds one field per instance, at most 512 characters. One cluster shares one key |
+| `snapshots.intervalMs` | `10000`  | How often an instance writes, an integer from 1000 to 300000. One cluster shares one value     |
+
+`forRootAsync` takes `imports`, `inject`, `useFactory` and `isGlobal`. An invalid option stops the boot with `REALTIME_INVALID_OPTIONS`.
+
+#### Methods
+
+| Method                                                                | Answers                                                                                               | Covers                     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------- |
+| `describeConfig()`                                                    | The configuration in effect, every limit and default included, and no secret                          | This instance              |
+| `getInstanceSummary()`                                                | Connections by transport, users, application rooms, capacity and `since`                              | This instance, all tenants |
+| `getClusterSummary()`                                                 | Every instance's figures added up (asynchronous)                                                      | Cluster, all tenants       |
+| `getTenantSummary({ tenantId })`                                      | One tenant's connections by transport and its users                                                   | This instance, one tenant  |
+| `listConnections({ tenantId, transport?, userId?, limit?, cursor? })` | One tenant's connections, oldest first, the address masked and the `User-Agent` cut at 200 characters | This instance, one tenant  |
+| `listRooms({ tenantId, limit?, cursor? })`                            | The rooms that hold this tenant's connections and nobody else's                                       | This instance, one tenant  |
+| `listRoomsPlatform({ prefix?, limit?, cursor? })`                     | Every room                                                                                            | This instance, all tenants |
+| `getRoom({ roomId, tenantId? })`                                      | One room's member count; with no `tenantId` it counts every tenant                                    | This instance              |
+
+In a `describeConfig()` answer, `websocket.pingIntervalMs`, `pingTimeoutMs` and `maxHttpBufferSize` are `null` when you did not set them; the Socket.IO adapter then applies 25000, 20000 and 1000000. `testEmit` answers that no test emit is configured: this subpath has none.
+
+A tenant sees its own `tenant:` room, and in a `user:` room only its own connections, so a user who is in it only under another tenant counts as `0`. A room your application named is shown to a tenant only when every member is that tenant's: asking for one that is shared answers `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE`, which tells the caller that somebody else is in a room of that name. Do not put anything secret in a room name.
+
+#### Bounds and errors
+
+`limit` is 50 when left out and at most 200; a larger one is refused, never cut down. A `tenantId` or `userId` is at most 256 characters with no control character, `prefix` at most 64 and not one of `user:`, `tenant:` or `connection:`, and a `roomId` follows the room name rules. A cursor is valid only for the method and filters that issued it.
+
+A refused call rejects with Nest's `HttpException`, so a controller that lets it escape answers the status with the body `{ statusCode, code, message, details }`. No message or detail repeats a value the caller sent.
+
+| Code                                 | Status | When                                                           |
+| ------------------------------------ | ------ | -------------------------------------------------------------- |
+| `REALTIME_ADMIN_INVALID_REQUEST`     | `400`  | A parameter's shape or content; `details.field` names it       |
+| `REALTIME_ADMIN_LIMIT_EXCEEDED`      | `400`  | `limit` above the ceiling; `details.max` is the ceiling        |
+| `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE` | `403`  | `getRoom` with a `tenantId`, on a room that is not only theirs |
+| `REALTIME_ADMIN_STORE_UNAVAILABLE`   | `503`  | `getClusterSummary` could not read the snapshot store          |
+
+#### Per instance and cluster-wide
+
+Connections and rooms live in the memory of the instance that holds them, so every listing answers with `scope: 'instance'`. Behind a load balancer, two consecutive requests may be answered by two instances and show two different room tables. Room membership across the cluster is not available.
+
+With `snapshots` set, each instance writes its totals to your Redis hash every `intervalMs`, and `getClusterSummary()` on any one of them adds them up. An instance that has not written for three intervals is left out and removed, and `isComplete` is `false` on a read that found a stale or unreadable field. The age is judged by the reader's clock, so keep the instances' clocks synchronized. In cluster scope `users` is `null`, because one user on two instances cannot be told from two users. A write that fails is logged as `REALTIME_ADMIN_SNAPSHOT_FAILED` and changes nothing about delivery.
 
 ### React Hooks
 
@@ -1221,6 +1314,7 @@ export function LiveStatus() {
 - **Receive client messages.** `RealtimeGateway` registers no message handlers, so a WebSocket client's `emit` is ignored unless you write a gateway on the namespace of `websocket.namespace`.
 - **Route by role.** There is no `emitToRole`; build a room from `ConnectionEventMeta.roles` (see [Role-scoped delivery](#role-scoped-delivery)).
 - **Configure your proxy.** SSE needs response compression and proxy buffering off and an idle timeout above `sse.heartbeatMs`; the library sends `X-Accel-Buffering: no` and `Cache-Control: no-cache, no-transform`. WebSocket with the polling fallback needs sticky sessions. See [docs/proxies-cheat-sheet.md](./docs/proxies-cheat-sheet.md).
+- **Guard your admin endpoints.** `./admin` returns data across tenants where a method takes no `tenantId`; the guard and the choice of `tenantId` are yours.
 - **Run a separate server.** It runs inside your NestJS application.
 
 ---
