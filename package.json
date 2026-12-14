@@ -202,7 +202,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-security": "^4.2.1",
     "eventsource": "^5.1.7",
-    "graphql": "^16.15.0",
+    "graphql": "^17.1.0",
     "husky": "^9.1.7",
     "ioredis": "^6.1.1",
     "ioredis-mock": "^9.0.0",
