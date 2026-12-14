@@ -5,7 +5,7 @@
  * It starts disconnected, and `connected` is true once the EventSource has opened.
  * A received message is appended with its id; a named event keeps its type.
  * The events array holds at most 100 entries. An error sets `error`.
- * The first retry opens at twice `reconnectInitialMs`; a second retry is capped at `reconnectMaxMs`.
+ * A retry waits between `reconnectInitialMs` and a ceiling that doubles up to `reconnectMaxMs`.
  * `reconnectAttempts` reaches 3 over three failures and returns to 0 when the stream opens.
  * `maxAttempts` closes the stream once reached. `reconnect()` opens a new EventSource, and unmount closes it.
  * Application event-name subscription, malformed payloads and `withCredentials` forwarding are covered too.
@@ -310,6 +310,8 @@ describe('useRealtimeSse', () => {
   it('resets the backoff counter when the connection opens successfully', async () => {
     // After a successful open, reconnectMsRef should be reset to the initial value.
     jest.useFakeTimers()
+    // The longest delay of each step, so that a ceiling that was not reset is always too late.
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0.999_999)
     renderHook(() =>
       useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 30_000 })
     )
@@ -336,16 +338,21 @@ describe('useRealtimeSse', () => {
       src.onopen?.(new Event('open'))
     })
 
-    // Next error should again use initial*2 = 2000 (not 4000).
+    // The next ceiling is initial*2 = 2000 again; without the reset it would be 4000.
     act(() => {
       emitError(lastInstance())
     })
     const instanceCountAfterSecondError = instances.length
     act(() => {
-      jest.advanceTimersByTime(2_000)
+      jest.advanceTimersByTime(1_999)
     })
-    expect(instances.length).toBeGreaterThan(instanceCountAfterSecondError)
+    expect(instances).toHaveLength(instanceCountAfterSecondError)
+    act(() => {
+      jest.advanceTimersByTime(1)
+    })
+    expect(instances).toHaveLength(instanceCountAfterSecondError + 1)
 
+    random.mockRestore()
     jest.useRealTimers()
   })
 

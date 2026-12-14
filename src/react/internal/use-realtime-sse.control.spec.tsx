@@ -303,12 +303,14 @@ describe('useRealtimeSse, reconnect control', () => {
       const { calls, resolveUrl } = pending()
       const { rerender } = mount({ resolveUrl })
       await settle()
-      calls[0]?.answer.resolve('/a')
-      await settle()
 
       rerender({ ...base, url: '/other', resolveUrl })
       await settle()
+      calls[0]?.answer.resolve('/a')
+      await settle()
 
+      expect(calls[0]?.signal.aborted).toBe(true)
+      expect(instances).toHaveLength(0)
       expect(calls[1]).toMatchObject({ attempt: 1, isReconnect: false })
     })
 
@@ -332,8 +334,12 @@ describe('useRealtimeSse, reconnect control', () => {
       await settle()
 
       const last = calls[calls.length - 1]
+      calls.forEach((call, index) => call.answer.resolve(`/call-${index}`))
+      await settle()
+
       expect(last).toMatchObject({ attempt: 1, isReconnect: false })
       expect(calls.slice(0, -1).every((call) => call.signal.aborted)).toBe(true)
+      expect(instances.map((source) => source.url)).toEqual([`/call-${calls.length - 1}`])
     })
 
     // Scenario: inline functions, a new identity on every render. Expected: no reopen, latest one used.
