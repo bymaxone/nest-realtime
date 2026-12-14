@@ -135,16 +135,7 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     2026-12-02; each budget is 30 B above.
 //     with the `./admin` subpath: internal measures 29,741 B (the per-transport and per-tenant counts, the room
 //     listing and the names that subpath reads), observability 1,220 B (the metric names it shares), shared 573 B
-//     (four error codes) and admin 6,877 B, measured on 2026-12-14; each budget is 30 B above.
-//     admin measures 7,154 B with the tenant's own count of every room, `getRoomPlatform`, the ceilings on
-//     a read of the snapshot hash and the field an instance renames after a silence, measured on
-//     2026-12-14; its budget is 30 B above.
-//     admin measures 7,197 B with the registry's records copied before the rest of the subpath sees them,
-//     measured on 2026-12-14; its budget is 30 B above.
-//     admin measures 7,216 B with a snapshot dated more than one interval ahead left out, measured on
-//     2026-12-14; its budget is 30 B above.
-//     admin measures 7,244 B with the future-date bound taken from the clock once the reply is in,
-//     measured on 2026-12-14; its budget is 30 B above.
+//     (four error codes) and admin 7,244 B, measured on 2026-12-14; each budget is 30 B above.
 //     websocket measures 11,797 B with the boot window of the Socket.IO Redis
 //     adapter's first SUBSCRIBE and PSUBSCRIBE commands: an error reply inside two seconds fails the boot with
 //     `REALTIME_REDIS_ADAPTER_FAILED`, as the SSE bus does, and the command is named in the adapter's warnings;
