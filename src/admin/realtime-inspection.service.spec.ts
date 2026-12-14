@@ -265,6 +265,66 @@ describe('RealtimeInspectionService', () => {
     expect((failure as Error).message).not.toContain('redis.internal')
   })
 
+  // The reply can be later than the question: a write made in between is not a date from the future.
+  it('counts an instance that wrote while a slow read was on its way', async () => {
+    let now = 1_000_000
+    const client = new (class extends FakeHash {
+      override hgetall(key: string): Record<string, string> {
+        now += 5_000
+        this.fields.set(
+          'other',
+          JSON.stringify({
+            instanceId: 'other',
+            connections: { total: 1, sse: 1, websocket: 0 },
+            users: 1,
+            rooms: 0,
+            at: now - 500
+          })
+        )
+        return super.hgetall(key)
+      }
+    })()
+    const { inspection } = clustered(client)
+    const clock = jest.spyOn(Date, 'now').mockImplementation(() => now)
+    try {
+      const summary = await inspection.getClusterSummary()
+      expect(summary).toMatchObject({ isComplete: true, skipped: 0 })
+      expect(summary.instances.map((instance) => instance.instanceId)).toContain('other')
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
+  // Removal is decided by the age when the read was asked for, not by how long the reply took.
+  it('keeps a field that was fresh when a slow read was asked for', async () => {
+    let now = 1_000_000
+    const client = new (class extends FakeHash {
+      override hgetall(key: string): Record<string, string> {
+        const reply = super.hgetall(key)
+        now += 5_000
+        return reply
+      }
+    })()
+    client.fields.set(
+      'other',
+      JSON.stringify({
+        instanceId: 'other',
+        connections: { total: 1, sse: 1, websocket: 0 },
+        users: 1,
+        rooms: 0,
+        at: now - 500
+      })
+    )
+    const { inspection } = clustered(client)
+    const clock = jest.spyOn(Date, 'now').mockImplementation(() => now)
+    try {
+      await inspection.getClusterSummary()
+      expect(client.fields.has('other')).toBe(true)
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
   // The store gives up after the library's hook timeout.
   it('builds its store only when snapshots are configured', () => {
     const read = jest.spyOn(SnapshotStore.prototype, 'read')

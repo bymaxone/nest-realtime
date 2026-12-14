@@ -152,16 +152,22 @@ export class SnapshotStore {
    * it is left out and removed. One that cannot be understood is left out and left where it is, since
    * it may not be this library's to delete.
    *
-   * @param now - The reader's clock, in epoch milliseconds.
+   * A field is judged stale by the age it had when the read was asked for, and future-dated by the
+   * clock once the reply is in: an instance may have written while the reply was on its way.
+   *
+   * @param now - The reader's clock when asking, in epoch milliseconds.
    * @throws Whatever the client threw, or an error when it did not answer in time.
    */
   async read(now: number): Promise<SnapshotRead> {
+    const asked = Date.now()
     const reply = await this.call('hgetall', [this.options.key])
+    const waited = Date.now() - asked
     if (typeof reply !== 'object' || reply === null) {
       throw new TypeError('the snapshot store did not answer with a hash')
     }
     const oldest = now - this.options.intervalMs * STALE_SNAPSHOT_INTERVALS
-    const { live, skipped, stale } = judge(reply, oldest, now + this.options.intervalMs)
+    const latest = now + waited + this.options.intervalMs
+    const { live, skipped, stale } = judge(reply, oldest, latest)
     // Housekeeping: the figures above already leave these out, so a failure to remove them changes
     // nothing that is answered, and the next read tries again.
     if (stale.length > 0) await runHook(() => this.remove(stale))
