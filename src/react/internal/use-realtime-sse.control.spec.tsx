@@ -3,7 +3,6 @@
  * after a failure, and what becomes of a call that was overtaken.
  * @layer react
  */
-import { StrictMode, createElement, type ReactNode } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import {
   emitError,
@@ -60,11 +59,9 @@ describe('useRealtimeSse, reconnect control', () => {
   const base: UseRealtimeSseOptions = { url: '/realtime/sse', reconnectInitialMs: 1_000 }
 
   function mount(options: Partial<UseRealtimeSseOptions> = {}, strict = false) {
-    const wrapper = ({ children }: { children: ReactNode }) =>
-      createElement(StrictMode, null, children)
     return renderHook((props: UseRealtimeSseOptions) => useRealtimeSse(props), {
       initialProps: { ...base, ...options },
-      ...(strict ? { wrapper } : {})
+      reactStrictMode: strict
     })
   }
 
@@ -333,6 +330,7 @@ describe('useRealtimeSse, reconnect control', () => {
       mount({ resolveUrl }, true)
       await settle()
 
+      expect(calls).toHaveLength(2)
       const last = calls[calls.length - 1]
       calls.forEach((call, index) => call.answer.resolve(`/call-${index}`))
       await settle()
