@@ -14,6 +14,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
+import type { RealtimeCloseReason } from './use-realtime-sse'
 
 // CRITICAL: NO static `import … 'socket.io-client'` in this file.
 // The dynamic import inside `openSocket` keeps the SSE-only bundle ≤ 4 KiB brotli.
@@ -64,6 +65,8 @@ export interface UseRealtimeWsReturn<TEvents extends Record<string, unknown>> {
   lastEvent: WsEventEntry<TEvents> | undefined
   /** Last connection error. */
   error: Error | undefined
+  /** Why the socket is not connected: `'none'`, `'error'` or `'reauthentication_failed'`. */
+  closeReason: RealtimeCloseReason
   /**
    * Full-duplex emit — WebSocket-exclusive. Absent on the SSE branch.
    *
@@ -83,6 +86,8 @@ export interface UseRealtimeWsReturn<TEvents extends Record<string, unknown>> {
 
 /** Narrowing type for the socket handle returned by socket.io-client. */
 type SocketLike = {
+  /** The server's id for this connection, while connected. */
+  id?: string | undefined
   on: (event: string, handler: (...args: unknown[]) => void) => void
   onAny: (handler: (eventName: string, payload: unknown) => void) => void
   emit: (event: string, data: unknown) => void
@@ -96,6 +101,7 @@ const MAX_EVENTS = 100
 interface SocketSinks<TEvents extends Record<string, unknown>> {
   readonly setConnected: (connected: boolean) => void
   readonly setError: (error: Error | undefined) => void
+  readonly setCloseReason: (reason: RealtimeCloseReason) => void
   readonly setEvents: Dispatch<SetStateAction<Array<WsEventEntry<TEvents>>>>
   readonly setLastEvent: (entry: WsEventEntry<TEvents>) => void
 }
@@ -110,14 +116,29 @@ function bindSocket<TEvents extends Record<string, unknown>>(
   socket: SocketLike,
   sinks: SocketSinks<TEvents>
 ): void {
+  // Whether the server said that reauthentication failed for this connection.
+  let refused = false
   socket.on('connect', () => {
+    refused = false
     sinks.setConnected(true)
     sinks.setError(undefined)
+    sinks.setCloseReason('none')
   })
-  socket.on('disconnect', () => sinks.setConnected(false))
+  // The notice reaches every connection of the user, and names the one the server drops.
+  socket.on('connection:reauthentication-failed', (notice: unknown) => {
+    const named = (notice as { connectionId?: unknown } | null | undefined)?.connectionId
+    if (named === socket.id) refused = true
+  })
+  socket.on('disconnect', () => {
+    sinks.setConnected(false)
+    sinks.setCloseReason(refused ? 'reauthentication_failed' : 'error')
+  })
   socket.on('error', (e: unknown) => sinks.setError(asError(e)))
   // Socket.IO reports a failed or refused handshake as `connect_error`, not as `error`.
-  socket.on('connect_error', (e: unknown) => sinks.setError(asError(e)))
+  socket.on('connect_error', (e: unknown) => {
+    sinks.setError(asError(e))
+    sinks.setCloseReason('error')
+  })
   socket.onAny((eventName: string, payload: unknown) => {
     const entry: WsEventEntry<TEvents> = {
       type: eventName as keyof TEvents,
@@ -220,10 +241,17 @@ function useConnectionLifecycle(
   }, [connect])
 }
 
+/** Show that no socket is open yet, with nothing to report about the one before. */
+function showPending<TEvents extends Record<string, unknown>>(sinks: SocketSinks<TEvents>): void {
+  sinks.setConnected(false)
+  sinks.setCloseReason('none')
+}
+
 /** A disabled hook: the cleanup removed the socket's listeners, so no `disconnect` reaches the state. */
 function forgetSocket<TEvents extends Record<string, unknown>>(sinks: SocketSinks<TEvents>): void {
   sinks.setConnected(false)
   sinks.setError(undefined)
+  sinks.setCloseReason('none')
 }
 
 /** The connection state of one hook instance. */
@@ -232,12 +260,13 @@ function useSocketState<TEvents extends Record<string, unknown>>() {
   const [events, setEvents] = useState<Array<WsEventEntry<TEvents>>>([])
   const [lastEvent, setLastEvent] = useState<WsEventEntry<TEvents> | undefined>(undefined)
   const [error, setError] = useState<Error | undefined>(undefined)
+  const [closeReason, setCloseReason] = useState<RealtimeCloseReason>('none')
   // One object for the life of the component: `connect` depends on it, and a new one on each render
   // would reopen the socket on each render.
   const [sinks] = useState((): SocketSinks<TEvents> => {
-    return { setConnected, setError, setEvents, setLastEvent }
+    return { setConnected, setError, setCloseReason, setEvents, setLastEvent }
   })
-  return { view: { connected, events, lastEvent, error }, sinks }
+  return { view: { connected, events, lastEvent, error, closeReason }, sinks }
 }
 
 /**
@@ -274,7 +303,7 @@ export function useRealtimeWs<TEvents extends Record<string, unknown>>(
     // Dispose any existing socket BEFORE opening a new one so reconnect() never leaks
     // the previous connection or leaves stale listeners mutating state.
     disposeSocket()
-    sinks.setConnected(false)
+    showPending(sinks)
     const wanted = claimAttempt()
     try {
       const socket = await openSocket(url, path, authTicket, authToken, websocketOnly)
@@ -282,7 +311,9 @@ export function useRealtimeWs<TEvents extends Record<string, unknown>>(
       socketRef.current = socket
       bindSocket(socket, sinks)
     } catch (e) {
-      if (wanted()) sinks.setError(asError(e))
+      if (!wanted()) return
+      sinks.setError(asError(e))
+      sinks.setCloseReason('error')
     }
   }, [
     enabled,

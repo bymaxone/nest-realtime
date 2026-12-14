@@ -1169,9 +1169,9 @@ On SSE, `closeReason`, typed `RealtimeCloseReason`, says why the stream is not o
 
 When more than one applies, the first of `stopped`, `max_attempts`, `reauthentication_failed`, `error` is reported.
 
-On WebSocket it is always `none`.
+On WebSocket only `none`, `error` and `reauthentication_failed` are reported.
 
-`reauthentication_failed` needs `reauthenticationPolicy.onFailure: 'event'`, and `sse.emitConnectionEvent` left on, since the hook learns its own id from `connection:established`. The server then sends `connection:reauthentication-failed`, with `{ reason, connectionId }`, to every connection of the user and drops the one `connectionId` names, so the hook reports it only when that is its own id. A server that sends no `connectionId` (1.4.0 or older) leaves `closeReason` at `error`.
+`reauthentication_failed` needs `reauthenticationPolicy.onFailure: 'event'`. On SSE it also needs `sse.emitConnectionEvent` left on, since the hook learns its own id from `connection:established`; on WebSocket the hook uses its socket's id. The server then sends `connection:reauthentication-failed`, with `{ reason, connectionId }`, to every connection of the user and drops the one `connectionId` names, so the hook reports it only when that is its own id. A server that sends no `connectionId` (1.4.0 or older) leaves `closeReason` at `error`.
 
 The hook's retry delay is drawn uniformly from `reconnectInitialMs` to a ceiling, so that clients dropped together do not all come back together. The ceiling is twice `reconnectInitialMs` for the first retry and doubles after each failure up to `reconnectMaxMs`; a `reconnectMaxMs` below `reconnectInitialMs` is the delay. A successful open starts over.
 

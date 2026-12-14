@@ -10,11 +10,7 @@
  * Note: `'use client'` is required for React Server Components compatibility.
  */
 'use client'
-import {
-  useRealtimeSse,
-  type RealtimeCloseReason,
-  type UseRealtimeSseOptions
-} from '../internal/use-realtime-sse'
+import { useRealtimeSse, type UseRealtimeSseOptions } from '../internal/use-realtime-sse'
 import type { RealtimeReconnectControls } from '../internal/sse-reconnect'
 import { useRealtimeWs } from '../internal/use-realtime-ws'
 
@@ -118,9 +114,8 @@ function sseOptions(opts: UseRealtimeOptions, enabled: boolean): UseRealtimeSseO
  * one matching the detected transport is active.
  *
  * The returned shape is identical across transports, but three fields are
- * transport-specific: `emit` works only on WebSocket, and on WebSocket `reconnectAttempts`
- * is always `0` and `closeReason` always `'none'`, because Socket.IO owns its own retry
- * policy and reports neither.
+ * transport-specific: `emit` works only on WebSocket; on WebSocket `reconnectAttempts` is always `0`,
+ * because Socket.IO owns its own retry policy, and `closeReason` is never `'stopped'` or `'max_attempts'`.
  *
  * @example
  * function MyComponent() {
@@ -158,7 +153,6 @@ export function useRealtime<TEvents extends Record<string, unknown> = Record<str
     return {
       transport: <'websocket'>'websocket',
       reconnectAttempts: 0,
-      closeReason: <RealtimeCloseReason>'none',
       ...wsResult
     }
   }

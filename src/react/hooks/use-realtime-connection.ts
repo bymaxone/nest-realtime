@@ -25,8 +25,8 @@ import { useRealtime, type UseRealtimeOptions } from './use-realtime'
  * hook intentionally omits the `events` array from what it returns to keep the
  * surface small and focused on connection status. `reconnectAttempts` is included
  * because a status indicator is exactly where a climbing retry count belongs — but
- * only the SSE transport reports it. On WebSocket it stays `0` and `closeReason`
- * stays `'none'`, since Socket.IO owns its retry policy and exposes neither.
+ * only the SSE transport reports it. On WebSocket it stays `0`, since Socket.IO owns
+ * its retry policy, and `closeReason` is `'none'`, `'error'` or `'reauthentication_failed'`.
  *
  * @example
  * function ConnectionStatus() {

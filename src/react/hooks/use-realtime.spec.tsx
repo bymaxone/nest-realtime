@@ -26,6 +26,7 @@ jest.mock('../internal/use-realtime-ws', () => ({
     events: [],
     lastEvent: undefined,
     error: undefined,
+    closeReason: 'none',
     emit: jest.fn(),
     reconnect: jest.fn()
   }))
@@ -231,5 +232,21 @@ describe('useRealtime — enabled and closeReason', () => {
     const { result } = renderHook(() => useRealtime({ url: 'ws://localhost' }))
 
     expect(result.current.closeReason).toBe('none')
+  })
+
+  // Scenario: the WebSocket hook reports a refusal. Expected: the caller reads it.
+  it('passes on the closeReason of the WebSocket hook', () => {
+    mockWs.mockReturnValueOnce({
+      connected: false,
+      events: [],
+      lastEvent: undefined,
+      error: undefined,
+      closeReason: 'reauthentication_failed',
+      emit: jest.fn(),
+      reconnect: jest.fn()
+    })
+    const { result } = renderHook(() => useRealtime({ url: 'ws://localhost' }))
+
+    expect(result.current.closeReason).toBe('reauthentication_failed')
   })
 })

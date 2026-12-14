@@ -20,6 +20,7 @@ const socketHandlers = new Map<string, Array<(...args: unknown[]) => void>>()
 let anyHandler: ((event: string, payload: unknown) => void) | undefined = undefined
 
 const mockSocket = {
+  id: 'own-socket',
   on: (event: string, h: (...args: unknown[]) => void) => {
     const existing = socketHandlers.get(event)
     if (existing) existing.push(h)
@@ -42,6 +43,7 @@ jest.mock('socket.io-client', () => ({ io: mockIo }))
 /** A self-contained fake socket — used to distinguish individual connections. */
 function makeFreshSocket() {
   return {
+    id: 'fresh-socket',
     on: jest.fn<void, [string, (...args: unknown[]) => void]>(),
     onAny: jest.fn<void, [(event: string, payload: unknown) => void]>(),
     emit: jest.fn<void, [string, unknown]>(),
@@ -423,5 +425,95 @@ describe('useRealtimeWs — enabled, defaults and reconnect', () => {
     })
 
     expect(mockIo.mock.calls[mockIo.mock.calls.length - 1]?.[0]).toBe('ws://b.example')
+  })
+})
+
+describe('useRealtimeWs — closeReason', () => {
+  const NOTICE = 'connection:reauthentication-failed'
+
+  /** Render the hook and report its socket as connected. */
+  async function connectedHook() {
+    const rendered = renderHook(
+      (props: { url: string; enabled: boolean }) => useRealtimeWs(props),
+      { initialProps: { url: 'ws://localhost', enabled: true } }
+    )
+    await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
+    act(() => trigger('connect'))
+    return rendered
+  }
+
+  // Scenario: the server says this socket failed reauthentication, then drops it. Expected: nothing while still
+  // connected, and the refusal as the reason of the drop.
+  it('reports reauthentication_failed when the notice names its own socket', async () => {
+    const { result } = await connectedHook()
+    act(() => trigger(NOTICE, { connectionId: 'own-socket' }))
+    expect(result.current.closeReason).toBe('none')
+    act(() => trigger('disconnect'))
+    expect(result.current.closeReason).toBe('reauthentication_failed')
+  })
+
+  // Scenario: the notice reaches every connection of the user. Expected: one that names another connection, names
+  // none or has no body leaves this drop as a plain error.
+  it.each([
+    ['another connection', { connectionId: 'other-socket' }],
+    ['no connection', { reason: 'x' }],
+    ['no body', undefined],
+    ['a null body', null]
+  ])('ignores a notice that carries %s', async (_case, payload) => {
+    const { result } = await connectedHook()
+    act(() => trigger(NOTICE, payload))
+    act(() => trigger('disconnect'))
+    expect(result.current.closeReason).toBe('error')
+  })
+
+  // Scenario: the handshake is refused or cannot be made. Expected: error.
+  it('reports error on connect_error', async () => {
+    const { result } = await connectedHook()
+    act(() => trigger('connect_error', new Error('refused')))
+    expect(result.current.closeReason).toBe('error')
+  })
+
+  // Scenario: a server `error` event on an open socket. Expected: it is not a close.
+  it('keeps none on an error event, which drops nothing', async () => {
+    const { result } = await connectedHook()
+    act(() => trigger('error', new Error('bad frame')))
+    expect(result.current.closeReason).toBe('none')
+  })
+
+  // Scenario: socket.io reconnects after a refusal. Expected: the reason clears, and the refusal is not carried
+  // into the next drop.
+  it('forgets the refusal once the socket connects again', async () => {
+    const { result } = await connectedHook()
+    act(() => trigger(NOTICE, { connectionId: 'own-socket' }))
+    act(() => trigger('disconnect'))
+    act(() => trigger('connect'))
+    expect(result.current.closeReason).toBe('none')
+    act(() => trigger('disconnect'))
+    expect(result.current.closeReason).toBe('error')
+  })
+
+  // Scenario: the application turns the hook off after a drop. Expected: nothing to report.
+  it('reports none once disabled', async () => {
+    const { result, rerender } = await connectedHook()
+    act(() => trigger('disconnect'))
+    rerender({ url: 'ws://localhost', enabled: false })
+    expect(result.current.closeReason).toBe('none')
+  })
+
+  // Scenario: the application asks for a new socket after a drop. Expected: nothing to report while it opens.
+  it('reports none while reconnect() opens a new socket', async () => {
+    const { result } = await connectedHook()
+    act(() => trigger('disconnect'))
+    await act(async () => result.current.reconnect())
+    expect(result.current.closeReason).toBe('none')
+  })
+
+  // Scenario: socket.io-client cannot open a socket at all. Expected: error.
+  it('reports error when the socket cannot be opened', async () => {
+    mockIo.mockImplementationOnce(() => {
+      throw new Error('no socket')
+    })
+    const { result } = renderHook(() => useRealtimeWs({ url: 'ws://localhost' }))
+    await waitFor(() => expect(result.current.closeReason).toBe('error'))
   })
 })
