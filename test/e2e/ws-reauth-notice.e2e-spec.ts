@@ -7,6 +7,7 @@
  */
 import 'reflect-metadata'
 import type { AddressInfo } from 'node:net'
+import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { io as ioClient } from 'socket.io-client'
 import type { Socket as ClientSocket } from 'socket.io-client'
@@ -23,9 +24,16 @@ async function until(label: string, predicate: () => boolean, timeoutMs = 5_000)
   }
 }
 
-// Scenario: two sockets of one user, and only the first fails revalidation. Expected: both receive the notice naming
-// the first socket's own id, the first receives it before its drop, and the second stays connected.
-it('names the dropped socket by the id its client holds, before dropping it', async () => {
+const clients: ClientSocket[] = []
+let app: INestApplication
+
+afterEach(async () => {
+  for (const socket of clients.splice(0)) socket.disconnect()
+  await app.close()
+})
+
+/** Boot an application whose `revalidate` refuses the sockets that joined with `drop=yes`, and answer its port. */
+async function boot(): Promise<number> {
   const module = await Test.createTestingModule({
     imports: [
       BymaxRealtimeWebSocketModule.forRoot({
@@ -41,46 +49,46 @@ it('names the dropped socket by the id its client holds, before dropping it', as
       })
     ]
   }).compile()
-  const app = module.createNestApplication()
+  app = module.createNestApplication()
   app.useWebSocketAdapter(new RealtimeIoAdapter(app))
   await app.listen(0)
-  const port = (app.getHttpServer().address() as AddressInfo).port
-  const clients: ClientSocket[] = []
+  return (app.getHttpServer().address() as AddressInfo).port
+}
 
-  const connect = async (drop: string) => {
-    const socket = ioClient(`http://localhost:${port}`, {
-      transports: ['websocket'],
-      reconnection: false,
-      query: { drop }
-    })
-    clients.push(socket)
-    const seen: unknown[] = []
-    socket.on('connection:reauthentication-failed', (notice: { connectionId: string }) => {
-      seen.push(notice.connectionId)
-    })
-    socket.on('disconnect', () => seen.push('disconnect'))
-    await new Promise<void>((resolve, reject) => {
-      socket.once('connection:established', () => resolve())
-      socket.once('connect_error', reject)
-    })
-    return { socket, seen, id: socket.id }
-  }
+/** Join, recording in order the connection each notice names and the drop of the socket itself. */
+async function connect(port: number, drop: 'yes' | 'no') {
+  const socket = ioClient(`http://localhost:${port}`, {
+    transports: ['websocket'],
+    reconnection: false,
+    query: { drop }
+  })
+  clients.push(socket)
+  const seen: unknown[] = []
+  socket.on('connection:reauthentication-failed', (notice: { connectionId: string }) => {
+    seen.push(notice.connectionId)
+  })
+  socket.on('disconnect', () => seen.push('disconnect'))
+  await new Promise<void>((resolve, reject) => {
+    socket.once('connection:established', () => resolve())
+    socket.once('connect_error', reject)
+  })
+  return { socket, seen, id: socket.id }
+}
 
-  try {
-    const dropped = await connect('yes')
-    const kept = await connect('no')
+// Scenario: two sockets of one user, and only the first fails revalidation. Expected: both receive the notice naming
+// the first socket's own id, the first receives it before its drop, and the second stays connected.
+it('names the dropped socket by the id its client holds, before dropping it', async () => {
+  const port = await boot()
+  const dropped = await connect(port, 'yes')
+  const kept = await connect(port, 'no')
 
-    await app.get(ReauthenticationService).runCycle()
-    await until(
-      'the drop and the second notice',
-      () => dropped.seen.length === 2 && kept.seen.length === 1
-    )
+  await app.get(ReauthenticationService).runCycle()
+  await until(
+    'the drop and the second notice',
+    () => dropped.seen.length === 2 && kept.seen.length === 1
+  )
 
-    expect(dropped.seen).toEqual([dropped.id, 'disconnect'])
-    expect(kept.seen).toEqual([dropped.id])
-    expect(kept.socket.connected).toBe(true)
-  } finally {
-    for (const socket of clients) socket.disconnect()
-    await app.close()
-  }
+  expect(dropped.seen).toEqual([dropped.id, 'disconnect'])
+  expect(kept.seen).toEqual([dropped.id])
+  expect(kept.socket.connected).toBe(true)
 })
