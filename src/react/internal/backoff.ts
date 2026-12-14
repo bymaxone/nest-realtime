@@ -7,11 +7,20 @@
 export const MAX_TIMER_MS = 2_147_483_647
 
 /**
- * The next reconnect delay: double the last one, never more than `maxMs`, and never more than a
+ * The next ceiling of the reconnect delay: double the last one, never more than `maxMs`, and never more than a
  * timer can run, whatever `maxMs` asks for.
  */
 export function nextBackoff(lastMs: number, maxMs: number): number {
   return Math.min(lastMs * 2, maxMs, MAX_TIMER_MS)
+}
+
+/**
+ * The delay of one retry, drawn uniformly from `initialMs` to `ceilingMs`, both included. A ceiling
+ * below `initialMs` is the delay. `Math.random` serves: the draw only spreads clients out.
+ */
+export function jitteredDelay(initialMs: number, ceilingMs: number): number {
+  const low = Math.min(initialMs, ceilingMs)
+  return low + Math.floor(Math.random() * (ceilingMs - low + 1))
 }
 
 /**

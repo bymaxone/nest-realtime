@@ -141,17 +141,23 @@ describe('useRealtime — transport detection', () => {
   it('forwards the SSE-only tuning options to the SSE hook when provided', () => {
     // Subscribing to application event names and bounding the retry policy are
     // useless unless they survive the trip through the universal hook.
+    const resolveUrl = () => '/resolved'
+    const onReconnectDecision = () => 'retry' as const
     renderHook(() =>
       useRealtime({
         url: '/realtime/sse',
         eventNames: ['order.created'],
         reconnectInitialMs: 250,
         reconnectMaxMs: 5_000,
-        maxAttempts: 3
+        maxAttempts: 3,
+        resolveUrl,
+        onReconnectDecision
       })
     )
     expect(mockSse).toHaveBeenCalledWith(
       expect.objectContaining({
+        resolveUrl,
+        onReconnectDecision,
         eventNames: ['order.created'],
         reconnectInitialMs: 250,
         reconnectMaxMs: 5_000,
@@ -168,6 +174,8 @@ describe('useRealtime — transport detection', () => {
     expect(passed).not.toHaveProperty('reconnectInitialMs')
     expect(passed).not.toHaveProperty('reconnectMaxMs')
     expect(passed).not.toHaveProperty('maxAttempts')
+    expect(passed).not.toHaveProperty('resolveUrl')
+    expect(passed).not.toHaveProperty('onReconnectDecision')
   })
 
   it('reports a zero reconnect count on the WebSocket branch', () => {

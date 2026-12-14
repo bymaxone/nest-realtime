@@ -1141,9 +1141,16 @@ Every name below is exported; the subpath says where to import it from. A type i
 | `auth`               | `{ ticket?, token? }`            | —             | **WebSocket only** — handshake credentials          |
 | `path`               | `string`                         | `/socket.io`  | **WebSocket only** — Socket.IO path                 |
 | `websocketOnly`      | `boolean`                        | `false`       | **WebSocket only** — skip long polling              |
-| `reconnectInitialMs` | `number`                         | `1000`        | **SSE only** — initial backoff                      |
+| `reconnectInitialMs` | `number`                         | `1000`        | **SSE only** — backoff floor                        |
 | `reconnectMaxMs`     | `number`                         | `30000`       | **SSE only** — backoff ceiling                      |
 | `maxAttempts`        | `number`                         | — (unlimited) | **SSE only** — give up and close after N failures   |
+
+More options, **SSE only**, give your application control of each attempt. See [A url for every attempt](#a-url-for-every-attempt).
+
+| Option                | Signature                                         | Notes                                      |
+| --------------------- | ------------------------------------------------- | ------------------------------------------ |
+| `resolveUrl`          | `({ attempt, isReconnect, signal }) => string`    | The url of the attempt; may be a `Promise` |
+| `onReconnectDecision` | `({ attempt, lastEventName, signal }) => 'retry'` | Or `'stop'`; may be a `Promise`            |
 
 > [!NOTE]
 > `emit` is WebSocket-exclusive — SSE is server → client only — and the server ignores what it sends: `RealtimeGateway` registers no message handlers, so receiving client events needs a gateway of your own, declared on the namespace of `websocket.namespace` (see [Known limits](#known-limits)). `reconnectAttempts` is always `0` on WebSocket, where Socket.IO owns the retry policy and exposes no count.
@@ -1155,13 +1162,54 @@ On SSE, `closeReason`, typed `RealtimeCloseReason`, says why the stream is not o
 | `closeReason`             | Meaning                                                        | What to do                                    |
 | ------------------------- | -------------------------------------------------------------- | --------------------------------------------- |
 | `none`                    | Open, being opened on request, or disabled                     | Nothing                                       |
-| `error`                   | The connection failed and will be retried                      | Nothing, or show that it is reconnecting      |
+| `error`                   | The attempt failed; a retry may follow                         | Nothing, or show that it is reconnecting      |
 | `reauthentication_failed` | The server dropped this connection after a failed revalidation | Sign in again, or set `enabled: false`        |
+| `stopped`                 | `onReconnectDecision` answered `'stop'`                        | Call `reconnect()` once the cause is fixed    |
 | `max_attempts`            | `maxAttempts` consecutive failures; the hook gave up           | Call `reconnect()`, for example from a button |
+
+When more than one applies, the first of `stopped`, `max_attempts`, `reauthentication_failed`, `error` is reported.
 
 On WebSocket it is always `none`.
 
 `reauthentication_failed` needs `reauthenticationPolicy.onFailure: 'event'`, and `sse.emitConnectionEvent` left on, since the hook learns its own id from `connection:established`. The server then sends `connection:reauthentication-failed`, with `{ reason, connectionId }`, to every connection of the user and drops the one `connectionId` names, so the hook reports it only when that is its own id. A server that sends no `connectionId` (1.4.0 or older) leaves `closeReason` at `error`.
+
+The hook's retry delay is drawn uniformly from `reconnectInitialMs` to a ceiling, so that clients dropped together do not all come back together. The ceiling is twice `reconnectInitialMs` for the first retry and doubles after each failure up to `reconnectMaxMs`; a `reconnectMaxMs` below `reconnectInitialMs` is the delay. A successful open starts over.
+
+#### A url for every attempt
+
+Prefer a cookie: `EventSource` sends it with `withCredentials`, and no credential reaches a url. When the stream cannot be authenticated that way, give it a **single-use, short-lived ticket**, and get a new one for each attempt with `resolveUrl`. A url is written to access logs and caches, so your server should accept a ticket once and for seconds.
+
+```tsx
+import { useRealtime } from '@bymax-one/nest-realtime/react'
+
+export function LiveStatus() {
+  const { closeReason, reconnect } = useRealtime({
+    url: '/realtime/sse',
+    resolveUrl: async ({ signal }) => {
+      const response = await fetch('/realtime/ticket', { method: 'POST', signal })
+      if (!response.ok) throw new Error(`Ticket request failed: ${response.status}`)
+      const { ticket } = (await response.json()) as { ticket: string }
+      return `/realtime/sse?ticket=${encodeURIComponent(ticket)}`
+    },
+    onReconnectDecision: async ({ lastEventName, signal }) => {
+      if (lastEventName !== 'connection:reauthentication-failed') return 'retry'
+      const refreshed = await fetch('/auth/refresh', { method: 'POST', signal })
+      return refreshed.ok ? 'retry' : 'stop'
+    }
+  })
+
+  if (closeReason === 'stopped') return <button onClick={reconnect}>Reconnect</button>
+  return null
+}
+```
+
+- `url` stays the identity of the stream: the last event id is kept under it and added to whatever `resolveUrl` returns, as `lastEventId`. A new `url` starts a new stream; a new function does not reopen anything, so inline functions are fine.
+- `resolveUrl` is called before every attempt, the first included, and never while `enabled` is `false`. `attempt` counts from 1 and starts over on a successful open. `isReconnect` is `false` only for the first attempt after mount, after `enabled` turns `true` or after `url` changes.
+- A `resolveUrl` that throws or rejects, returns anything but a non-blank string, or a url `EventSource` refuses, is a failed attempt, with `error.message` `'SSE URL resolution failed'`. For a throw or a rejection, `error.cause` is **your own value, unsanitized**: keep credentials out of it. The library never logs it, and the url your function returned is in no error and no state.
+- `onReconnectDecision` is called after a failed attempt, before the retry is scheduled, and not once `maxAttempts` is reached. `lastEventName` is the last named event of that attempt, or `null`. A throw or a rejection means `'retry'`.
+- With either option set, the hook closes a failed stream itself, so the browser never retries with a url that was already used.
+- The argument and answer types are exported: `RealtimeResolveUrlContext`, `RealtimeReconnectDecisionContext` and `RealtimeReconnectDecision`.
+- There is no built-in timeout. A call that has not answered is abandoned, and its `signal` aborted, by `reconnect()`, a new `url` or connection option, `enabled: false` or unmount; a later answer is ignored.
 
 ---
 
