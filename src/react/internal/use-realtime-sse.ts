@@ -131,9 +131,9 @@ export type SseEventEntry<TEvents extends Record<string, unknown>> = {
  * Why the SSE stream is not open.
  *
  * - `'none'`: nothing to report. The stream is open, is being opened on request, or the hook is disabled.
- * - `'error'`: the connection failed. A retry is scheduled.
+ * - `'error'`: the connection failed. A retry may follow.
  * - `'reauthentication_failed'`: the server sent `connection:reauthentication-failed` for this connection before it failed.
- *   A retry is scheduled.
+ *   A retry may follow.
  * - `'stopped'`: `onReconnectDecision` answered `'stop'`.
  * - `'max_attempts'`: `maxAttempts` consecutive attempts failed and the hook gave up.
  *

@@ -1141,7 +1141,7 @@ Every name below is exported; the subpath says where to import it from. A type i
 | `auth`               | `{ ticket?, token? }`            | —             | **WebSocket only** — handshake credentials          |
 | `path`               | `string`                         | `/socket.io`  | **WebSocket only** — Socket.IO path                 |
 | `websocketOnly`      | `boolean`                        | `false`       | **WebSocket only** — skip long polling              |
-| `reconnectInitialMs` | `number`                         | `1000`        | **SSE only** — shortest retry delay                 |
+| `reconnectInitialMs` | `number`                         | `1000`        | **SSE only** — backoff floor                        |
 | `reconnectMaxMs`     | `number`                         | `30000`       | **SSE only** — backoff ceiling                      |
 | `maxAttempts`        | `number`                         | — (unlimited) | **SSE only** — give up and close after N failures   |
 
@@ -1162,7 +1162,7 @@ On SSE, `closeReason`, typed `RealtimeCloseReason`, says why the stream is not o
 | `closeReason`             | Meaning                                                        | What to do                                    |
 | ------------------------- | -------------------------------------------------------------- | --------------------------------------------- |
 | `none`                    | Open, being opened on request, or disabled                     | Nothing                                       |
-| `error`                   | The attempt failed and a retry follows                         | Nothing, or show that it is reconnecting      |
+| `error`                   | The attempt failed; a retry may follow                         | Nothing, or show that it is reconnecting      |
 | `reauthentication_failed` | The server dropped this connection after a failed revalidation | Sign in again, or set `enabled: false`        |
 | `stopped`                 | `onReconnectDecision` answered `'stop'`                        | Call `reconnect()` once the cause is fixed    |
 | `max_attempts`            | `maxAttempts` consecutive failures; the hook gave up           | Call `reconnect()`, for example from a button |
@@ -1173,7 +1173,7 @@ On WebSocket it is always `none`.
 
 `reauthentication_failed` needs `reauthenticationPolicy.onFailure: 'event'`, and `sse.emitConnectionEvent` left on, since the hook learns its own id from `connection:established`. The server then sends `connection:reauthentication-failed`, with `{ reason, connectionId }`, to every connection of the user and drops the one `connectionId` names, so the hook reports it only when that is its own id. A server that sends no `connectionId` (1.4.0 or older) leaves `closeReason` at `error`.
 
-The delay before a retry is drawn uniformly from `reconnectInitialMs` to a ceiling, so that clients dropped together do not all come back together. The ceiling is twice `reconnectInitialMs` for the first retry and doubles after each failure up to `reconnectMaxMs`; a `reconnectMaxMs` below `reconnectInitialMs` is the delay. A successful open starts over.
+The hook's retry delay is drawn uniformly from `reconnectInitialMs` to a ceiling, so that clients dropped together do not all come back together. The ceiling is twice `reconnectInitialMs` for the first retry and doubles after each failure up to `reconnectMaxMs`; a `reconnectMaxMs` below `reconnectInitialMs` is the delay. A successful open starts over.
 
 #### A url for every attempt
 
