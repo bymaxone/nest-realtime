@@ -2333,7 +2333,7 @@ In WebSocket, client → server reserved events:
 | `REALTIME_REPLAY_BUFFER_MISS`        | `Last-Event-ID` not in the buffer (gap)                                                            | Replay via `IOfflineQueueStorage` if configured; otherwise the gap is unrecoverable and events before the buffer window are lost        |
 | `REALTIME_ADMIN_INVALID_REQUEST`     | `./admin`: a parameter's shape or content is not accepted                                          | 400                                                                                                                                     |
 | `REALTIME_ADMIN_LIMIT_EXCEEDED`      | `./admin`: a numeric ceiling was passed (`details.max`)                                            | 400                                                                                                                                     |
-| `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE` | `./admin`: the room is, or holds, another tenant's                                                 | 403                                                                                                                                     |
+| `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE` | `./admin`: the room is not only the tenant's                                                       | 403                                                                                                                                     |
 | `REALTIME_ADMIN_STORE_UNAVAILABLE`   | `./admin`: the snapshot store could not be read                                                    | 503                                                                                                                                     |
 
 ---

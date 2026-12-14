@@ -11,7 +11,7 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 - **`./admin` subpath: read-only inspection for an application's own admin endpoints.** `BymaxRealtimeAdminModule` and `RealtimeInspectionService` answer the configuration in effect, the connections and rooms of an instance or of one tenant, and, with a Redis hash of your own, totals across instances. It ships no controller and no authorization.
   - **Apply to a derived backend:** nothing to change. A backend that adds the module must put its own guard in front and take `tenantId` from the authenticated principal.
-- **Four error codes, `REALTIME_ADMIN_INVALID_REQUEST`, `_LIMIT_EXCEEDED`, `_TARGET_OUT_OF_SCOPE` and `_STORE_UNAVAILABLE`,** and the log event `REALTIME_ADMIN_SNAPSHOT_FAILED`.
+- **Error codes `REALTIME_ADMIN_INVALID_REQUEST`, `_LIMIT_EXCEEDED`, `_TARGET_OUT_OF_SCOPE` and `_STORE_UNAVAILABLE`,** and the log event `REALTIME_ADMIN_SNAPSHOT_FAILED`.
   - **Apply to a derived backend:** nothing to change, unless it switches exhaustively over `REALTIME_ERROR_CODES` or `REALTIME_LOG_EVENTS`.
 
 ### Changed
