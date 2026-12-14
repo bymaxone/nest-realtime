@@ -7,6 +7,20 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+### Added
+
+- **`enabled` option for `useRealtime`, `useRealtimeConnection` and `RealtimeProvider`.** `false` closes the connection and opens none, on both transports.
+  - **Apply to a derived backend:** nothing to change.
+- **`closeReason` on the hooks' result,** typed `RealtimeCloseReason`. On WebSocket it is always `'none'`.
+  - **Apply to a derived backend:** nothing to change, unless a test double of the hooks' result must now include the field.
+- **`connectionId` in the payload of `connection:reauthentication-failed`,** beside `reason`. The notice reaches every connection of the user, and `connectionId` names the one being dropped, so no other hook reports `'reauthentication_failed'`.
+  - **Apply to a derived backend:** nothing to change, unless a test asserts the exact payload.
+
+### Changed
+
+- **SSE: `connected` is `false` between closing one stream and the opening of the next,** for example after `url` changes or on `reconnect()`. It used to stay `true` until the new stream opened or failed.
+  - **Apply to a derived backend:** nothing to change.
+
 ## [1.4.0] - 2026-12-13
 
 ### Changed

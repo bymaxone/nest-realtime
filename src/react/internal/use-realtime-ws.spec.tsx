@@ -91,6 +91,18 @@ describe('useRealtimeWs', () => {
     expect(result.current.connected).toBe(false)
   })
 
+  it('is not connected on any render before the socket connects', async () => {
+    // A first render that says connected would tell the application a stream is up before one exists.
+    const rendered: boolean[] = []
+    renderHook(() => {
+      const state = useRealtimeWs({ url: 'ws://localhost' })
+      rendered.push(state.connected)
+      return state
+    })
+    await waitFor(() => expect(mockIo).toHaveBeenCalledTimes(1))
+    expect(rendered).not.toContain(true)
+  })
+
   it('accumulates events via onAny and updates lastEvent', async () => {
     // Events fired through onAny are appended to the accumulated array.
     const { result } = renderHook(() => useRealtimeWs({ url: 'ws://localhost' }))

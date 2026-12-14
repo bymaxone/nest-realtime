@@ -1748,7 +1748,10 @@ setInterval(async () => {
     const stillValid = (await this.auth.revalidate?.(conn.connectionId, conn.originalAuth)) ?? true
     if (!stillValid) {
       if (policy.onFailure === 'event') {
-        await this.emitToUser(conn.userId, 'connection:reauthentication-failed', {})
+        await this.emitToUser(conn.userId, 'connection:reauthentication-failed', {
+          reason: 'REALTIME_REAUTHENTICATION_FAILED',
+          connectionId: conn.connectionId
+        })
       }
       await this.disconnect(conn.connectionId, 'REAUTHENTICATION_FAILED')
       this.hooks?.onReauthenticationFailed?.(conn)
@@ -2296,7 +2299,7 @@ Canonical events reserved by the lib (do not use these names for custom events):
 | Event                                | When                                                                                                 | Payload                                                  | Direction                           |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------- |
 | `connection:established`             | After successful auth                                                                                | `{ connectionId: string, traits: AuthenticationResult }` | server → client                     |
-| `connection:reauthentication-failed` | Periodic re-auth failed                                                                              | `{ reason: string }`                                     | server → client (before disconnect) |
+| `connection:reauthentication-failed` | Periodic re-auth failed                                                                              | `{ reason: string, connectionId: string }`               | server → client (before disconnect) |
 | `connection:credential-expiring`     | _Reserved (not emitted in v0.1 — no expiry-detection mechanism yet)_                                 | `{ expiresAt: string }`                                  | server → client                     |
 | `room:joined`                        | _Reserved (not emitted in v0.1 — `joinRoom` does not yet emit it)_                                   | `{ roomId: string }`                                     | server → client                     |
 | `room:left`                          | _Reserved (not emitted in v0.1 — `leaveRoom` does not yet emit it)_                                  | `{ roomId: string }`                                     | server → client                     |
@@ -2304,7 +2307,7 @@ Canonical events reserved by the lib (do not use these names for custom events):
 
 > `presence:online` / `presence:offline` are likewise reserved and never emitted by the library: `IPresenceStorage` (§5.6) is a contract the application drives and `usePresence` only listens.
 >
-> The SSE **heartbeat** is a `: keepalive` comment (§6.1), **not** a named event — it never reaches `addEventListener` and so is not listed here. Events marked _Reserved_ are names the lib owns (so consumers must not reuse them) but does not yet emit in v0.1; emitting `room:joined`/`room:left` from `joinRoom`/`leaveRoom` is a candidate for a later minor version. The `connection:reauthentication-failed` payload is `{ reason: string }` consistently in §8.3 and here.
+> The SSE **heartbeat** is a `: keepalive` comment (§6.1), **not** a named event — it never reaches `addEventListener` and so is not listed here. Events marked _Reserved_ are names the lib owns (so consumers must not reuse them) but does not yet emit in v0.1; emitting `room:joined`/`room:left` from `joinRoom`/`leaveRoom` is a candidate for a later minor version. `connection:reauthentication-failed` reaches every connection of the user; `connectionId` names the one being dropped.
 
 In WebSocket, client → server reserved events:
 
