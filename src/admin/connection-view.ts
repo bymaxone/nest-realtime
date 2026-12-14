@@ -2,7 +2,7 @@
  * @fileoverview One connection as the admin subpath shows it, built field by field.
  * @layer utils
  */
-import type { ConnectionRecord } from '@bymax-one/nest-realtime/internal'
+import type { ConnectionFacts } from './admin-reads'
 import { MAX_USER_AGENT_LENGTH } from './admin.constants'
 import type { ConnectionView } from './admin.interface'
 import { maskIp } from './mask-ip'
@@ -14,13 +14,13 @@ function truncated(userAgent: string): string {
 }
 
 /**
- * The view of a registry record. Fields are copied by name, so that what the record holds about the
- * authentication (roles, metadata, the raw address) cannot reach a response by being added to it.
+ * The view of a connection. Fields are copied by name, so that the raw address cannot reach a
+ * response by being added to it.
  *
- * @param record - The registry's record.
+ * @param record - What was read of the registry's record.
  * @param rooms - How many rooms the connection is in.
  */
-export function connectionView(record: ConnectionRecord, rooms: number): ConnectionView {
+export function connectionView(record: ConnectionFacts, rooms: number): ConnectionView {
   return {
     connectionId: record.connectionId,
     userId: record.userId,

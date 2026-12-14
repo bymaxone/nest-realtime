@@ -3,7 +3,8 @@
  * @layer infrastructure
  *
  * The registries, the realtime service and the bus can all change something. Nothing else in this
- * subpath names them, and here each is only read: `check:admin-readonly` holds both.
+ * subpath names them, and here each is only read: `check:admin-readonly` holds both. A registry
+ * record holds the connection's stream, so only a copy of what the views show leaves this file.
  */
 import { Inject, Injectable } from '@nestjs/common'
 import {
@@ -15,6 +16,27 @@ import {
 } from '@bymax-one/nest-realtime/internal'
 import type { ConnectionRecord, IRealtimePubSub } from '@bymax-one/nest-realtime/internal'
 import type { AdminTransport } from './admin.interface'
+
+/** What the subpath reads of a connection: no stream, no teardown signal, no authentication. */
+export type ConnectionFacts = Readonly<
+  Pick<
+    ConnectionRecord,
+    'connectionId' | 'userId' | 'tenantId' | 'transport' | 'ip' | 'userAgent' | 'connectedAt'
+  >
+>
+
+/** A record copied field by field. */
+function facts(record: ConnectionRecord): ConnectionFacts {
+  return {
+    connectionId: record.connectionId,
+    userId: record.userId,
+    tenantId: record.tenantId,
+    transport: record.transport,
+    ip: record.ip,
+    userAgent: record.userAgent,
+    connectedAt: new Date(record.connectedAt)
+  }
+}
 
 /** Reads of the connection and room registries, and of the state of the bus. */
 @Injectable()
@@ -47,18 +69,19 @@ export class RealtimeReads {
   }
 
   /** One connection, or `undefined`. */
-  connection(connectionId: string): ConnectionRecord | undefined {
-    return this.registry.get(connectionId)
+  connection(connectionId: string): ConnectionFacts | undefined {
+    const record = this.registry.get(connectionId)
+    return record === undefined ? undefined : facts(record)
   }
 
   /** The connections of one tenant, of one transport when given. */
-  connectionsOfTenant(tenantId: string, transport?: AdminTransport): ConnectionRecord[] {
-    return this.registry.byTenant(tenantId, transport)
+  connectionsOfTenant(tenantId: string, transport?: AdminTransport): ConnectionFacts[] {
+    return this.registry.byTenant(tenantId, transport).map(facts)
   }
 
   /** The connections of one user, across tenants. */
-  connectionsOfUser(userId: string): ConnectionRecord[] {
-    return this.registry.byUser(userId)
+  connectionsOfUser(userId: string): ConnectionFacts[] {
+    return this.registry.byUser(userId).map(facts)
   }
 
   /** Every room with a member on this instance. */

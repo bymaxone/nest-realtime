@@ -10,12 +10,13 @@
  *    `export *`, dynamic `import` or `require`, and none of {@link GLOBALS} is named.
  * 2. From the internal bundle only the names in {@link INTERNAL} are imported, under their own
  *    names.
- * 3. The names in {@link PORT_NAMES} appear in {@link SITE} only. There the constructor takes the
+ * 3. The names in {@link PORT_NAMES}, the registry's record among them, appear in {@link SITE} only. There the constructor takes the
  *    ports under their held names, and each is reached through `this` alone, to call one of its
  *    reads or, for the bus, as the left of `instanceof`.
  * 4. No public method of the classes in {@link PORTS}, other than a read, is accessed or
  *    destructured. The methods are read from the class declarations, so a method added to one is
  *    refused until it is listed here. A member of an array literal is the array's and not a port's.
+ *    Nor are the members of a record in {@link HANDLES}, which send to or close a connection.
  * 5. There is one command site: {@link COMMAND_SITE}. Its `call` method alone calls
  *    `callHostMethod`, on `this.options.client` and with its own `method` parameter, and `call` is
  *    only used as `this.call` with one of {@link COMMANDS} written as a literal. Nothing else
@@ -66,7 +67,17 @@ const GLOBALS = new Set([
   'globalThis',
   'process'
 ])
-const HOST_OPTIONS = new Set(['authenticator', 'offlineQueue', 'pubsub', 'redisAdapter'])
+const HOST_OPTIONS = new Set([
+  'authenticator',
+  'hooks',
+  'offlineQueue',
+  'presence',
+  'pubsub',
+  'redisAdapter',
+  'tenantResolver'
+])
+/** The members of a registry record that send to or close its connection. */
+const HANDLES = ['subject', 'close$']
 const GUARDED = new Set(['call', 'client', ...HOST_OPTIONS])
 
 const EQUALITIES = new Set([
@@ -96,6 +107,7 @@ const PORTS = [
 ]
 const PORT_NAMES = new Set([
   ...PORTS.map((port) => port.type),
+  'ConnectionRecord',
   'IRealtimePubSub',
   'InMemoryPubSub',
   'REALTIME_PUBSUB_TOKEN'
@@ -104,7 +116,6 @@ const INTERNAL = new Set([
   ...PORT_NAMES,
   'ADMISSION_ROOM_LIMITS',
   'BymaxRealtimeModuleOptions',
-  'ConnectionRecord',
   'DEFAULT_AUTHENTICATE_TIMEOUT_MS',
   'DEFAULT_HOOK_TIMEOUT_MS',
   'DEFAULT_MAX_CONNECTIONS',
@@ -157,11 +168,12 @@ function methodsOf(root, { file, type }) {
   return names
 }
 
-/** The methods of the ports that nothing in the subpath may name in an access. */
+/** The stream handles and the methods of the ports that nothing in the subpath may name in an access. */
 function refusedMethods(root) {
-  return new Set(
-    PORTS.flatMap((port) => methodsOf(root, port).filter((name) => !port.reads.includes(name)))
-  )
+  return new Set([
+    ...HANDLES,
+    ...PORTS.flatMap((port) => methodsOf(root, port).filter((name) => !port.reads.includes(name)))
+  ])
 }
 
 /** The member an access or a destructuring names, when the node is one. */

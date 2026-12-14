@@ -115,6 +115,30 @@ const BYPASSES = [
     line("import { x } from './..'"),
     /imports \.\/\.\./
   ],
+  ...[
+    ['an event sent through a held stream', 'r.subject?.next(e)', /reaches subject/],
+    ['a held stream completed by a literal key', "r['subject'].complete()", /reaches subject/],
+    ['a held stream taken by destructuring', 'const { subject } = r', /reaches subject/],
+    ['a connection closed through its signal', 'r.close$?.next()', /reaches close\$/]
+  ].map(([name, code, expected]) => [name, OTHER, line(code), expected]),
+  [
+    'a stream reached where the ports are held',
+    SITE,
+    method("this.registry.get('c')?.subject?.next()"),
+    /reaches subject/
+  ],
+  [
+    'a registry record named outside its site',
+    OTHER,
+    line('let kept: ConnectionRecord'),
+    /names ConnectionRecord/
+  ],
+  ...['hooks', 'presence', 'tenantResolver'].map((member) => [
+    `a call through the host's ${member}`,
+    CONFIG,
+    line(`export const f = (o: any) => o.${member}.call()`),
+    new RegExp(`uses ${member} of the host's options`)
+  ]),
   ['a dynamic import', OTHER, line("void import('./cursor')"), /at run time/],
   ['a global', OTHER, line("void fetch('http://x')"), /names fetch/],
   [
