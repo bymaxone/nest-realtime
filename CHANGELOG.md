@@ -11,8 +11,8 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 - **`resolveUrl` option on the SSE branch of the React hooks,** called before every connection attempt for that attempt's url, so that a client can put a fresh single-use ticket on each one. It receives `{ attempt, isReconnect, signal }`.
   - **Apply to a derived backend:** nothing to change. A backend that starts issuing tickets must accept each one once.
-- **`onReconnectDecision` option on the SSE branch,** called after a failed attempt with `{ attempt, lastEventName, signal }`; `'stop'` closes the stream, and `closeReason` is then `'stopped'`, a new member of `RealtimeCloseReason`.
-  - **Apply to a derived backend:** nothing to change, unless a client switches over `RealtimeCloseReason` and must now handle `'stopped'`.
+- **`onReconnectDecision` option on the SSE branch,** called after a failed attempt with `{ attempt, lastEventName, signal }`; `'stop'` closes the stream, and `closeReason` is then `'stopped'`.
+  - **Apply to a derived backend:** nothing to change.
 
 - **`enabled` option for `useRealtime`, `useRealtimeConnection` and `RealtimeProvider`.** `false` closes the connection and opens none, on both transports.
   - **Apply to a derived backend:** nothing to change.

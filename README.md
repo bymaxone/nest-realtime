@@ -1145,7 +1145,7 @@ Every name below is exported; the subpath says where to import it from. A type i
 | `reconnectMaxMs`     | `number`                         | `30000`       | **SSE only** — backoff ceiling                      |
 | `maxAttempts`        | `number`                         | — (unlimited) | **SSE only** — give up and close after N failures   |
 
-Two more options, both **SSE only**, give your application control of each attempt. See [A url for every attempt](#a-url-for-every-attempt).
+More options, **SSE only**, give your application control of each attempt. See [A url for every attempt](#a-url-for-every-attempt).
 
 | Option                | Signature                                         | Notes                                      |
 | --------------------- | ------------------------------------------------- | ------------------------------------------ |
@@ -1204,7 +1204,7 @@ export function LiveStatus() {
 ```
 
 - `url` stays the identity of the stream: the last event id is kept under it and added to whatever `resolveUrl` returns, as `lastEventId`. A new `url` starts a new stream; a new function does not reopen anything, so inline functions are fine.
-- `resolveUrl` is called before every attempt, the first included, and never while `enabled` is `false`. `attempt` counts from 1 since the last successful open. `isReconnect` is `false` only for the first attempt after mount, after `enabled` turns `true` or after `url` changes.
+- `resolveUrl` is called before every attempt, the first included, and never while `enabled` is `false`. `attempt` counts from 1 and starts over on a successful open. `isReconnect` is `false` only for the first attempt after mount, after `enabled` turns `true` or after `url` changes.
 - A `resolveUrl` that throws or rejects, or returns a url `EventSource` refuses, is a failed attempt, with `error.message` `'SSE URL resolution failed'`. For a throw or a rejection, `error.cause` is **your own value, unsanitized**: keep credentials out of it. The library never logs it, and the url your function returned is in no error and no state.
 - `onReconnectDecision` is called after a failed attempt, before the retry is scheduled, and not once `maxAttempts` is reached. `lastEventName` is the last named event of that attempt, or `null`. A throw or a rejection means `'retry'`.
 - With either option set, the hook closes a failed stream itself, so the browser never retries with a url that was already used.

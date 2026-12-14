@@ -13,7 +13,7 @@ import { jitteredDelay, nextBackoff, validDelay } from './backoff'
 
 /** What `resolveUrl` is told about the attempt it is asked a url for. */
 export interface RealtimeResolveUrlContext {
-  /** The attempt about to be made, counted from 1 since the last successful open. */
+  /** The attempt about to be made, counted from 1; a successful open starts over. */
   attempt: number
   /** `false` only for the first attempt after mount, after `enabled` turns true or after `url` changes. */
   isReconnect: boolean
@@ -23,7 +23,7 @@ export interface RealtimeResolveUrlContext {
 
 /** What `onReconnectDecision` is told about the failure it decides on. */
 export interface RealtimeReconnectDecisionContext {
-  /** The attempt that a `'retry'` would make, counted from 1 since the last successful open. */
+  /** The attempt that a `'retry'` would make, counted from 1; a successful open starts over. */
   attempt: number
   /**
    * The name of the last named event of the failed attempt, or `null` when there was none. A
