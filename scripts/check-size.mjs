@@ -147,6 +147,8 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     2026-12-13; its budget is 30 B above.
 //     react measures 3,957 B with `resolveUrl`, `onReconnectDecision`, the abort of an overtaken call and
 //     the random retry delay (671 B), measured on 2026-12-13; its budget is 30 B above.
+//     react measures 4,040 B with the `closeReason` of the WebSocket transport (83 B), measured on
+//     2026-12-14; its budget is 30 B above.
 //
 // What an SSE application pays on the server is `server` + `internal`, since the
 // root imports the shared runtime rather than inlining it: two bundles, one
@@ -166,7 +168,7 @@ const BUDGETS = [
     brotli: 1_195
   },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 520 },
-  { name: 'react (hooks + provider, SSE-only base)', path: 'dist/react/index.mjs', brotli: 3_987 }
+  { name: 'react (hooks + provider, SSE-only base)', path: 'dist/react/index.mjs', brotli: 4_070 }
 ]
 
 // The Socket.IO stack must not be reachable from anything an SSE application

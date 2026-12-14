@@ -128,7 +128,7 @@ export type SseEventEntry<TEvents extends Record<string, unknown>> = {
 }
 
 /**
- * Why the SSE stream is not open.
+ * Why the connection is not open. On WebSocket only `'none'`, `'error'` and `'reauthentication_failed'` are reported.
  *
  * - `'none'`: nothing to report. The stream is open, is being opened on request, or the hook is disabled.
  * - `'error'`: the connection failed. A retry may follow.

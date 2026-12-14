@@ -7,6 +7,11 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+### Changed
+
+- **WebSocket: the React hooks report `closeReason`.** A dropped or refused socket gives `'error'`, and `'reauthentication_failed'` when the server's notice names that socket. It used to be `'none'` always.
+  - **Apply to a derived backend:** nothing to change, unless the application reads `closeReason` as an SSE-only signal.
+
 ## [1.4.1] - 2026-12-14
 
 ### Added
