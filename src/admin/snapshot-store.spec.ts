@@ -200,10 +200,17 @@ describe('SnapshotStore', () => {
     const client = new FakeHash()
     client.fields.set('edge', JSON.stringify(snapshot('edge', 11_000)))
     client.fields.set('ahead', JSON.stringify(snapshot('ahead', 11_001)))
-    await expect(storeOver(client).read(10_000)).resolves.toEqual({
-      live: [snapshot('edge', 11_000)],
-      skipped: 1
-    })
+    const store = storeOver(client)
+    // The bound grows by the time the reply takes: hold the clock so the edge is exact.
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(10_000)
+    try {
+      await expect(store.read(10_000)).resolves.toEqual({
+        live: [snapshot('edge', 11_000)],
+        skipped: 1
+      })
+    } finally {
+      clock.mockRestore()
+    }
     expect(client.fields.size).toBe(2)
     expect(client.calls).toEqual(['hgetall'])
   })
