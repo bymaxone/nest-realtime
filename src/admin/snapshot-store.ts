@@ -21,7 +21,7 @@ export type StoredSnapshot = Omit<ClusterInstance, 'isSelf'>
 export interface SnapshotRead {
   /** The snapshots that are fresh and well formed. */
   readonly live: readonly StoredSnapshot[]
-  /** Fields left out: stale, not understood, or past a ceiling. */
+  /** Fields left out of `live`. */
   readonly skipped: number
 }
 

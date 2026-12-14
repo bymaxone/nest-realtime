@@ -59,10 +59,7 @@
     "WebSocketRealtimeModuleOptions",
     "WebSocketTransport"
   ],
-  "./observability": [
-    "RealtimeMetrics",
-    "RealtimePubSubHealthIndicator"
-  ],
+  "./observability": ["RealtimeMetrics", "RealtimePubSubHealthIndicator"],
   "./admin": [
     "AdminPage",
     "AdminSnapshotOptions",

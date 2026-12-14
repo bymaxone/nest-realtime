@@ -134,7 +134,7 @@ export interface ClusterSummary {
   readonly scope: 'cluster' | 'instance'
   /** `false` when this read left a field of the snapshot hash out. */
   readonly isComplete: boolean
-  /** Fields left out: stale, not understood, or past the ceiling on a read. */
+  /** Fields of the snapshot hash this read left out of the figures. */
   readonly skipped: number
   readonly instances: readonly ClusterInstance[]
   readonly connections: ConnectionTotals
