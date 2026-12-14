@@ -42,7 +42,8 @@ describe('useRealtimeSse, reconnect control', () => {
     setEventSource(
       class extends EventSourceMock {
         constructor(url: string, opts?: EventSourceInit) {
-          if (url.startsWith('http://bad host')) throw new SyntaxError(`Cannot open ${url}`)
+          // The browser turns whatever it is given into a string: it throws for none of these.
+          if (String(url).startsWith('http://bad host')) throw new SyntaxError(`Cannot open ${url}`)
           super(url, opts)
           instances.push(this)
         }
@@ -198,6 +199,36 @@ describe('useRealtimeSse, reconnect control', () => {
       expect(resolveUrl).toHaveBeenCalledTimes(2)
       expect(result.current.reconnectAttempts).toBe(2)
     })
+
+    // Scenario: resolveUrl answers without a url. `EventSource` would take each as a relative url and
+    // open `/undefined`, `/null` or the page itself. Expected: a failed attempt and no stream.
+    it.each([
+      ['undefined', undefined],
+      ['null', null],
+      ['an empty string', '']
+    ])(
+      'counts an answer that is %s as a failed attempt and opens nothing',
+      async (_name, answer) => {
+        const calls: RealtimeResolveUrlContext[] = []
+        const resolveUrl = jest
+          .fn()
+          .mockImplementation(async (context: RealtimeResolveUrlContext) => {
+            calls.push(context)
+            return answer
+          })
+        const { result } = mount({ resolveUrl })
+        await settle()
+
+        expect(instances).toHaveLength(0)
+        expect(result.current.error?.message).toBe('SSE URL resolution failed')
+        expect(result.current.error).not.toHaveProperty('cause')
+        expect(result.current.reconnectAttempts).toBe(1)
+        expect(result.current.closeReason).toBe('error')
+
+        await advance(2_000)
+        expect(calls[1]).toMatchObject({ attempt: 2, isReconnect: true })
+      }
+    )
 
     // Scenario: the resolved url cannot be opened, and the browser's error quotes it. Expected: the
     // ticket is in no error, no cause and no state.
@@ -362,6 +393,18 @@ describe('useRealtimeSse, reconnect control', () => {
       await settle()
 
       expect(calls[1]).toMatchObject({ attempt: 1, isReconnect: false })
+    })
+
+    // Scenario: a stream opened from `url` alone, then resolveUrl is set. Expected: its first call
+    // is a reconnection.
+    it('counts a stream opened without resolveUrl as an attempt', async () => {
+      const { calls, resolveUrl } = tickets()
+      const { rerender } = mount()
+
+      rerender({ ...base, resolveUrl, eventNames: ['order.created'] })
+      await settle()
+
+      expect(calls[0]).toMatchObject({ attempt: 1, isReconnect: true })
     })
 
     // Scenario: an option changes while the first call hangs. Expected: a call nobody answered is no

@@ -382,7 +382,6 @@ function attachSource<TEvents extends Record<string, unknown>>(
   retry: () => void,
   url: string
 ): void {
-  context.attemptedUrlRef.current = opts.url
   // A new EventSource has seen no event, so it sends no `Last-Event-ID`: the last id seen on this
   // stream goes in the query instead.
   const source = new EventSource(withLastEventId(url, context.lastIdRef.current?.id), {
@@ -435,6 +434,7 @@ function openStream<TEvents extends Record<string, unknown>>(
 
   const { resolveUrl } = context.latestRef.current
   if (resolveUrl === undefined) {
+    context.attemptedUrlRef.current = opts.url
     attachSource(context, opts, extraEventNames, retry, opts.url)
     return
   }
@@ -444,7 +444,10 @@ function openStream<TEvents extends Record<string, unknown>>(
     () => resolveUrl({ attempt, isReconnect, signal }),
     signal,
     (url) => {
+      context.attemptedUrlRef.current = opts.url
       try {
+        // `EventSource` would open `undefined`, `null` or '' as a url relative to the page.
+        if (typeof url !== 'string' || url === '') throw new TypeError(URL_FAILED)
         attachSource(context, opts, extraEventNames, retry, url)
       } catch {
         // The browser's error quotes the url, so it is not kept as the cause.
