@@ -1207,7 +1207,7 @@ A tenant sees its own `tenant:` room, and in a `user:` room only its own connect
 
 #### Bounds and errors
 
-`limit` is 50 when left out and at most 200; a larger one is refused, never cut down. A `tenantId` or `userId` is at most 256 characters with no control character, `prefix` at most 64 and not starting with `user:`, `tenant:` or `connection:`. A cursor is valid only for the method and filters that issued it.
+`limit` is 50 when left out and at most 200; a larger one is refused, never cut down. A `tenantId` or `userId` is at most 256 characters with no control character, `prefix` at most 64 and not starting with `user:`, `tenant:` or `connection:`. A cursor is valid only for the method and filters that issued it. Rooms are listed in name order; names longer than 256 characters that share their first 256 are in no order you can rely on, and each is still listed once.
 
 A call refused with `400` or `403` rejects with Nest's `HttpException`, so a controller that lets it escape answers the status with the body `{ statusCode, code, message, details }`. No message or detail repeats a value the caller sent.
 

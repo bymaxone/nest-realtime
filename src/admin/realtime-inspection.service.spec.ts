@@ -141,6 +141,32 @@ describe('RealtimeInspectionService', () => {
     )
   })
 
+  // A room name has no length limit, and a listing has to accept every cursor it issues: names far
+  // over the cursor ceiling, sharing their first characters, are each listed once, page by page.
+  it('pages through rooms whose names are longer than a cursor may be', () => {
+    const shared = 'é'.repeat(5_000)
+    const long = [`${shared}-1`, `${shared}-2`, `${shared}-3`]
+    const { inspection } = service([
+      { connectionId: 'c1', userId: 'u1', tenantId: 'a', rooms: ['r-a', ...long] }
+    ])
+    type Page = ReturnType<typeof inspection.listRoomsPlatform>
+    const walk = (list: (params: { limit: number; cursor?: string }) => Page) => {
+      const seen: string[] = []
+      let cursor: string | undefined
+      do {
+        const page = list({ limit: 1, ...(cursor === undefined ? {} : { cursor }) })
+        seen.push(...page.items.map((room) => room.roomId))
+        cursor = page.nextCursor ?? undefined
+      } while (cursor !== undefined && seen.length <= 10)
+      return seen
+    }
+    const expected = ['r-a', 'tenant:a', 'user:u1', ...long].sort()
+    expect(walk((params) => inspection.listRoomsPlatform(params)).sort()).toEqual(expected)
+    expect(walk((params) => inspection.listRooms({ tenantId: 'a', ...params })).sort()).toEqual(
+      expected
+    )
+  })
+
   // With a tenant the answer is scoped and refuses what is not the tenant's; without, it is platform-wide.
   it('answers one room', () => {
     const { inspection } = service()

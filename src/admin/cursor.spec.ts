@@ -2,7 +2,15 @@
  * @fileoverview Unit tests for keyset cursors.
  * @layer utils
  */
-import { compareKeys, decodeCursor, encodeCursor, pageAfter } from './cursor'
+import { MAX_CURSOR_LENGTH } from './admin.constants'
+import {
+  ROOM_KEY_SHAPE,
+  compareKeys,
+  decodeCursor,
+  encodeCursor,
+  pageAfter,
+  roomKey
+} from './cursor'
 
 const SCOPE = ['listConnections', 't1', null]
 const SHAPE = ['number', 'string'] as const
@@ -62,6 +70,25 @@ describe('cursor', () => {
     expect(compareKeys([2, 'a'], [1, 'b'])).toBeGreaterThan(0)
     expect(compareKeys([1, 'B'], [1, 'a'])).toBeLessThan(0)
     expect(compareKeys([1, 'a'], [1, 'a'])).toBe(0)
+  })
+
+  // Whatever the name is made of, its key fits in a cursor the listing accepts back.
+  it.each(['a', 'é', '\u0001', '"', '😀', '\ud800'])('issues an accepted cursor for %j', (unit) => {
+    const key = roomKey(unit.repeat(20_000))
+    const cursor = encodeCursor(SCOPE, key)
+    expect(cursor.length).toBeLessThanOrEqual(MAX_CURSOR_LENGTH)
+    expect(decodeCursor(cursor, SCOPE, ROOM_KEY_SHAPE)).toEqual(key)
+  })
+
+  // Distinct names have distinct keys, past the length the key holds of them and after the name
+  // that is exactly that long.
+  it('keys long room names apart', () => {
+    const held = 'r'.repeat(256)
+    const names = [held, `${held}a`, `${held}b`, `${held}\ud800`, `${held}\ud801`]
+    const keys = names.map(roomKey)
+    expect(new Set(keys.map((key) => JSON.stringify(key))).size).toBe(names.length)
+    expect(keys.every((key) => compareKeys(roomKey(held), key) <= 0)).toBe(true)
+    expect(roomKey('r-a')).toEqual(['r-a', ''])
   })
 
   // Pages partition the items: no repeat, no gap, and the last one has no cursor.

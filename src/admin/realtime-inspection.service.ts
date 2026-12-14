@@ -36,7 +36,7 @@ import type {
 } from './admin.interface'
 import { RealtimeReads } from './admin-reads'
 import { connectionView } from './connection-view'
-import { decodeCursor, pageAfter } from './cursor'
+import { decodeCursor, pageAfter, ROOM_KEY_SHAPE, roomKey } from './cursor'
 import { describeConfig } from './describe-config'
 import {
   identifier,
@@ -203,10 +203,10 @@ export class RealtimeInspectionService {
     const tenantId = identifier(read('tenantId'), 'tenantId')
     const limit = pageLimit(read('limit'))
     const scope = ['listRooms', tenantId]
-    const after = decodeCursor(read('cursor'), scope, ['string'])
+    const after = decodeCursor(read('cursor'), scope, ROOM_KEY_SHAPE)
     const views = tenantRooms(this.reads, tenantId)
     return {
-      ...pageAfter(views, (view) => [view.roomId], after, limit, scope),
+      ...pageAfter(views, (view) => roomKey(view.roomId), after, limit, scope),
       scope: 'instance'
     }
   }
@@ -217,11 +217,11 @@ export class RealtimeInspectionService {
     const prefix = prefixFilter(read('prefix'))
     const limit = pageLimit(read('limit'))
     const scope = ['listRoomsPlatform', prefix ?? null]
-    const after = decodeCursor(read('cursor'), scope, ['string'])
+    const after = decodeCursor(read('cursor'), scope, ROOM_KEY_SHAPE)
     const names = this.reads
       .roomNames()
       .filter((name) => prefix === undefined || name.startsWith(prefix))
-    const page = pageAfter(names, (name) => [name], after, limit, scope)
+    const page = pageAfter(names, roomKey, after, limit, scope)
     return {
       items: page.items.map((name) => platformRoom(this.reads, name)),
       nextCursor: page.nextCursor,
