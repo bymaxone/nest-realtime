@@ -21,6 +21,8 @@ const SITE = 'src/admin/admin-reads.ts'
 const OTHER = 'src/admin/room-views.ts'
 const STORE = 'src/admin/snapshot-store.ts'
 const CONFIG = 'src/admin/describe-config.ts'
+const OPTIONS = 'src/admin/admin-options.ts'
+const SEND = 'callHostMethod<unknown>(this.options.client, method, args)'
 const roots = []
 
 /**
@@ -55,6 +57,11 @@ function line(code) {
 function method(body) {
   return (text) =>
     text.replace('  /** Open connections on this instance. */', `  bypass() { ${body} }\n\n$&`)
+}
+
+/** Replaces one piece of a file. */
+function swap(from, to) {
+  return (text) => text.replace(from, to)
 }
 
 /** The bypasses the gate has to refuse: name, file, rewrite and what the report says. */
@@ -139,7 +146,123 @@ const BYPASSES = [
     CONFIG,
     line("export const f = (o: any) => hostMethod(o.authenticator, 'revalidate')"),
     /keeps a method/
-  ]
+  ],
+  [
+    'a command sent past the listed calls',
+    STORE,
+    swap(SEND, "callHostMethod<unknown>(this.options.client, 'flushall', args)"),
+    /reaches the client/
+  ],
+  [
+    'a command name shadowed where it is sent',
+    STORE,
+    swap('reply = await', "const method = 'flushall'\n      reply = await"),
+    /uses `method`/
+  ],
+  [
+    'a command name replaced before it is sent',
+    STORE,
+    swap('reply = await', "method = 'flushall' as never\n      reply = await"),
+    /uses `method`/
+  ],
+  [
+    'the sending method reached by a literal name',
+    STORE,
+    swap("this.call('hdel', ", "this['call']('del', "),
+    /uses `call`/
+  ],
+  [
+    'the sending method taken by another name',
+    STORE,
+    swap('let reply: unknown', 'const send = this.call'),
+    /uses `call`/
+  ],
+  [
+    'the sending method destructured',
+    STORE,
+    swap('let reply: unknown', 'const { call: send } = this'),
+    /uses `call`/
+  ],
+  [
+    'the options of the command site passed on',
+    STORE,
+    swap('let reply: unknown', 'const all = Object.values(this.options)'),
+    /passes this\.options on/
+  ],
+  [
+    'a member of this named at run time',
+    STORE,
+    swap('let reply: unknown', 'const send = this[method]'),
+    /computed name/
+  ],
+  [
+    'the client reached by a literal name',
+    OTHER,
+    line("export const f = (s: any) => s.options['client'].flushall()"),
+    /outside the command site/
+  ],
+  [
+    'the client destructured',
+    OTHER,
+    line('export const f = (s: any) => { const { client } = s.options; client.flushall() }'),
+    /outside the command site/
+  ],
+  [
+    'the client taken by assignment',
+    OTHER,
+    line('export const f = (s: any) => { let c: any; ({ client: c } = s.options); c.flushall() }'),
+    /assigns by destructuring/
+  ],
+  [
+    'the client named for a computed access',
+    OTHER,
+    line("export const key = 'client'"),
+    /writes 'client'/
+  ],
+  [
+    'the client read at the options site and used',
+    OPTIONS,
+    swap("const key = readHostKey(raw, 'key')", 'void (client as any).flushall()\n  $&'),
+    /uses client as an object/
+  ],
+  [
+    'a host object destructured and used',
+    CONFIG,
+    line('export const f = (o: any) => { const { pubsub } = o; pubsub.publish() }'),
+    /pubsub of the host/
+  ],
+  [
+    'a method of the client kept at the options site',
+    OPTIONS,
+    swap(
+      "const key = readHostKey(raw, 'key')",
+      "const send = hostMethod(client, 'flushall')\n  $&"
+    ),
+    /keeps a method/
+  ],
+  ['the probe passed on', CONFIG, line('export const probe = hostMethod'), /passes hostMethod on/],
+  [
+    'an internal name taken under another',
+    CONFIG,
+    line("import { hostMethod as probe } from '@bymax-one/nest-realtime/internal'"),
+    /under another name/
+  ],
+  [
+    'the bus used before it is held',
+    SITE,
+    swap(
+      'private readonly bus: IRealtimePubSub\n  ) {}',
+      'private readonly bus: IRealtimePubSub\n  ) { bus.publish({} as never) }'
+    ),
+    /uses bus other than through this/
+  ],
+  [
+    'a port held under another name',
+    SITE,
+    swap('private readonly bus: IRealtimePubSub', 'private readonly other: IRealtimePubSub'),
+    /takes other/
+  ],
+  ['the arguments of the constructor', SITE, method('return arguments'), /names arguments/]
 ]
 
 describe('check:admin-readonly', () => {

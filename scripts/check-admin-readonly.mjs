@@ -8,20 +8,26 @@
  * 1. A module is imported only when it is a sibling (`./name`) or in {@link MODULES}, by named
  *    bindings. There is no `export *`, dynamic `import` or `require`, and none of {@link GLOBALS}
  *    is named.
- * 2. From the internal bundle only the names in {@link INTERNAL} are imported.
- * 3. The names in {@link PORT_NAMES} appear in {@link SITE} only, where each port is held on `this`
- *    and is used only to call one of its reads, or, for the bus, as the left of `instanceof`.
+ * 2. From the internal bundle only the names in {@link INTERNAL} are imported, under their own
+ *    names.
+ * 3. The names in {@link PORT_NAMES} appear in {@link SITE} only. There the constructor takes the
+ *    ports under their held names, and each is reached through `this` alone, to call one of its
+ *    reads or, for the bus, as the left of `instanceof`.
  * 4. No public method of the classes in {@link PORTS}, other than a read, is accessed or
  *    destructured. The methods are read from the class declarations, so a method added to one is
  *    refused until it is listed here. A member of an array literal is the array's and not a port's.
- * 5. There is one command site: {@link COMMAND_SITE} alone calls `callHostMethod`, on
- *    `this.options.client`, and every command it asks for is one of {@link COMMANDS}, written as a
- *    literal. Nothing else reaches `.client`.
+ * 5. There is one command site: {@link COMMAND_SITE}. Its `call` method alone calls
+ *    `callHostMethod`, on `this.options.client` and with its own `method` parameter, and `call` is
+ *    only used as `this.call` with one of {@link COMMANDS} written as a literal. Nothing else
+ *    reaches `.client`, a value named `client` is never used as an object, and `this.options` is
+ *    not passed on.
  * 6. A member of the host's options in {@link HOST_OPTIONS} is only compared with `undefined` or
- *    passed to `hostMethod`, whose answer is only compared with `undefined` outside
- *    {@link OPTIONS_SITE}.
+ *    passed to `hostMethod`, whose answer is only compared with `undefined`.
+ * 7. The names the rules above hold ({@link GUARDED}) are not written as strings, a member of
+ *    `this` is not named at run time, and nothing is assigned by destructuring.
  *
- * The check reads the syntax tree and not the types, so it holds the names fixed.
+ * The check reads the syntax tree and not the types, so it holds the names fixed. It stops a change
+ * that reaches further by the ordinary spellings, not code written to get around it.
  *
  * Usage: node scripts/check-admin-readonly.mjs [--root <dir>]
  */
@@ -37,9 +43,20 @@ const MODULES = new Set(['@nestjs/common', 'node:crypto', 'node:net', INTERNAL_M
 const SITE = 'src/admin/admin-reads.ts'
 const COMMAND_SITE = 'src/admin/snapshot-store.ts'
 const OPTIONS_SITE = 'src/admin/admin-options.ts'
+const CLIENT_OPTIONS = new Set(['client', 'intervalMs', 'key'])
 const COMMANDS = new Set(['hset', 'hgetall', 'hdel'])
-const GLOBALS = new Set(['Function', 'Reflect', 'eval', 'fetch', 'global', 'globalThis', 'process'])
+const GLOBALS = new Set([
+  'Function',
+  'Reflect',
+  'arguments',
+  'eval',
+  'fetch',
+  'global',
+  'globalThis',
+  'process'
+])
 const HOST_OPTIONS = new Set(['authenticator', 'offlineQueue', 'pubsub', 'redisAdapter'])
+const GUARDED = new Set(['call', 'client', ...HOST_OPTIONS])
 
 const PORTS = [
   {
@@ -152,11 +169,16 @@ function moduleProblems(node) {
   if (!isNamed || (ts.isImportDeclaration(node) && bindings.name !== undefined)) {
     return [`imports ${from} without naming each binding`]
   }
-  if (from !== INTERNAL_MODULE) return []
-  return named.elements
-    .map((element) => (element.propertyName ?? element.name).text)
-    .filter((name) => !INTERNAL.has(name))
-    .map((name) => `imports ${name} from the internal bundle`)
+  return from === INTERNAL_MODULE ? internalProblems(named.elements) : []
+}
+
+/** The problems of the names taken from the internal bundle. */
+function internalProblems(elements) {
+  return elements.flatMap((element) => {
+    const name = (element.propertyName ?? element.name).text
+    if (!INTERNAL.has(name)) return [`imports ${name} from the internal bundle`]
+    return element.propertyName === undefined ? [] : [`imports ${name} under another name`]
+  })
 }
 
 /** Whether a node is one side of a comparison with `undefined`. */
@@ -180,17 +202,24 @@ function isArgumentOf(node, name) {
   )
 }
 
+/** Whether an identifier is named other than by an import or by a call of it. */
+function isPassedOn(node, name) {
+  if (!ts.isIdentifier(node) || node.text !== name) return false
+  const { parent } = node
+  const isCallee = ts.isCallExpression(parent) && parent.expression === node
+  return !isCallee && !ts.isImportSpecifier(parent)
+}
+
 /** The problems of reaching into the host's options or of using a host method. */
-function hostProblems(node, path) {
-  if (ts.isPropertyAccessExpression(node) && HOST_OPTIONS.has(node.name.text)) {
+function hostProblems(node) {
+  const member = memberNamed(node)
+  if (member !== undefined && HOST_OPTIONS.has(member)) {
     if (isComparedWithUndefined(node) || isArgumentOf(node, 'hostMethod')) return []
-    return [`uses ${node.name.text} of the host's options`]
+    return [`uses ${member} of the host's options`]
   }
+  if (isPassedOn(node, 'hostMethod')) return ['passes hostMethod on']
   const isProbe = ts.isCallExpression(node) && node.expression.getText() === 'hostMethod'
-  if (isProbe && path !== OPTIONS_SITE && !isComparedWithUndefined(node)) {
-    return ['keeps a method of the host']
-  }
-  return []
+  return isProbe && !isComparedWithUndefined(node) ? ['keeps a method of the host'] : []
 }
 
 /** Whether `.client` is read as the target of the one call that sends a command. */
@@ -203,23 +232,109 @@ function isCommandTarget(node, path) {
   )
 }
 
-/** The problems of the command site's rule. */
-function commandProblems(node, path) {
-  if (ts.isPropertyAccessExpression(node) && node.name.text === 'client') {
-    return isCommandTarget(node, path) ? [] : ['reaches the client outside the command site']
+/** Whether a value is what a member is read from or what is called, however it is wrapped. */
+function isUsedAsObject(node) {
+  let value = node
+  while (
+    ts.isAsExpression(value.parent) ||
+    ts.isNonNullExpression(value.parent) ||
+    ts.isParenthesizedExpression(value.parent) ||
+    ts.isSatisfiesExpression(value.parent)
+  ) {
+    value = value.parent
   }
-  if (ts.isIdentifier(node) && node.text === 'callHostMethod') {
-    if (path !== COMMAND_SITE) return ['names callHostMethod outside the command site']
-    const { parent } = node
-    const isUse = ts.isImportSpecifier(parent) || ts.isCallExpression(parent)
-    return isUse ? [] : ['passes callHostMethod on']
+  const { parent } = value
+  const isAccess =
+    ts.isPropertyAccessExpression(parent) ||
+    ts.isElementAccessExpression(parent) ||
+    ts.isCallExpression(parent)
+  return isAccess && parent.expression === value
+}
+
+/** The problems of reaching the application's client. */
+function clientProblems(node, path) {
+  if (memberNamed(node) === 'client' && !isCommandTarget(node, path)) {
+    return ['reaches the client outside the command site']
   }
+  const isValue = ts.isIdentifier(node) && node.text === 'client' && isUsedAsObject(node)
+  return isValue ? ['uses client as an object'] : []
+}
+
+/** Whether a node is the `method` parameter of the method named `call`. */
+function isSendingParameter(node) {
+  const { parent } = node
+  return (
+    ts.isParameter(parent) &&
+    parent.name === node &&
+    ts.isMethodDeclaration(parent.parent) &&
+    parent.parent.name.getText() === 'call' &&
+    parent.parent.parameters[0] === parent
+  )
+}
+
+/** Whether `method` is where it is declared or where it is handed to the client. */
+function isMethodUse(node) {
+  if (isSendingParameter(node) || isPropertyName(node)) return true
+  return isArgumentOf(node, 'callHostMethod') && node.parent.arguments[1] === node
+}
+
+/** The problems of the call that hands a command to the client. */
+function handOverProblems(node, path) {
+  if (isPassedOn(node, 'callHostMethod')) return ['passes callHostMethod on']
+  if (ts.isIdentifier(node) && node.text === 'callHostMethod' && path !== COMMAND_SITE) {
+    return ['names callHostMethod outside the command site']
+  }
+  const isSend = ts.isCallExpression(node) && node.expression.getText() === 'callHostMethod'
+  if (isSend && node.arguments[1]?.getText() !== 'method') {
+    return ['reaches the client with a command `call` was not given']
+  }
+  const isStray = path === COMMAND_SITE && ts.isIdentifier(node) && node.text === 'method'
+  return isStray && !isMethodUse(node) ? ['uses `method` other than to send it'] : []
+}
+
+/** The problems of one use of the method that sends a command. */
+function sendProblems(node, path) {
+  if (memberNamed(node) !== 'call') return []
+  const { parent } = node
   const isSend =
-    path === COMMAND_SITE && ts.isCallExpression(node) && node.expression.getText() === 'this.call'
-  if (!isSend) return []
-  const command = node.arguments[0]
+    path === COMMAND_SITE &&
+    ts.isPropertyAccessExpression(node) &&
+    node.expression.kind === ts.SyntaxKind.ThisKeyword &&
+    ts.isCallExpression(parent) &&
+    parent.expression === node
+  if (!isSend) return ['uses `call` other than to send a listed command']
+  const command = parent.arguments[0]
   const isListed = command && ts.isStringLiteral(command) && COMMANDS.has(command.text)
   return isListed ? [] : ['sends a command that is not a listed literal']
+}
+
+/** The problems of the command site's options being handed to something else. */
+function optionsProblems(node, path) {
+  if (path !== COMMAND_SITE || !ts.isPropertyAccessExpression(node)) return []
+  if (node.getText() !== 'this.options') return []
+  const { parent } = node
+  const isRead = ts.isPropertyAccessExpression(parent) && CLIENT_OPTIONS.has(parent.name.text)
+  return isRead ? [] : ['passes this.options on']
+}
+
+/** The problems of a spelling that would hide a name from the rules. */
+function hidingProblems(node, path) {
+  const isHeldName =
+    ts.isStringLiteralLike(node) &&
+    GUARDED.has(node.text) &&
+    !ts.isLiteralTypeNode(node.parent) &&
+    !(path === OPTIONS_SITE && isArgumentOf(node, 'readHostKey'))
+  if (isHeldName) return [`writes '${node.text}', a name the gate holds`]
+  const isComputed =
+    ts.isElementAccessExpression(node) &&
+    node.expression.kind === ts.SyntaxKind.ThisKeyword &&
+    !ts.isStringLiteralLike(node.argumentExpression)
+  if (isComputed) return ['names a member of this by a computed name']
+  const isPattern =
+    ts.isBinaryExpression(node) &&
+    node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+    (ts.isObjectLiteralExpression(node.left) || ts.isArrayLiteralExpression(node.left))
+  return isPattern ? ['assigns by destructuring'] : []
 }
 
 /** Whether an identifier only names a property, so that it refers to nothing. */
@@ -250,7 +365,14 @@ function commonProblems(node, path, refused) {
   if (path !== SITE && ts.isIdentifier(node) && PORT_NAMES.has(node.text)) {
     return [`names ${node.text}`]
   }
-  return [...hostProblems(node, path), ...commandProblems(node, path)]
+  return [
+    ...hostProblems(node),
+    ...clientProblems(node, path),
+    ...handOverProblems(node, path),
+    ...sendProblems(node, path),
+    ...optionsProblems(node, path),
+    ...hidingProblems(node, path)
+  ]
 }
 
 /** Whether a use of `this.<held>` is one the site may make. */
@@ -272,14 +394,32 @@ function isAllowedUse(node, held) {
   )
 }
 
+/** Whether a name is one under which the site holds a port. */
+function isHeld(name) {
+  return name === 'bus' || PORTS.some((port) => port.held === name)
+}
+
+/** The problems of a port reached other than through `this`. */
+function bareProblems(node) {
+  if (ts.isConstructorDeclaration(node)) {
+    return node.parameters
+      .map((parameter) => parameter.name.getText())
+      .filter((name) => !isHeld(name))
+      .map((name) => `takes ${name}, which is no port`)
+  }
+  if (!ts.isIdentifier(node) || !isHeld(node.text) || isPropertyName(node)) return []
+  const { parent } = node
+  const isDeclared = ts.isParameter(parent) && ts.isConstructorDeclaration(parent.parent)
+  return isDeclared ? [] : [`uses ${node.text} other than through this`]
+}
+
 /** The problems of one node that hold in the port site only. */
 function siteProblems(node) {
   if (node.kind !== ts.SyntaxKind.ThisKeyword) return []
   const access = node.parent
   if (!ts.isPropertyAccessExpression(access)) return ['uses `this` on its own']
   const held = access.name.text
-  const isPort = held === 'bus' || PORTS.some((port) => port.held === held)
-  if (!isPort) return [`holds nothing called ${held}`]
+  if (!isHeld(held)) return [`holds nothing called ${held}`]
   return isAllowedUse(access, held) ? [] : [`uses this.${held} for something other than a read`]
 }
 
@@ -289,7 +429,7 @@ function problemsOf(root, path, refused) {
   const problems = []
   const visit = (node) => {
     const found = commonProblems(node, path, refused)
-    if (path === SITE) found.push(...siteProblems(node))
+    if (path === SITE) found.push(...bareProblems(node), ...siteProblems(node))
     if (found.length > 0) {
       const { line } = file.getLineAndCharacterOfPosition(node.getStart())
       problems.push(...found.map((text) => `${path}:${line + 1} ${text}`))
