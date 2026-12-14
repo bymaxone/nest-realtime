@@ -59,6 +59,7 @@ describe('describeConfig', () => {
         maxPayloadBytes: 16_384,
         maxEventNameLength: 128,
         maxRoomNameLength: 256,
+        maxSnapshotFields: 1000,
         snapshotIntervalMs: null
       },
       testEmit: { isConfigured: false, isBroadcastAllowed: false },

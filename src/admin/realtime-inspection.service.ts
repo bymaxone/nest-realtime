@@ -15,7 +15,6 @@ import {
   unavailableError
 } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions } from '@bymax-one/nest-realtime/internal'
-import { outOfScope } from './admin-errors'
 import { REALTIME_ADMIN_OPTIONS_TOKEN } from './admin-options'
 import type { ResolvedAdminOptions } from './admin-options'
 import type {
@@ -25,6 +24,7 @@ import type {
   ConnectionTotals,
   ConnectionView,
   GetRoomParams,
+  GetRoomPlatformParams,
   InstanceSummary,
   ListConnectionsParams,
   ListRoomsParams,
@@ -127,13 +127,14 @@ export class RealtimeInspectionService {
       return {
         scope: 'instance',
         isComplete: true,
+        skipped: 0,
         instances: [{ ...self, isSelf: true }],
         connections: self.connections,
         users: self.users,
         roomsScope: 'instance'
       }
     }
-    const { live, isComplete } = await this.readStore(this.store, now)
+    const { live, skipped } = await this.readStore(this.store, now)
     const instances: ClusterInstance[] = [
       { ...self, isSelf: true },
       ...live
@@ -142,7 +143,8 @@ export class RealtimeInspectionService {
     ].sort((left, right) => (left.instanceId < right.instanceId ? -1 : 1))
     return {
       scope: 'cluster',
-      isComplete,
+      isComplete: skipped === 0,
+      skipped,
       instances,
       connections: summed(instances.map((instance) => instance.connections)),
       users: null,
@@ -230,19 +232,25 @@ export class RealtimeInspectionService {
   }
 
   /**
-   * One room of this instance; a room nobody is in has no members.
+   * One room as a tenant sees it: the number of its own connections there. A room holding only
+   * others answers `0`, as an empty one does.
    *
-   * @throws HttpException `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE` when a `tenantId` is given and the
-   *   room is another tenant's, or one the application named that is not only the tenant's.
+   * @throws HttpException `REALTIME_ADMIN_INVALID_REQUEST` when a parameter is not accepted,
+   *   including a `tenantId` that is missing.
    */
   getRoom(params: GetRoomParams): RoomView {
     const read = parameters(params)
     const roomId = roomName(read('roomId'))
-    const tenantId = optionalIdentifier(read('tenantId'), 'tenantId')
-    if (tenantId === undefined) return platformRoom(this.reads, roomId)
-    const view = tenantRoom(this.reads, roomId, tenantId)
-    if (view === undefined) throw outOfScope('roomId')
-    return view
+    return tenantRoom(this.reads, roomId, identifier(read('tenantId'), 'tenantId'))
+  }
+
+  /**
+   * One room of this instance across every tenant; a room nobody is in has no members.
+   *
+   * @throws HttpException `REALTIME_ADMIN_INVALID_REQUEST` when the `roomId` is not accepted.
+   */
+  getRoomPlatform(params: GetRoomPlatformParams): RoomView {
+    return platformRoom(this.reads, roomName(parameters(params)('roomId')))
   }
 
   private async readStore(store: SnapshotStore, now: number) {

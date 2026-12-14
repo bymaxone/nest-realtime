@@ -39,5 +39,14 @@ export const MAX_SNAPSHOT_INTERVAL_MS = 300_000
 /** How many intervals a snapshot may age before its instance counts as gone. */
 export const STALE_SNAPSHOT_INTERVALS = 3
 
+/** Intervals of silence after which an instance writes under a new field name. */
+export const SNAPSHOT_RENAME_INTERVALS = STALE_SNAPSHOT_INTERVALS - 1
+
+/** The most fields of the snapshot hash one read looks at. */
+export const MAX_SNAPSHOT_FIELDS = 1_000
+
+/** The most characters a field of the snapshot hash may have to be read. */
+export const MAX_SNAPSHOT_FIELD_LENGTH = 64
+
 /** The most characters a snapshot hash key may have. */
 export const MAX_SNAPSHOT_KEY_LENGTH = 512

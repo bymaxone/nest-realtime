@@ -89,6 +89,7 @@ export interface RealtimeAdminConfig {
     readonly maxPayloadBytes: number
     readonly maxEventNameLength: number
     readonly maxRoomNameLength: number
+    readonly maxSnapshotFields: number
     readonly snapshotIntervalMs: number | null
   }
   readonly testEmit: { readonly isConfigured: boolean; readonly isBroadcastAllowed: boolean }
@@ -131,8 +132,10 @@ export interface ClusterInstance {
 export interface ClusterSummary {
   /** `'instance'` when no snapshot store is configured. */
   readonly scope: 'cluster' | 'instance'
-  /** `false` when this read found a snapshot that was stale or could not be understood. */
+  /** `false` when this read left a field of the snapshot hash out. */
   readonly isComplete: boolean
+  /** Fields left out: stale, not understood, or past the ceiling on a read. */
+  readonly skipped: number
   readonly instances: readonly ClusterInstance[]
   readonly connections: ConnectionTotals
   /** `null` in cluster scope: one user on two instances cannot be told from two users. */
@@ -212,6 +215,11 @@ export interface ListRoomsPlatformParams {
 /** Parameters of `getRoom`. */
 export interface GetRoomParams {
   readonly roomId: string
-  /** The scope: from the authenticated principal. Without it the answer covers every tenant. */
-  readonly tenantId?: string
+  /** The scope: from the authenticated principal. A call without it is refused. */
+  readonly tenantId: string
+}
+
+/** Parameters of `getRoomPlatform`. */
+export interface GetRoomPlatformParams {
+  readonly roomId: string
 }

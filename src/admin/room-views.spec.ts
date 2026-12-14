@@ -49,26 +49,48 @@ describe('room views', () => {
     expect(tenantRoom(sources(), 'user:nobody', 'b')?.members).toBe(0)
   })
 
-  // The tenant's own room is its connections; another tenant's is out of scope.
-  it('shows a tenant room only to its tenant', () => {
-    expect(tenantRoom(sources(), 'tenant:a', 'a')?.members).toBe(2)
-    expect(tenantRoom(sources(), 'tenant:b', 'a')).toBeUndefined()
-    expect(tenantRoom(sources(), 'tenant:none', 'a')).toBeUndefined()
+  // Another tenant's room answers as an empty one does, so its presence cannot be probed.
+  it('counts a tenant room only for its own tenant', () => {
+    expect(tenantRoom(sources(), 'tenant:a', 'a').members).toBe(2)
+    expect(tenantRoom(sources(), 'tenant:b', 'a')).toEqual({
+      roomId: 'tenant:b',
+      kind: 'tenant',
+      members: 0
+    })
+    expect(tenantRoom(sources(), 'tenant:none', 'a').members).toBe(0)
   })
 
-  // An application room shared with another tenant, or with a connection that has none, is left out.
-  it('shows an application room only when every member is the tenant', () => {
-    expect(tenantRoom(sources(), 'only-a', 'a')?.members).toBe(2)
-    expect(tenantRoom(sources(), 'shared', 'a')).toBeUndefined()
-    expect(tenantRoom(sources(), 'open', 'a')).toBeUndefined()
-    expect(tenantRoom(sources(), 'only-b', 'a')).toBeUndefined()
-    expect(tenantRoom(sources(), 'empty', 'a')?.members).toBe(0)
+  // A connection the application put in another tenant's room is not counted there.
+  it("counts nobody in another tenant's room the caller's connection was joined to", () => {
+    const held = registries([{ connectionId: 'a1', userId: 'u1', tenantId: 'a' }])
+    held.rooms.join('a1', 'tenant:b')
+    expect(tenantRoom(held.reads, 'tenant:b', 'a').members).toBe(0)
   })
 
-  // The listing is the rooms of the tenant's connections that pass the same rule.
+  // An application room counts the tenant's members only: a member of another tenant, or of none,
+  // changes nothing, and a room that holds only those answers as an empty one.
+  it("counts only the tenant's members in an application room", () => {
+    expect(tenantRoom(sources(), 'only-a', 'a').members).toBe(2)
+    expect(tenantRoom(sources(), 'shared', 'a')).toEqual({
+      roomId: 'shared',
+      kind: 'application',
+      members: 1
+    })
+    expect(tenantRoom(sources(), 'open', 'a').members).toBe(1)
+    expect(tenantRoom(sources(), 'only-b', 'a')).toEqual({
+      roomId: 'only-b',
+      kind: 'application',
+      members: 0
+    })
+    expect(tenantRoom(sources(), 'empty', 'a').members).toBe(0)
+  })
+
+  // The listing is the rooms of the tenant's connections, each counted by the same rule.
   it('lists the rooms of one tenant', () => {
     expect(tenantRooms(sources(), 'a').sort((l, r) => (l.roomId < r.roomId ? -1 : 1))).toEqual([
       { roomId: 'only-a', kind: 'application', members: 2 },
+      { roomId: 'open', kind: 'application', members: 1 },
+      { roomId: 'shared', kind: 'application', members: 1 },
       { roomId: 'tenant:a', kind: 'tenant', members: 2 },
       { roomId: 'user:u1', kind: 'user', members: 1 },
       { roomId: 'user:u2', kind: 'user', members: 1 }

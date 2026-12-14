@@ -24,42 +24,35 @@ export function platformRoom(reads: RealtimeReads, roomId: string): RoomView {
 }
 
 /**
- * A room as one tenant sees it, or `undefined` when the room is not the tenant's to see.
+ * A room as one tenant sees it: its own connections in it, and nobody else's.
  *
- * A user's or a tenant's own room is counted from the connection index, and only the tenant's
- * connections are counted, so a user connected under two tenants shows each one its own. A room the
- * application named is the tenant's only when every member here is: one that is shared with another
- * tenant, or with a connection that has none, is not shown at all.
+ * A room that holds only others answers as an empty one does, so no answer tells a tenant whether
+ * another tenant, or one of its users, is connected. A user's or a tenant's own room is counted from
+ * the connection index, so a user connected under two tenants shows each one its own.
  *
  * @param reads - The reads of the running library.
  * @param roomId - The room.
  * @param tenantId - The tenant of the request.
  */
-export function tenantRoom(
-  reads: RealtimeReads,
-  roomId: string,
-  tenantId: string
-): RoomView | undefined {
+export function tenantRoom(reads: RealtimeReads, roomId: string, tenantId: string): RoomView {
   const kind = roomKind(roomId)
   if (kind === 'tenant') {
-    if (roomId !== `${TENANT_ROOM}${tenantId}`) return undefined
-    return { roomId, kind, members: reads.countByTenant(tenantId) }
+    const isOwn = roomId === `${TENANT_ROOM}${tenantId}`
+    return { roomId, kind, members: isOwn ? reads.countByTenant(tenantId) : 0 }
   }
-  if (kind === 'user') {
-    const held = reads.connectionsOfUser(roomId.slice(USER_ROOM.length))
-    return { roomId, kind, members: held.filter((record) => record.tenantId === tenantId).length }
-  }
-  const members = reads.roomMembers(roomId)
-  const isOwn = members.every((id) => reads.connection(id)?.tenantId === tenantId)
-  return isOwn ? { roomId, kind, members: members.length } : undefined
+  const held =
+    kind === 'user'
+      ? reads.connectionsOfUser(roomId.slice(USER_ROOM.length))
+      : reads.roomMembers(roomId).map((id) => reads.connection(id))
+  return { roomId, kind, members: held.filter((record) => record?.tenantId === tenantId).length }
 }
 
-/** Every room one tenant sees among those its connections are in. */
+/** Every room with a connection of one tenant, among those its connections are in. */
 export function tenantRooms(reads: RealtimeReads, tenantId: string): RoomView[] {
   const names = new Set(
     reads.connectionsOfTenant(tenantId).flatMap((record) => reads.roomsOf(record.connectionId))
   )
   return [...names]
     .map((roomId) => tenantRoom(reads, roomId, tenantId))
-    .filter((view): view is RoomView => view !== undefined && view.members > 0)
+    .filter((view) => view.members > 0)
 }

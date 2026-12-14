@@ -111,9 +111,9 @@ describe('RealtimeInspectionService', () => {
   it('lists the rooms of one tenant in order', () => {
     const { inspection } = service()
     const page = inspection.listRooms({ tenantId: 'a', limit: 3 })
-    expect(page.items.map((room) => room.roomId)).toEqual(['r-a', 'tenant:a', 'user:u1'])
+    expect(page.items.map((room) => room.roomId)).toEqual(['r-a', 'shared', 'tenant:a'])
     const rest = inspection.listRooms({ tenantId: 'a', cursor: page.nextCursor as string })
-    expect(rest.items.map((room) => room.roomId)).toEqual(['user:u2'])
+    expect(rest.items.map((room) => room.roomId)).toEqual(['user:u1', 'user:u2'])
     expect(() =>
       inspection.listRooms({ tenantId: 'b', cursor: page.nextCursor as string })
     ).toThrow('`cursor`')
@@ -167,13 +167,34 @@ describe('RealtimeInspectionService', () => {
     )
   })
 
-  // With a tenant the answer is scoped and refuses what is not the tenant's; without, it is platform-wide.
-  it('answers one room', () => {
+  // A tenant's answer counts its own members; a room holding only others answers as an empty one.
+  it('answers one room to a tenant', () => {
     const { inspection } = service()
-    expect(inspection.getRoom({ roomId: 'shared' }).members).toBe(2)
     expect(inspection.getRoom({ roomId: 'r-a', tenantId: 'a' }).members).toBe(1)
-    expect(() => inspection.getRoom({ roomId: 'shared', tenantId: 'a' })).toThrow(
-      expect.objectContaining({ code: 'REALTIME_ADMIN_TARGET_OUT_OF_SCOPE' })
+    expect(inspection.getRoom({ roomId: 'shared', tenantId: 'a' }).members).toBe(1)
+    expect(inspection.getRoom({ roomId: 'r-a', tenantId: 'other' })).toStrictEqual(
+      inspection.getRoom({ roomId: 'r-a', tenantId: 'nobody' })
+    )
+    expect(inspection.getRoom({ roomId: 'r-a', tenantId: 'other' }).members).toBe(0)
+  })
+
+  // The scope fails closed: a call that lost its tenant is refused, never answered for every tenant.
+  it.each([undefined, null, '', '  '])('refuses a room read with a tenantId of %p', (tenantId) => {
+    const { inspection } = service()
+    expect(() => inspection.getRoom({ roomId: 'shared', tenantId: tenantId as string })).toThrow(
+      expect.objectContaining({ code: 'REALTIME_ADMIN_INVALID_REQUEST' })
+    )
+    expect(() => inspection.getRoom({ roomId: 'shared' } as never)).toThrow(
+      expect.objectContaining({ code: 'REALTIME_ADMIN_INVALID_REQUEST' })
+    )
+  })
+
+  // The platform's read is a method of its own, and counts every tenant.
+  it('answers one room to the platform', () => {
+    const { inspection } = service()
+    expect(inspection.getRoomPlatform({ roomId: 'shared' }).members).toBe(2)
+    expect(() => inspection.getRoomPlatform({ roomId: '' })).toThrow(
+      expect.objectContaining({ code: 'REALTIME_ADMIN_INVALID_REQUEST' })
     )
   })
 
@@ -182,6 +203,7 @@ describe('RealtimeInspectionService', () => {
     await expect(service().inspection.getClusterSummary()).resolves.toStrictEqual({
       scope: 'instance',
       isComplete: true,
+      skipped: 0,
       instances: [
         {
           instanceId: 'self',
@@ -213,6 +235,7 @@ describe('RealtimeInspectionService', () => {
     expect(summary).toMatchObject({
       scope: 'cluster',
       isComplete: true,
+      skipped: 0,
       connections: { total: 8, sse: 5, websocket: 3 },
       users: null
     })
@@ -223,7 +246,8 @@ describe('RealtimeInspectionService', () => {
     const client = new FakeHash()
     client.fields.set('bad', 'x')
     await expect(clustered(client).inspection.getClusterSummary()).resolves.toMatchObject({
-      isComplete: false
+      isComplete: false,
+      skipped: 1
     })
   })
 

@@ -68,7 +68,7 @@ export class SnapshotPublisher implements OnApplicationBootstrap, OnApplicationS
     const { store } = this
     if (store === undefined) return
     await this.writing
-    await this.attempt(() => store.remove([this.inspection.snapshot(Date.now()).instanceId]))
+    await this.attempt(() => store.removeOwn(this.inspection.snapshot(Date.now()).instanceId))
     this.failures.stop()
   }
 

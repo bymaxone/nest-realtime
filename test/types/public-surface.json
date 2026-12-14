@@ -59,7 +59,10 @@
     "WebSocketRealtimeModuleOptions",
     "WebSocketTransport"
   ],
-  "./observability": ["RealtimeMetrics", "RealtimePubSubHealthIndicator"],
+  "./observability": [
+    "RealtimeMetrics",
+    "RealtimePubSubHealthIndicator"
+  ],
   "./admin": [
     "AdminPage",
     "AdminSnapshotOptions",
@@ -70,6 +73,7 @@
     "ConnectionTotals",
     "ConnectionView",
     "GetRoomParams",
+    "GetRoomPlatformParams",
     "InstanceSummary",
     "ListConnectionsParams",
     "ListRoomsParams",

@@ -72,8 +72,7 @@ const EXEMPT: Partial<Record<RealtimeErrorCode, string>> = {
   [REALTIME_ERROR_CODES.PAYLOAD_TOO_LARGE]: 'no call site raises it',
   [REALTIME_ERROR_CODES.REPLAY_BUFFER_MISS]: 'no call site raises it',
   [REALTIME_ERROR_CODES.ADMIN_INVALID_REQUEST]: 'built from a field name and a fixed rule',
-  [REALTIME_ERROR_CODES.ADMIN_LIMIT_EXCEEDED]: 'built from a field name and a ceiling',
-  [REALTIME_ERROR_CODES.ADMIN_TARGET_OUT_OF_SCOPE]: 'built from a field name'
+  [REALTIME_ERROR_CODES.ADMIN_LIMIT_EXCEEDED]: 'built from a field name and a ceiling'
 }
 
 describe('the text of a third party in a serialised error', () => {

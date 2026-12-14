@@ -1058,24 +1058,23 @@ These names belong to the library. Do not reuse them for application events. The
 
 ### Error Codes
 
-| Code                                 | Status                                                                                                                                                                                                                                   |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REALTIME_INVALID_OPTIONS`           | Raised at bootstrap for an invalid option                                                                                                                                                                                                |
-| `REALTIME_NO_AUTHENTICATOR`          | Raised at bootstrap when the authenticator is missing or invalid                                                                                                                                                                         |
-| `REALTIME_AUTH_FAILED`               | Raised when authentication is refused: the SSE 401 body and the WebSocket handshake refusal                                                                                                                                              |
-| `REALTIME_REAUTHENTICATION_FAILED`   | Raised when a revalidation fails                                                                                                                                                                                                         |
-| `REALTIME_SLOW_CONSUMER`             | Raised as the reason an SSE connection is closed because its client is not reading                                                                                                                                                       |
-| `REALTIME_TOO_MANY_CONNECTIONS`      | Raised as the reason an evicted connection is closed                                                                                                                                                                                     |
-| `REALTIME_INVALID_TICKET`            | Reserved, never raised today: a ticket store is yours to write                                                                                                                                                                           |
-| `REALTIME_PUBSUB_UNAVAILABLE`        | Raised as the rejection of a disconnect when the bus refuses the revocation; an emit's publish failure is logged and passed to the delivery-failure hook                                                                                 |
-| `REALTIME_TRANSPORT_UNAVAILABLE`     | Raised as the rejection of a disconnect when the WebSocket transport fails or has no server attached, and of an emit that has no delivery path left. Also what a stream or handshake that arrives during shutdown is refused with, below |
-| `REALTIME_REDIS_ADAPTER_FAILED`      | Raised at bootstrap when the Redis adapter is configured and cannot be installed                                                                                                                                                         |
-| `REALTIME_PAYLOAD_TOO_LARGE`         | Reserved, never raised today                                                                                                                                                                                                             |
-| `REALTIME_REPLAY_BUFFER_MISS`        | Reserved, never raised today                                                                                                                                                                                                             |
-| `REALTIME_ADMIN_INVALID_REQUEST`     | Raised by the admin subpath for a parameter whose shape or content is not accepted: 400                                                                                                                                                  |
-| `REALTIME_ADMIN_LIMIT_EXCEEDED`      | Raised by the admin subpath for a numeric ceiling that was passed, with the ceiling in its details: 400                                                                                                                                  |
-| `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE` | Raised by the admin subpath for a room that is not only the tenant's: 403                                                                                                                                                                |
-| `REALTIME_ADMIN_STORE_UNAVAILABLE`   | Raised by the admin subpath when the snapshot store could not be read: 503                                                                                                                                                               |
+| Code                               | Status                                                                                                                                                                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REALTIME_INVALID_OPTIONS`         | Raised at bootstrap for an invalid option                                                                                                                                                                                                |
+| `REALTIME_NO_AUTHENTICATOR`        | Raised at bootstrap when the authenticator is missing or invalid                                                                                                                                                                         |
+| `REALTIME_AUTH_FAILED`             | Raised when authentication is refused: the SSE 401 body and the WebSocket handshake refusal                                                                                                                                              |
+| `REALTIME_REAUTHENTICATION_FAILED` | Raised when a revalidation fails                                                                                                                                                                                                         |
+| `REALTIME_SLOW_CONSUMER`           | Raised as the reason an SSE connection is closed because its client is not reading                                                                                                                                                       |
+| `REALTIME_TOO_MANY_CONNECTIONS`    | Raised as the reason an evicted connection is closed                                                                                                                                                                                     |
+| `REALTIME_INVALID_TICKET`          | Reserved, never raised today: a ticket store is yours to write                                                                                                                                                                           |
+| `REALTIME_PUBSUB_UNAVAILABLE`      | Raised as the rejection of a disconnect when the bus refuses the revocation; an emit's publish failure is logged and passed to the delivery-failure hook                                                                                 |
+| `REALTIME_TRANSPORT_UNAVAILABLE`   | Raised as the rejection of a disconnect when the WebSocket transport fails or has no server attached, and of an emit that has no delivery path left. Also what a stream or handshake that arrives during shutdown is refused with, below |
+| `REALTIME_REDIS_ADAPTER_FAILED`    | Raised at bootstrap when the Redis adapter is configured and cannot be installed                                                                                                                                                         |
+| `REALTIME_PAYLOAD_TOO_LARGE`       | Reserved, never raised today                                                                                                                                                                                                             |
+| `REALTIME_REPLAY_BUFFER_MISS`      | Reserved, never raised today                                                                                                                                                                                                             |
+| `REALTIME_ADMIN_INVALID_REQUEST`   | Raised by the admin subpath for a parameter whose shape or content is not accepted: 400                                                                                                                                                  |
+| `REALTIME_ADMIN_LIMIT_EXCEEDED`    | Raised by the admin subpath for a numeric ceiling that was passed, with the ceiling in its details: 400                                                                                                                                  |
+| `REALTIME_ADMIN_STORE_UNAVAILABLE` | Raised by the admin subpath when the snapshot store could not be read: 503                                                                                                                                                               |
 
 ### What a client is told
 
@@ -1186,43 +1185,43 @@ class AdminModule {}
 | `getClusterSummary()`                                                 | Every instance's figures added up (asynchronous)                                                      | Cluster, all tenants       |
 | `getTenantSummary({ tenantId })`                                      | One tenant's connections by transport and its users                                                   | This instance, one tenant  |
 | `listConnections({ tenantId, transport?, userId?, limit?, cursor? })` | One tenant's connections, oldest first, the address masked and the `User-Agent` cut at 200 characters | This instance, one tenant  |
-| `listRooms({ tenantId, limit?, cursor? })`                            | The rooms that hold this tenant's connections                                                         | This instance, one tenant  |
+| `listRooms({ tenantId, limit?, cursor? })`                            | The rooms that hold this tenant's connections, each with the number of them                           | This instance, one tenant  |
 | `listRoomsPlatform({ prefix?, limit?, cursor? })`                     | Every room                                                                                            | This instance, all tenants |
-| `getRoom({ roomId, tenantId? })`                                      | One room's member count; with no `tenantId` it counts every tenant                                    | This instance              |
+| `getRoom({ roomId, tenantId })`                                       | The number of this tenant's connections in one room                                                   | This instance, one tenant  |
+| `getRoomPlatform({ roomId })`                                         | One room's member count, every tenant's connections together                                          | This instance, all tenants |
 
 In a `describeConfig()` answer, `websocket.pingIntervalMs`, `pingTimeoutMs` and `maxHttpBufferSize` are `null` when you did not set them; the Socket.IO adapter then applies 25000, 20000 and 1000000. `testEmit` answers that no test emit is configured: this subpath has none.
 
-A tenant sees its own `tenant:` room, and in a `user:` room only its own connections, so a user who is in it only under another tenant counts as `0`. A room your application named is shown to a tenant only when every member is that tenant's: asking for one that is shared answers `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE`, which tells the caller that somebody else is in a room of that name. Do not put anything secret in a room name.
+For a tenant, `members` is the number of its own connections in the room, for every kind of room: a `user:` room, its own `tenant:` room and a room your application named. A room that holds only others answers `0` with no error, as an empty one does, and so does another tenant's `tenant:` room, so the answer does not say whether anybody else is there.
 
 #### Types
 
-| Type                                                                                                               | Describes                                                            |
-| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `RealtimeAdminOptions`, `RealtimeAdminModuleOptions`, `RealtimeAdminModuleAsyncOptions`                            | What the module is registered with                                   |
-| `AdminSnapshotOptions`, `RedisLike`                                                                                | The cluster view's options and the client it takes                   |
-| `TenantParams`, `ListConnectionsParams`, `ListRoomsParams`, `ListRoomsPlatformParams`, `GetRoomParams`             | The parameters of the methods                                        |
-| `InstanceSummary`, `ClusterSummary`, `ClusterInstance`, `TenantSummary`, `ConnectionTotals`, `RealtimeAdminConfig` | The answers about figures and configuration                          |
-| `AdminPage`, `ConnectionView`, `AdminTransport`, `RoomView`, `RoomKind`                                            | The answers about connections and rooms                              |
-| `ResolvedAdminOptions`, `REALTIME_ADMIN_OPTIONS_TOKEN`                                                             | The options with defaults filled in, and the token they are bound to |
+| Type                                                                                                                            | Describes                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `RealtimeAdminOptions`, `RealtimeAdminModuleOptions`, `RealtimeAdminModuleAsyncOptions`                                         | What the module is registered with                                   |
+| `AdminSnapshotOptions`, `RedisLike`                                                                                             | The cluster view's options and the client it takes                   |
+| `TenantParams`, `ListConnectionsParams`, `ListRoomsParams`, `ListRoomsPlatformParams`, `GetRoomParams`, `GetRoomPlatformParams` | The parameters of the methods                                        |
+| `InstanceSummary`, `ClusterSummary`, `ClusterInstance`, `TenantSummary`, `ConnectionTotals`, `RealtimeAdminConfig`              | The answers about figures and configuration                          |
+| `AdminPage`, `ConnectionView`, `AdminTransport`, `RoomView`, `RoomKind`                                                         | The answers about connections and rooms                              |
+| `ResolvedAdminOptions`, `REALTIME_ADMIN_OPTIONS_TOKEN`                                                                          | The options with defaults filled in, and the token they are bound to |
 
 #### Bounds and errors
 
 `limit` is 50 when left out and at most 200; a larger one is refused, never cut down. A `tenantId` or `userId` is at most 256 characters with no control character, `prefix` at most 64 and not starting with `user:`, `tenant:` or `connection:`. A cursor is valid only for the method and filters that issued it. Rooms are listed in name order; names longer than 256 characters that share their first 256 are in no order you can rely on, and each is still listed once.
 
-A call refused with `400` or `403` rejects with Nest's `HttpException`, so a controller that lets it escape answers the status with the body `{ statusCode, code, message, details }`. No message or detail repeats a value the caller sent.
+A call refused with `400` rejects with Nest's `HttpException`, so a controller that lets it escape answers the status with the body `{ statusCode, code, message, details }`. No message or detail repeats a value the caller sent.
 
-| Code                                 | Status | When                                                           |
-| ------------------------------------ | ------ | -------------------------------------------------------------- |
-| `REALTIME_ADMIN_INVALID_REQUEST`     | `400`  | A parameter's shape or content; `details.field` names it       |
-| `REALTIME_ADMIN_LIMIT_EXCEEDED`      | `400`  | `limit` above the ceiling; `details.max` is the ceiling        |
-| `REALTIME_ADMIN_TARGET_OUT_OF_SCOPE` | `403`  | `getRoom` with a `tenantId`, on a room that is not only theirs |
-| `REALTIME_ADMIN_STORE_UNAVAILABLE`   | `503`  | `getClusterSummary` could not read the snapshot store          |
+| Code                               | Status | When                                                     |
+| ---------------------------------- | ------ | -------------------------------------------------------- |
+| `REALTIME_ADMIN_INVALID_REQUEST`   | `400`  | A parameter's shape or content; `details.field` names it |
+| `REALTIME_ADMIN_LIMIT_EXCEEDED`    | `400`  | `limit` above the ceiling; `details.max` is the ceiling  |
+| `REALTIME_ADMIN_STORE_UNAVAILABLE` | `503`  | `getClusterSummary` could not read the snapshot store    |
 
 #### Per instance and cluster-wide
 
-Connections and rooms live in the memory of the instance that holds them, so every listing answers with `scope: 'instance'`. Behind a load balancer, two consecutive requests may be answered by two instances and show two different room tables. Room membership across the cluster is not available.
+Connections and rooms live in the memory of the instance that holds them, so every listing answers with `scope: 'instance'`. Behind a load balancer, two consecutive requests may be answered by two instances and show two different room tables. Room membership across the cluster is not available. A page of connections or rooms is built from the whole set on every call, at O(N log N) in what the tenant or the instance holds: these methods are for an operator's screen, not for a request path.
 
-With `snapshots` set, each instance writes its totals to your Redis hash every `intervalMs`, and `getClusterSummary()` on any one of them adds them up. An instance that has not written for three intervals is left out and removed, and `isComplete` is `false` on a read that found a stale or unreadable field. The age is judged by the reader's clock, so keep the instances' clocks synchronized. In cluster scope `users` is `null`, because one user on two instances cannot be told from two users. A write that fails is logged as `REALTIME_ADMIN_SNAPSHOT_FAILED` and changes nothing about delivery.
+With `snapshots` set, each instance writes its totals to your Redis hash every `intervalMs`, and `getClusterSummary()` on any one of them adds them up. A field that has not been written for three intervals is left out and removed. A read looks at 1000 fields at most, each with a name of at most 64 characters. `skipped` counts the fields left out, whether stale, unreadable or past those ceilings, and `isComplete` is `false` while it is above zero. A field is named by the instance id; an instance that could not write for two intervals moves to the id followed by `#` and a number, so that a reader removing its old field cannot remove the new one. Age is judged by the reader's clock, so keep the instances' clocks within one interval of each other. In cluster scope `users` is `null`, because one user on two instances cannot be told from two users. A write that fails is logged as `REALTIME_ADMIN_SNAPSHOT_FAILED` and changes nothing about delivery.
 
 ### React Hooks
 
@@ -1325,7 +1324,7 @@ export function LiveStatus() {
 - **Receive client messages.** `RealtimeGateway` registers no message handlers, so a WebSocket client's `emit` is ignored unless you write a gateway on the namespace of `websocket.namespace`.
 - **Route by role.** There is no `emitToRole`; build a room from `ConnectionEventMeta.roles` (see [Role-scoped delivery](#role-scoped-delivery)).
 - **Configure your proxy.** SSE needs response compression and proxy buffering off and an idle timeout above `sse.heartbeatMs`; the library sends `X-Accel-Buffering: no` and `Cache-Control: no-cache, no-transform`. WebSocket with the polling fallback needs sticky sessions. See [docs/proxies-cheat-sheet.md](./docs/proxies-cheat-sheet.md).
-- **Guard your admin endpoints.** `./admin` returns data across tenants where a method takes no `tenantId`; the guard and the choice of `tenantId` are yours.
+- **Guard your admin endpoints.** `./admin` returns data across tenants through the methods that take no `tenantId`; the guard and the choice of `tenantId` are yours.
 - **Run a separate server.** It runs inside your NestJS application.
 
 ---

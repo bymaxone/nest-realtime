@@ -35,7 +35,7 @@ const roots = []
 function run(path, edit) {
   const root = mkdtempSync(join(tmpdir(), 'admin-readonly-'))
   roots.push(root)
-  for (const directory of ['src/admin', 'src/server/services']) {
+  for (const directory of ['src/admin', 'src/server', 'src/websocket', 'src/internal']) {
     cpSync(join(REPOSITORY, directory), join(root, directory), { recursive: true })
   }
   if (path !== undefined) {
@@ -108,6 +108,12 @@ const BYPASSES = [
     OTHER,
     line("import { composeForRoot } from '@bymax-one/nest-realtime/internal'"),
     /composeForRoot from the internal bundle/
+  ],
+  [
+    'the parent directory taken as a sibling',
+    OTHER,
+    line("import { x } from './..'"),
+    /imports \.\/\.\./
   ],
   ['a dynamic import', OTHER, line("void import('./cursor')"), /at run time/],
   ['a global', OTHER, line("void fetch('http://x')"), /names fetch/],
@@ -304,7 +310,21 @@ const BYPASSES = [
     swap('private readonly bus: IRealtimePubSub', 'private readonly other: IRealtimePubSub'),
     /takes other/
   ],
-  ['the arguments of the constructor', SITE, method('return arguments'), /names arguments/]
+  ['the arguments of the constructor', SITE, method('return arguments'), /names arguments/],
+  ...[
+    ['imports the subpath by path', "import { x } from '../../admin/cursor'"],
+    ['imports its types by path', "import type { RoomView } from '../../admin/admin.interface'"],
+    ['exports it by path', "export * from '../../admin'"],
+    ['loads it at run time', "void import('../../admin/index')"],
+    ['requires it', "require('../../admin')"],
+    ['names it by package', "import { x } from '@bymax-one/nest-realtime/admin'"],
+    ['names it in a type', "export type T = import('../../admin/cursor').Cursor"]
+  ].map(([name, code]) => [
+    `a server source that ${name}`,
+    'src/server/services/realtime.service.ts',
+    line(code),
+    /src\/server\/services\/realtime\.service\.ts:\d+ reaches the admin subpath/
+  ])
 ]
 
 describe('check:admin-readonly', () => {

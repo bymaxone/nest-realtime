@@ -19,6 +19,7 @@ export type {
   ConnectionTotals,
   ConnectionView,
   GetRoomParams,
+  GetRoomPlatformParams,
   InstanceSummary,
   ListConnectionsParams,
   ListRoomsParams,

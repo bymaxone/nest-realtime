@@ -26,7 +26,8 @@ import {
   DEFAULT_PAGE_LIMIT,
   MAX_EVENT_NAME_LENGTH,
   MAX_PAGE_LIMIT,
-  MAX_PAYLOAD_BYTES
+  MAX_PAYLOAD_BYTES,
+  MAX_SNAPSHOT_FIELDS
 } from './admin.constants'
 import type { RealtimeAdminConfig } from './admin.interface'
 
@@ -136,6 +137,7 @@ export function describeConfig(sources: ConfigSources): RealtimeAdminConfig {
       maxPayloadBytes: MAX_PAYLOAD_BYTES,
       maxEventNameLength: MAX_EVENT_NAME_LENGTH,
       maxRoomNameLength: ADMISSION_ROOM_LIMITS.MAX_ROOM_NAME_LENGTH,
+      maxSnapshotFields: MAX_SNAPSHOT_FIELDS,
       snapshotIntervalMs: sources.snapshotIntervalMs
     },
     testEmit: { isConfigured: false, isBroadcastAllowed: false },

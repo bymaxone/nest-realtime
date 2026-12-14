@@ -26,6 +26,9 @@
  * 7. The names the rules above hold ({@link GUARDED}) are not written as strings, a member of
  *    `this` is not named at run time, and nothing is assigned by destructuring.
  *
+ * And one rule over the other sources under `src/`: none reaches `./admin`, by path or by package
+ * name, since what it reached would be bundled into an entry that must not carry it.
+ *
  * The check reads the syntax tree and not the types, so it holds the names fixed. It stops a change
  * that reaches further by the ordinary spellings, not code written to get around it.
  *
@@ -33,12 +36,13 @@
  */
 
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, posix, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import ts from 'typescript'
 
 const INTERNAL_MODULE = '@bymax-one/nest-realtime/internal'
+const ADMIN_MODULE = '@bymax-one/nest-realtime/admin'
 const MODULES = new Set(['@nestjs/common', 'node:crypto', 'node:net', INTERNAL_MODULE])
 /** The names a module of the platform may be imported for; each can do more than the subpath may. */
 const BINDINGS = new Map([
@@ -174,7 +178,7 @@ function memberNamed(node) {
 /** The problems of an import or an export that names a module. */
 function moduleProblems(node) {
   const from = node.moduleSpecifier.text
-  if (!/^\.\/[\w.-]+$/.test(from) && !MODULES.has(from)) return [`imports ${from}`]
+  if (!/^\.\/[\w-][\w.-]*$/.test(from) && !MODULES.has(from)) return [`imports ${from}`]
   const bindings = ts.isImportDeclaration(node) ? node.importClause : node.exportClause
   const named = ts.isImportDeclaration(node) ? bindings?.namedBindings : bindings
   const isNamed = named !== undefined && (ts.isNamedImports(named) || ts.isNamedExports(named))
@@ -481,23 +485,66 @@ function problemsOf(root, path, refused) {
   return problems
 }
 
+/** The module a node names, whether it imports it, exports from it, loads it or names its types. */
+function moduleNamed(node) {
+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return node.moduleSpecifier
+  if (ts.isExternalModuleReference(node)) return node.expression
+  if (ts.isImportTypeNode(node)) return node.argument.literal
+  const isLoad =
+    ts.isCallExpression(node) &&
+    (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+      node.expression.getText() === 'require')
+  return isLoad ? node.arguments[0] : undefined
+}
+
+/** Whether a module named in a file is the admin subpath, by package name or by path. */
+function isAdminModule(from, path) {
+  const target = from.startsWith('.') ? posix.join(posix.dirname(path), from) : from
+  return [ADMIN_MODULE, 'src/admin'].some((top) => target === top || target.startsWith(`${top}/`))
+}
+
+/** The places where a source outside the subpath reaches it, which would bundle it there. */
+function reachProblems(root, path) {
+  const file = parse(root, path)
+  const problems = []
+  const visit = (node) => {
+    const named = moduleNamed(node)
+    if (named && ts.isStringLiteralLike(named) && isAdminModule(named.text, path)) {
+      const { line } = file.getLineAndCharacterOfPosition(node.getStart())
+      problems.push(`${path}:${line + 1} reaches the admin subpath`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return problems
+}
+
+/** The source files under a directory of the root that are not specs. */
+function sourcesUnder(root, top) {
+  const directory = join(root, top)
+  if (!existsSync(directory)) return []
+  return readdirSync(directory, { recursive: true })
+    .map((name) => `${top}/${name}`)
+    .filter((path) => /\.tsx?$/.test(path) && !/\.spec\.tsx?$/.test(path))
+    .sort()
+}
+
 /**
  * Every problem of the admin sources under a root.
  *
  * @param {string} root The repository root.
- * @returns {string[]} One line per problem; empty when the subpath only reads.
+ * @returns {string[]} One line per problem; empty when the subpath only reads and nothing reaches it.
  * @throws {Error} When there is no admin source or a port declaration cannot be read.
  */
 export function checkAdminReadonly(root) {
-  const directory = join(root, 'src/admin')
-  const files = existsSync(directory)
-    ? readdirSync(directory, { recursive: true })
-        .map((name) => `src/admin/${name}`)
-        .filter((path) => path.endsWith('.ts') && !path.endsWith('.spec.ts'))
-    : []
+  const files = sourcesUnder(root, 'src/admin')
   if (files.length === 0) throw new Error('no admin source to check')
   const refused = refusedMethods(root)
-  return files.sort().flatMap((path) => problemsOf(root, path, refused))
+  const outside = sourcesUnder(root, 'src').filter((path) => !path.startsWith('src/admin/'))
+  return [
+    ...files.flatMap((path) => problemsOf(root, path, refused)),
+    ...outside.flatMap((path) => reachProblems(root, path))
+  ]
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
@@ -509,5 +556,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     console.error(`check:admin-readonly: ${problems.length} problem(s)`)
     process.exit(1)
   }
-  console.log('check:admin-readonly: the admin subpath only reads')
+  console.log('check:admin-readonly: the admin subpath only reads, and nothing else reaches it')
 }

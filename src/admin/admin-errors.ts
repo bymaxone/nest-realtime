@@ -48,17 +48,3 @@ export function limitExceeded(field: string, max: number): AdminError {
     max
   })
 }
-
-/**
- * A target that holds something of another tenant: 403.
- *
- * @param field - The parameter that names the target.
- */
-export function outOfScope(field: string): AdminError {
-  return refused(
-    403,
-    REALTIME_ERROR_CODES.ADMIN_TARGET_OUT_OF_SCOPE,
-    `\`${field}\` is outside the tenant of the request`,
-    { field }
-  )
-}

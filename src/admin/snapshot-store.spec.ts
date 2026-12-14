@@ -25,7 +25,7 @@ describe('SnapshotStore', () => {
     await store.write(snapshot('i1', 10_000))
     await expect(store.read(10_000)).resolves.toEqual({
       live: [snapshot('i1', 10_000)],
-      isComplete: true
+      skipped: 0
     })
   })
 
@@ -33,11 +33,11 @@ describe('SnapshotStore', () => {
   it('leaves out and removes a stale snapshot', async () => {
     const client = new FakeHash()
     const store = storeOver(client)
-    await store.write(snapshot('edge', 7_000))
-    await store.write(snapshot('old', 6_999))
+    await storeOver(client).write(snapshot('edge', 7_000))
+    await storeOver(client).write(snapshot('old', 6_999))
     await expect(store.read(10_000)).resolves.toEqual({
       live: [snapshot('edge', 7_000)],
-      isComplete: false
+      skipped: 1
     })
     expect([...client.fields.keys()]).toEqual(['edge'])
   })
@@ -59,7 +59,7 @@ describe('SnapshotStore', () => {
   ])('reports an unreadable field %p and keeps it', async (value) => {
     const client = new FakeHash()
     client.fields.set('x', value as string)
-    await expect(storeOver(client).read(10_000)).resolves.toEqual({ live: [], isComplete: false })
+    await expect(storeOver(client).read(10_000)).resolves.toEqual({ live: [], skipped: 1 })
     expect(client.fields.size).toBe(1)
     expect(client.calls).toEqual(['hgetall'])
   })
@@ -84,7 +84,7 @@ describe('SnapshotStore', () => {
     jest.spyOn(client, 'hdel').mockImplementation(() => {
       throw new Error('down')
     })
-    await expect(storeOver(client).read(10_000)).resolves.toEqual({ live: [], isComplete: false })
+    await expect(storeOver(client).read(10_000)).resolves.toEqual({ live: [], skipped: 1 })
   })
 
   // A failing, silent or wrong client is a rejection, never an empty cluster.
@@ -107,5 +107,102 @@ describe('SnapshotStore', () => {
     const client = new FakeHash()
     jest.spyOn(client, 'hgetall').mockReturnValue(reply as never)
     await expect(storeOver(client).read(1)).rejects.toThrow(TypeError)
+  })
+
+  // A writer silent long enough for a reader to call its field stale writes under a new name, so a
+  // removal decided before the write cannot take the new figures with it.
+  it('keeps a snapshot written while a reader was about to remove the stale one', async () => {
+    const client = new FakeHash()
+    const writer = storeOver(client)
+    await writer.write(snapshot('i1', 10_000))
+    jest.spyOn(client, 'hgetall').mockImplementationOnce((async () => {
+      const before = Object.fromEntries(client.fields)
+      await writer.write(snapshot('i1', 20_000))
+      return before
+    }) as never)
+    await storeOver(client).read(20_000)
+    await expect(storeOver(client).read(20_000)).resolves.toEqual({
+      live: [snapshot('i1', 20_000)],
+      skipped: 0
+    })
+  })
+
+  // Under two intervals the name stays; from two intervals on it changes and the old one goes.
+  it.each([
+    [11_999, ['i1']],
+    [12_000, ['i1#1']]
+  ])('writes at %p after 10000 under %p', async (at, fields) => {
+    const client = new FakeHash()
+    const store = storeOver(client)
+    await store.write(snapshot('i1', 10_000))
+    await store.write(snapshot('i1', at))
+    expect([...client.fields.keys()]).toEqual(fields)
+  })
+
+  // Silence is measured from the first attempt too: a write that failed may still have landed.
+  it('changes the name after writes that never succeeded', async () => {
+    const client = new FakeHash()
+    const store = storeOver(client)
+    jest.spyOn(client, 'hset').mockImplementationOnce(() => {
+      throw new Error('down')
+    })
+    await expect(store.write(snapshot('i1', 10_000))).rejects.toThrow('down')
+    await store.write(snapshot('i1', 12_000))
+    expect([...client.fields.keys()]).toEqual(['i1#1'])
+  })
+
+  // What is removed at shutdown is the field in use, whatever its name has become.
+  it('removes its own field under the name in use', async () => {
+    const client = new FakeHash()
+    const store = storeOver(client)
+    await store.write(snapshot('i1', 10_000))
+    await store.write(snapshot('i1', 20_000))
+    await store.write(snapshot('i1', 30_000))
+    expect([...client.fields.keys()]).toEqual(['i1#2'])
+    await store.removeOwn('i1')
+    expect(client.fields.size).toBe(0)
+  })
+
+  // An old name whose removal failed is not a second instance: the newest figures count.
+  it('counts an instance once when two of its fields are fresh', async () => {
+    const client = new FakeHash()
+    client.fields.set('i1#1', JSON.stringify(snapshot('i1', 10_500)))
+    client.fields.set('i1', JSON.stringify(snapshot('i1', 10_000)))
+    await expect(storeOver(client).read(11_000)).resolves.toEqual({
+      live: [snapshot('i1', 10_500)],
+      skipped: 0
+    })
+  })
+
+  // Only the instance id and a generation name a field of an instance.
+  it.each(['i1#', 'i1#0', 'i1#x', 'i1#1x', 'i1-1'])(
+    'does not read %p as a field of i1',
+    async (field) => {
+      const client = new FakeHash()
+      client.fields.set(field, JSON.stringify(snapshot('i1', 10_000)))
+      await expect(storeOver(client).read(10_000)).resolves.toEqual({ live: [], skipped: 1 })
+    }
+  )
+
+  // A field name longer than an instance can write is skipped and left where it is.
+  it.each([
+    [64, 1, 0],
+    [65, 0, 1]
+  ])('reads a field name of %p characters %p times', async (length, live, skipped) => {
+    const client = new FakeHash()
+    const id = 'i'.repeat(length)
+    client.fields.set(id, JSON.stringify(snapshot(id, 10_000)))
+    const read = await storeOver(client).read(10_000)
+    expect([read.live.length, read.skipped, client.fields.size]).toEqual([live, skipped, 1])
+  })
+
+  // A hash holds as many fields as the client returns; only the first thousand are read.
+  it('reads a thousand fields and counts the rest as skipped', async () => {
+    const client = new FakeHash()
+    for (let index = 0; index < 1_003; index += 1) {
+      client.fields.set(`i${index}`, JSON.stringify(snapshot(`i${index}`, 10_000)))
+    }
+    const read = await storeOver(client).read(10_000)
+    expect([read.live.length, read.skipped]).toEqual([1_000, 3])
   })
 })

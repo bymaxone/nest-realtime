@@ -110,8 +110,8 @@ const CASES: [Transport, Wire[]][] = [
 describe.each(CASES)('admin reads over %s (e2e)', (transport, wires) => {
   // Scenario: two tenants connected on every wire of the transport, one application room they share
   // and one that is the first tenant's alone. Expected: the counts cover every wire; the first
-  // tenant is shown its own connections and rooms only, the shared room refused to it, and the
-  // platform listing shows both.
+  // tenant is shown its own connections and rooms only, with its own members of the shared room
+  // counted and nobody else's, and the platform sees both rooms whole.
   it('counts every wire and keeps the tenants apart', async () => {
     const { app, origin, inspection } = await boot(transport)
     const open = { sse: openSse, websocket: openWebSocket }
@@ -135,14 +135,22 @@ describe.each(CASES)('admin reads over %s (e2e)', (transport, wires) => {
     const listed = inspection.listConnections({ tenantId: 't1' }).items
     expect(listed.map((item) => item.connectionId).sort()).toEqual([...mine].sort())
     const rooms = inspection.listRooms({ tenantId: 't1' }).items.map((room) => room.roomId)
-    expect(rooms.sort()).toEqual(['resource:doc:mine', 'tenant:t1', 'user:u1'])
-    expect(() => inspection.getRoom({ roomId: 'resource:doc:shared', tenantId: 't1' })).toThrow(
-      'REALTIME_ADMIN_TARGET_OUT_OF_SCOPE'
+    expect(rooms.sort()).toEqual([
+      'resource:doc:mine',
+      'resource:doc:shared',
+      'tenant:t1',
+      'user:u1'
+    ])
+    expect(inspection.getRoom({ roomId: 'resource:doc:shared', tenantId: 't1' }).members).toBe(
+      wires.length
     )
+    expect(inspection.getRoom({ roomId: 'tenant:t2', tenantId: 't1' }).members).toBe(0)
     expect(inspection.getRoom({ roomId: 'resource:doc:mine', tenantId: 't1' }).members).toBe(
       wires.length
     )
-    expect(inspection.getRoom({ roomId: 'resource:doc:shared' }).members).toBe(wires.length * 2)
+    expect(inspection.getRoomPlatform({ roomId: 'resource:doc:shared' }).members).toBe(
+      wires.length * 2
+    )
     expect(inspection.listRoomsPlatform({ prefix: 'resource:' }).items).toHaveLength(2)
   })
 })
