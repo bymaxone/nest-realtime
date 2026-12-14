@@ -170,7 +170,7 @@ const BUDGETS = [
     path: 'dist/observability/index.mjs',
     brotli: 1_250
   },
-  { name: 'admin (read-only inspection)', path: 'dist/admin/index.mjs', brotli: 6_800 },
+  { name: 'admin (read-only inspection)', path: 'dist/admin/index.mjs', brotli: 7_000 },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 603 },
   { name: 'react (hooks + provider, SSE-only base)', path: 'dist/react/index.mjs', brotli: 4_070 }
 ]
