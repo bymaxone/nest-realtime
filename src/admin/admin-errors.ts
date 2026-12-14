@@ -1,5 +1,5 @@
 /**
- * @fileoverview The errors an admin call rejects with when the request is refused.
+ * @fileoverview The errors an admin call throws when the request is refused.
  * @layer utils
  *
  * Each is Nest's `HttpException`, so a controller that lets it escape answers with its status and a

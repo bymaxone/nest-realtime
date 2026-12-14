@@ -121,10 +121,31 @@ describe('SnapshotStore', () => {
       return before
     }) as never)
     await storeOver(client).read(20_000)
-    await expect(storeOver(client).read(20_000)).resolves.toEqual({
-      live: [snapshot('i1', 20_000)],
-      skipped: 0
-    })
+    const after = await storeOver(client).read(20_000)
+    expect(after.live).toEqual([snapshot('i1', 20_000)])
+    expect(after.skipped).toBe(0)
+  })
+
+  // Between the write under the new name and the removal of the old one both fields are there.
+  it('counts an instance once while its old field is still being removed', async () => {
+    const client = new FakeHash()
+    const writer = storeOver(client)
+    await writer.write(snapshot('i1', 10_000))
+    let during: unknown
+    jest.spyOn(client, 'hdel').mockImplementationOnce((async () => {
+      during = await storeOver(client).read(12_000)
+      return 0
+    }) as never)
+    await writer.write(snapshot('i1', 12_000))
+    expect(during).toEqual({ live: [snapshot('i1', 12_000)], skipped: 0 })
+  })
+
+  // The generation is part of the name, so it counts against the ceiling on its length.
+  it('counts the generation in the length of a field name', async () => {
+    const client = new FakeHash()
+    const id = 'i'.repeat(63)
+    client.fields.set(`${id}#1`, JSON.stringify(snapshot(id, 10_000)))
+    await expect(storeOver(client).read(10_000)).resolves.toEqual({ live: [], skipped: 1 })
   })
 
   // Under two intervals the name stays; from two intervals on it changes and the old one goes.
