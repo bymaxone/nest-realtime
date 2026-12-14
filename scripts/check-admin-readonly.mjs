@@ -6,8 +6,8 @@
  * The rules, over every `.ts` file under `src/admin/` that is not a spec:
  *
  * 1. A module is imported only when it is a sibling (`./name`) or in {@link MODULES}, by named
- *    bindings. There is no `export *`, dynamic `import` or `require`, and none of {@link GLOBALS}
- *    is named.
+ *    bindings, and a module of the platform only for the names in {@link BINDINGS}. There is no
+ *    `export *`, dynamic `import` or `require`, and none of {@link GLOBALS} is named.
  * 2. From the internal bundle only the names in {@link INTERNAL} are imported, under their own
  *    names.
  * 3. The names in {@link PORT_NAMES} appear in {@link SITE} only. There the constructor takes the
@@ -40,14 +40,21 @@ import ts from 'typescript'
 
 const INTERNAL_MODULE = '@bymax-one/nest-realtime/internal'
 const MODULES = new Set(['@nestjs/common', 'node:crypto', 'node:net', INTERNAL_MODULE])
+/** The names a module of the platform may be imported for; each can do more than the subpath may. */
+const BINDINGS = new Map([
+  ['node:crypto', new Set(['createHash'])],
+  ['node:net', new Set(['isIPv4', 'isIPv6'])]
+])
 const SITE = 'src/admin/admin-reads.ts'
 const COMMAND_SITE = 'src/admin/snapshot-store.ts'
 const OPTIONS_SITE = 'src/admin/admin-options.ts'
 const CLIENT_OPTIONS = new Set(['client', 'intervalMs', 'key'])
 const COMMANDS = new Set(['hset', 'hgetall', 'hdel'])
 const GLOBALS = new Set([
+  'EventSource',
   'Function',
   'Reflect',
+  'WebSocket',
   'arguments',
   'eval',
   'fetch',
@@ -57,6 +64,11 @@ const GLOBALS = new Set([
 ])
 const HOST_OPTIONS = new Set(['authenticator', 'offlineQueue', 'pubsub', 'redisAdapter'])
 const GUARDED = new Set(['call', 'client', ...HOST_OPTIONS])
+
+const EQUALITIES = new Set([
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken
+])
 
 const PORTS = [
   {
@@ -169,7 +181,18 @@ function moduleProblems(node) {
   if (!isNamed || (ts.isImportDeclaration(node) && bindings.name !== undefined)) {
     return [`imports ${from} without naming each binding`]
   }
-  return from === INTERNAL_MODULE ? internalProblems(named.elements) : []
+  if (from === INTERNAL_MODULE) return internalProblems(named.elements)
+  return bindingProblems(named.elements, from)
+}
+
+/** The problems of the names taken from a module of the platform. */
+function bindingProblems(elements, from) {
+  const allowed = BINDINGS.get(from)
+  if (!allowed) return []
+  return elements
+    .map((element) => (element.propertyName ?? element.name).text)
+    .filter((name) => !allowed.has(name))
+    .map((name) => `imports ${name} from ${from}`)
 }
 
 /** The problems of the names taken from the internal bundle. */
@@ -252,7 +275,10 @@ function isClientUse(node) {
   if (isPropertyName(node) || isArgumentOf(node, 'hostMethod')) return true
   if (ts.isVariableDeclaration(node.parent) && node.parent.name === node) return true
   if (ts.isTypeOfExpression(parent)) return true
-  if (ts.isBinaryExpression(parent)) return parent.right.getText() === 'null'
+  if (ts.isBinaryExpression(parent)) {
+    const isEquality = EQUALITIES.has(parent.operatorToken.kind)
+    return isEquality && parent.right.getText() === 'null'
+  }
   return ts.isPropertyAssignment(parent) && parent.name.getText() === 'client'
 }
 

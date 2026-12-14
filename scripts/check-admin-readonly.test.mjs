@@ -238,6 +238,36 @@ const BYPASSES = [
     /under another name/
   ],
   [
+    'a socket opened from the net module',
+    OTHER,
+    line("import { connect } from 'node:net'"),
+    /imports connect from node:net/
+  ],
+  [
+    'another name of the crypto module',
+    OTHER,
+    line("export { webcrypto } from 'node:crypto'"),
+    /imports webcrypto from node:crypto/
+  ],
+  [
+    'a web socket',
+    OTHER,
+    line("export const s = () => new WebSocket('ws://h')"),
+    /names WebSocket/
+  ],
+  [
+    'an event source',
+    OTHER,
+    line("export const s = () => new EventSource('http://h')"),
+    /names EventSource/
+  ],
+  [
+    'the client kept through a fallback',
+    OPTIONS,
+    swap("const key = readHostKey(raw, 'key')", 'const held = client ?? null\n  $&'),
+    /passes the client on/
+  ],
+  [
     'a host object destructured and used',
     CONFIG,
     line('export const f = (o: any) => { const { pubsub } = o; pubsub.publish() }'),
