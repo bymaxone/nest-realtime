@@ -126,10 +126,9 @@ export function askApplication<T>(
 /**
  * Arm the next attempt. The ceiling of the delay doubles on each failure up to `reconnectMaxMs`,
  * and the delay is drawn between the initial one and that ceiling, so that clients dropped together
- * do not come back together. One timer at a time: an earlier one is dropped.
+ * do not come back together. `failAttempt` has dropped any earlier timer.
  */
 function scheduleRetry(context: ReconnectContext, opts: RetrySettings, retry: () => void): void {
-  context.clearReconnectTimer()
   const ceiling = nextBackoff(
     context.reconnectMsRef.current,
     validDelay(opts.reconnectMaxMs, 30_000)

@@ -324,6 +324,46 @@ describe('useRealtimeSse, reconnect control', () => {
       expect(calls[1]).toMatchObject({ isReconnect: true })
     })
 
+    // Scenario: the old url already had a stream. Expected: the new url starts as a first attempt.
+    it('calls the first attempt of a new url no reconnection after the old one had a stream', async () => {
+      const { calls, resolveUrl } = tickets()
+      const { rerender } = mount({ resolveUrl })
+      await settle()
+      expect(instances).toHaveLength(1)
+
+      rerender({ ...base, url: '/other', resolveUrl })
+      await settle()
+
+      expect(calls[1]).toMatchObject({ attempt: 1, isReconnect: false })
+    })
+
+    // Scenario: resolving fails, so no source was created. Expected: the retry is a reconnection.
+    it('calls the retry after a failed resolution a reconnection', async () => {
+      const { calls, resolveUrl } = pending()
+      mount({ resolveUrl })
+      await settle()
+      calls[0]?.answer.reject(new Error('no ticket'))
+      await settle()
+
+      await advance(2_000)
+
+      expect(calls[1]).toMatchObject({ attempt: 2, isReconnect: true })
+    })
+
+    // Scenario: disabled and enabled again. Expected: what comes back is a first attempt.
+    it('calls the first attempt after enabling again no reconnection', async () => {
+      const { calls, resolveUrl } = tickets()
+      const { rerender } = mount({ resolveUrl })
+      await settle()
+
+      rerender({ ...base, resolveUrl, enabled: false })
+      await settle()
+      rerender({ ...base, resolveUrl, enabled: true })
+      await settle()
+
+      expect(calls[1]).toMatchObject({ attempt: 1, isReconnect: false })
+    })
+
     // Scenario: React runs the effects twice on mount. Expected: the attempt that opens is the first.
     it('calls the first attempt that reaches a source no reconnection under StrictMode', async () => {
       const { calls, resolveUrl } = pending()
@@ -492,6 +532,40 @@ describe('useRealtimeSse, reconnect control', () => {
       await fail()
 
       expect(calls[0]?.lastEventName).toBe(expected)
+    })
+
+    // Scenario: the decision is set while the browser is restarting the source. Expected: the name
+    // seen by the failed attempt before is not the one of this attempt.
+    it('drops the event name once an attempt the browser retries has failed', async () => {
+      const onReconnectDecision = jest.fn(
+        (_context: RealtimeReconnectDecisionContext) => 'stop' as const
+      )
+      const { rerender } = mount({ eventNames: ['order.created'] })
+      await settle()
+      await named('order.created', {})
+      await fail()
+
+      rerender({ ...base, eventNames: ['order.created'], onReconnectDecision })
+      await fail()
+
+      expect(onReconnectDecision.mock.calls[0]?.[0].lastEventName).toBeNull()
+    })
+
+    // Scenario: a named event, then reconnect(). Expected: the new stream has seen no event.
+    it('keeps no event name from the stream reconnect() replaced', async () => {
+      const onReconnectDecision = jest.fn(
+        (_context: RealtimeReconnectDecisionContext) => 'stop' as const
+      )
+      const { result } = mount({ eventNames: ['order.created'], onReconnectDecision })
+      await settle()
+      await named('order.created', {})
+
+      await act(async () => {
+        result.current.reconnect()
+      })
+      await fail()
+
+      expect(onReconnectDecision.mock.calls[0]?.[0].lastEventName).toBeNull()
     })
 
     it('keeps no event name from an unnamed message or from the attempt before', async () => {
