@@ -7,13 +7,14 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-13
+
 ### Added
 
 - **`resolveUrl` option on the SSE branch of the React hooks,** called before every connection attempt for that attempt's url, so that a client can put a fresh single-use ticket on each one.
   - **Apply to a derived backend:** nothing to change. A backend that starts issuing tickets must accept each one once.
-- **`onReconnectDecision` option on the SSE branch,** called before a retry; `'stop'` closes the stream, and `closeReason` is then `'stopped'`.
+- **`onReconnectDecision` option on the SSE branch,** called before a retry; `'stop'` closes the stream, and `closeReason` is then `'stopped'`. `./react` exports the types `RealtimeResolveUrlContext`, `RealtimeReconnectDecisionContext` and `RealtimeReconnectDecision`.
   - **Apply to a derived backend:** nothing to change.
-
 - **`enabled` option for `useRealtime`, `useRealtimeConnection` and `RealtimeProvider`.** `false` closes the connection and opens none, on both transports.
   - **Apply to a derived backend:** nothing to change.
 - **`closeReason` on the hooks' result,** typed `RealtimeCloseReason`. On WebSocket it is always `'none'`.
@@ -1732,7 +1733,8 @@ First published release.
   rather than by the manual sweep that raised the NestJS floors — that sweep
   asked about NestJS and never put the same question to the other ten peers.
 
-[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/bymaxone/nest-realtime/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/bymaxone/nest-realtime/compare/v1.3.3...v1.4.0
 [1.3.3]: https://github.com/bymaxone/nest-realtime/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/bymaxone/nest-realtime/compare/v1.3.1...v1.3.2
