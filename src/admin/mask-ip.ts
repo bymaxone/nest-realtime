@@ -12,20 +12,25 @@ function maskIPv4(address: string): string {
   return `${address.slice(0, address.lastIndexOf('.'))}.x`
 }
 
+/** The groups written in one side of an IPv6 address. */
+function split(side: string): string[] {
+  return side === '' ? [] : side.split(':')
+}
+
 /** The eight groups of a valid IPv6 address, with `::` and a trailing dotted quad written out. */
 function groupsOf(address: string): string[] {
   let text = address
-  const quad = /[^:]+\.[^:]+$/.exec(text)?.[0]
-  if (quad !== undefined) {
-    const [a = 0, b = 0, c = 0, d = 0] = quad.split('.').map(Number)
+  const last = text.slice(text.lastIndexOf(':') + 1)
+  if (last.includes('.')) {
+    const [a = 0, b = 0, c = 0, d = 0] = last.split('.').map(Number)
     const high = (a * 256 + b).toString(16)
     const low = (c * 256 + d).toString(16)
-    text = `${text.slice(0, -quad.length)}${high}:${low}`
+    text = `${text.slice(0, -last.length)}${high}:${low}`
   }
-  const [head = '', tail] = text.split('::')
-  const left = head === '' ? [] : head.split(':')
-  if (tail === undefined) return left
-  const right = tail === '' ? [] : tail.split(':')
+  const gap = text.indexOf('::')
+  if (gap === -1) return split(text)
+  const left = split(text.slice(0, gap))
+  const right = split(text.slice(gap + 2))
   return [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right]
 }
 
@@ -37,7 +42,7 @@ function groupsOf(address: string): string[] {
  * @param address - The address recorded for the connection.
  */
 export function maskIp(address: string): string {
-  const [bare = ''] = address.split('%')
+  const bare = address.replace(/%.*/s, '')
   if (isIPv4(bare)) return maskIPv4(bare)
   if (!isIPv6(bare)) return ''
   const groups = groupsOf(bare).map((group) => Number.parseInt(group, 16))

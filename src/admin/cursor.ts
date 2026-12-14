@@ -80,7 +80,7 @@ export function decodeCursor(
   try {
     decoded = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'))
   } catch {
-    throw refusal
+    // What does not decode is not an array, so the check below refuses it.
   }
   if (!isArray(decoded)) throw refusal
   const [issuedFor, ...key] = decoded

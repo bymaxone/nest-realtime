@@ -37,7 +37,6 @@ function snapshotsFrom(raw: unknown): Required<AdminSnapshotOptions> {
   const client = readHostKey(raw, 'client')
   if (
     typeof client !== 'object' ||
-    client === null ||
     ['hset', 'hgetall', 'hdel'].some((name) => hostMethod(client, name) === undefined)
   ) {
     throw refused('`snapshots.client` must have `hset`, `hgetall` and `hdel`')

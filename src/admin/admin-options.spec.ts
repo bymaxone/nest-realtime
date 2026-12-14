@@ -42,11 +42,28 @@ describe('resolveAdminOptions', () => {
     [{ snapshots: { client, key: 'k', intervalMs: 999 } }, '`snapshots.intervalMs`'],
     [{ snapshots: { client, key: 'k', intervalMs: 300_001 } }, '`snapshots.intervalMs`'],
     [{ snapshots: { client, key: 'k', intervalMs: 1_000.5 } }, '`snapshots.intervalMs`'],
-    [{ snapshots: { client, key: 'k', intervalMs: '5000' } }, '`snapshots.intervalMs`']
+    [{ snapshots: { client, key: 'k', intervalMs: '5000' } }, '`snapshots.intervalMs`'],
+    [{ snapshots: { client: { hset() {}, hgetall() {} }, key: 'k' } }, '`snapshots.client`'],
+    [
+      {
+        snapshots: {
+          client: Object.assign(() => {}, { hset() {}, hgetall() {}, hdel() {} }),
+          key: 'k'
+        }
+      },
+      '`snapshots.client`'
+    ]
   ])('refuses %p', (raw, names) => {
     const attempt = () => resolveAdminOptions(raw)
     expect(attempt).toThrow(expect.objectContaining({ code: 'REALTIME_INVALID_OPTIONS' }))
     expect(attempt).toThrow(names)
+    expect(attempt).toThrow('BymaxRealtimeAdminModule')
     expect(attempt).not.toThrow(/secret/)
+  })
+
+  // The longest key accepted.
+  it('takes a key of 512 characters', () => {
+    const key = 'k'.repeat(512)
+    expect(resolveAdminOptions({ snapshots: { client, key } }).snapshots?.key).toBe(key)
   })
 })

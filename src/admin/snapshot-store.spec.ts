@@ -257,4 +257,33 @@ describe('SnapshotStore', () => {
     const read = await storeOver(client).read(10_000)
     expect([read.live.length, read.skipped]).toEqual([1_000, 3])
   })
+
+  // A field is this instance's own only as its id, or its id and `#` with a generation.
+  it.each([
+    [5, '5'],
+    ['a', 'a-x#1']
+  ])('leaves out instance %p written under %p', async (instanceId, field) => {
+    const client = new FakeHash()
+    client.fields.set(field, JSON.stringify({ ...snapshot('x', 10_000), instanceId }))
+    await expect(storeOver(client).read(10_000)).resolves.toEqual({ live: [], skipped: 1 })
+  })
+
+  // Two names of one instance dated alike: the one listed first is kept.
+  it('keeps the first of two snapshots of one instance with the same date', async () => {
+    const client = new FakeHash()
+    client.fields.set('a', JSON.stringify({ ...snapshot('a', 10_000), users: 1 }))
+    client.fields.set('a#1', JSON.stringify({ ...snapshot('a', 10_000), users: 7 }))
+    const { live } = await storeOver(client).read(10_000)
+    expect(live.map((found) => found.users)).toEqual([1])
+  })
+
+  // The hash read is the configured one, and an answer that is not a hash is named as such.
+  it('reads the configured key and refuses an answer that is not a hash', async () => {
+    const client = new FakeHash()
+    const read = jest.spyOn(client, 'hgetall').mockReturnValue(null as never)
+    await expect(storeOver(client).read(10_000)).rejects.toThrow(
+      'the snapshot store did not answer with a hash'
+    )
+    expect(read).toHaveBeenCalledWith('k')
+  })
 })

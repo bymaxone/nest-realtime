@@ -36,7 +36,7 @@ import type {
 } from './admin.interface'
 import { RealtimeReads } from './admin-reads'
 import { connectionView } from './connection-view'
-import { decodeCursor, pageAfter, ROOM_KEY_SHAPE, roomKey } from './cursor'
+import { compareKeys, decodeCursor, pageAfter, ROOM_KEY_SHAPE, roomKey } from './cursor'
 import { describeConfig } from './describe-config'
 import {
   identifier,
@@ -140,7 +140,7 @@ export class RealtimeInspectionService {
       ...live
         .filter((other) => other.instanceId !== this.instanceId)
         .map((other) => ({ ...other, isSelf: false }))
-    ].sort((left, right) => (left.instanceId < right.instanceId ? -1 : 1))
+    ].sort((left, right) => compareKeys([left.instanceId], [right.instanceId]))
     return {
       scope: 'cluster',
       isComplete: skipped === 0,

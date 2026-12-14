@@ -105,4 +105,21 @@ describe('SnapshotPublisher', () => {
     expect(warn.mock.calls[1]?.[0]).toMatchObject({ failures: 3 })
     expect(lineOf(warn.mock.calls[0]?.[0])).not.toContain('down')
   })
+
+  // The line says which module and what could not be done.
+  it('names the module and the failure in its warning', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+    const client = new FakeHash()
+    jest.spyOn(client, 'hset').mockImplementation(() => {
+      throw new Error('down')
+    })
+    const reported = publisher(client)
+    reported.onApplicationBootstrap()
+    await jest.advanceTimersByTimeAsync(0)
+    expect(warn.mock.contexts[0]).toMatchObject({ context: 'BymaxRealtimeAdminModule' })
+    expect(warn.mock.calls[0]?.[0]).toMatchObject({
+      message: 'The snapshot of this instance could not be written or removed'
+    })
+    await reported.onApplicationShutdown()
+  })
 })

@@ -2,7 +2,7 @@
  * @fileoverview The admin module wired into a real application, beside each realtime module.
  * @layer composition
  */
-import { Module } from '@nestjs/common'
+import { Inject, Injectable, Module } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import {
   ConnectionRegistry,
@@ -137,6 +137,26 @@ describe('BymaxRealtimeAdminModule', () => {
     }).compile()
     expect(module.get(RealtimeInspectionService).describeConfig().isPubSubDistributed).toBe(true)
     expect(RedisRealtimePubSub).toBeDefined()
+    await module.close()
+  })
+
+  // The service is exported: a provider of the application's own module can inject it.
+  it('exports the service to the module that imports it', async () => {
+    @Injectable()
+    class Consumer {
+      constructor(
+        @Inject(RealtimeInspectionService) readonly inspection: RealtimeInspectionService
+      ) {}
+    }
+    @Module({ imports: [BymaxRealtimeAdminModule.forRoot()], providers: [Consumer] })
+    class Application {}
+    const module = await Test.createTestingModule({
+      imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator }), Application]
+    }).compile()
+    await module.init()
+    expect(module.get(Consumer, { strict: false }).inspection).toBeInstanceOf(
+      RealtimeInspectionService
+    )
     await module.close()
   })
 })

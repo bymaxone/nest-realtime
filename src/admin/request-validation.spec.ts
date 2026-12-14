@@ -115,4 +115,22 @@ describe('request validation', () => {
       expect(() => roomName(value)).toThrow(refused('roomId'))
     }
   )
+
+  // The message names the parameter and the rule, so a caller can correct the request.
+  it.each([
+    [() => parameters(null), '`params` must be an object'],
+    [
+      () => identifier('', 'userId'),
+      '`userId` must be a non-blank string of at most 256 characters with no control character'
+    ],
+    [() => pageLimit(0), '`limit` must be an integer from 1 to 200'],
+    [() => transportFilter('ws'), "`transport` must be 'sse' or 'websocket'"],
+    [
+      () => prefixFilter(''),
+      '`prefix` must be 1 to 64 characters and not start with a reserved prefix'
+    ],
+    [() => roomName(''), '`roomId` must be a room name of 1 to ']
+  ])('says what is wrong (%#)', (attempt, message) => {
+    expect(attempt).toThrow(message)
+  })
 })

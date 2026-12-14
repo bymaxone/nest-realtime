@@ -331,4 +331,40 @@ describe('RealtimeInspectionService', () => {
     void service().inspection.getClusterSummary()
     expect(read).not.toHaveBeenCalled()
   })
+
+  // A refusal names the parameter it refused.
+  it.each([
+    ['tenantId', () => service().inspection.getTenantSummary({ tenantId: '' })],
+    ['tenantId', () => service().inspection.listConnections({ tenantId: '' })],
+    ['userId', () => service().inspection.listConnections({ tenantId: 'a', userId: '' })],
+    ['tenantId', () => service().inspection.listRooms({ tenantId: '' })],
+    ['tenantId', () => service().inspection.getRoom({ tenantId: '', roomId: 'r-a' })]
+  ])('names %s in its refusal (%#)', (field, attempt) => {
+    expect(attempt).toThrow(`\`${field}\` must be a non-blank string`)
+  })
+
+  // A cursor a client holds stays valid on another instance and across a rolling deploy.
+  it('issues the same cursor for the same page', () => {
+    const { inspection } = service()
+    expect({
+      connections: inspection.listConnections({ tenantId: 'a', limit: 1 }).nextCursor,
+      rooms: inspection.listRooms({ tenantId: 'a', limit: 1 }).nextCursor,
+      platform: inspection.listRoomsPlatform({ limit: 1 }).nextCursor
+    }).toStrictEqual({
+      connections: 'WyJIeW0xdDdyQUhCSUMzOEZzRDA3SXJleHo1YmV1ellQMVFJSUNPWUFBc0N3IiwxMDAwLCJhMSJd',
+      rooms: 'WyJ1cDNvRE03VXhlNVZMVGF4dGpwTkRPRk1MRmVSODRDYnh4T0lJTEdzZmZrIiwici1hIiwiIl0',
+      platform: 'WyJLb3ZLRHhEYlVaWjFfZnBTcUhyX094YjB0Ym45czd1bDJ2S1lvaS1lOHlJIiwici1hIiwiIl0'
+    })
+  })
+
+  // The store's failure is named by the service that read it.
+  it('says that the snapshot store could not be read', async () => {
+    const client = new FakeHash()
+    jest.spyOn(client, 'hgetall').mockImplementation(() => {
+      throw new Error('down')
+    })
+    await expect(clustered(client).inspection.getClusterSummary()).rejects.toThrow(
+      '[RealtimeInspectionService] REALTIME_ADMIN_STORE_UNAVAILABLE: the snapshot store could not be read'
+    )
+  })
 })

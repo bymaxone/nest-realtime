@@ -70,7 +70,7 @@ function parseSnapshot(field: string, text: unknown, latest: number): StoredSnap
   try {
     parsed = JSON.parse(text)
   } catch {
-    return undefined
+    // What does not parse has no properties, so the checks below leave it out.
   }
   const connections = totalsOf(own(parsed, 'connections'))
   const users = own(parsed, 'users')

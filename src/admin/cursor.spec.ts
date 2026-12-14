@@ -107,4 +107,10 @@ describe('cursor', () => {
     const page = pageAfter(['a', 'c'], (item) => [item], ['b'], 5, ['l'])
     expect(page).toEqual({ items: ['c'], nextCursor: null })
   })
+  // The refusal says which parameter and why, the same for every way of failing.
+  it.each(['not a cursor', 7])('says why it refused %p', (cursor) => {
+    expect(() => decodeCursor(cursor, SCOPE, SHAPE)).toThrow(
+      '`cursor` must be a cursor this listing issued'
+    )
+  })
 })
