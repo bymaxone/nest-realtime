@@ -195,6 +195,30 @@ describe('SnapshotStore', () => {
     })
   })
 
+  // A clock cannot be further ahead than the stated limit: such a date would never go stale.
+  it('leaves out a snapshot dated more than one interval ahead, and keeps its field', async () => {
+    const client = new FakeHash()
+    client.fields.set('edge', JSON.stringify(snapshot('edge', 11_000)))
+    client.fields.set('ahead', JSON.stringify(snapshot('ahead', 11_001)))
+    await expect(storeOver(client).read(10_000)).resolves.toEqual({
+      live: [snapshot('edge', 11_000)],
+      skipped: 1
+    })
+    expect(client.fields.size).toBe(2)
+    expect(client.calls).toEqual(['hgetall'])
+  })
+
+  // The newest field of an instance wins, so a date from the future would hide the true one.
+  it('does not let a future date take the place of a fresh snapshot', async () => {
+    const client = new FakeHash()
+    client.fields.set('i1', JSON.stringify(snapshot('i1', 10_000)))
+    client.fields.set('i1#1', JSON.stringify(snapshot('i1', Number.MAX_SAFE_INTEGER)))
+    await expect(storeOver(client).read(10_000)).resolves.toEqual({
+      live: [snapshot('i1', 10_000)],
+      skipped: 1
+    })
+  })
+
   // Only the instance id and a generation name a field of an instance.
   it.each(['i1#', 'i1#0', 'i1#x', 'i1#1x', 'i1-1'])(
     'does not read %p as a field of i1',

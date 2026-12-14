@@ -60,8 +60,11 @@ function isFieldOf(field: string, instanceId: unknown): instanceId is string {
   return field.startsWith(instanceId) && /^#[1-9]\d*$/.test(rest)
 }
 
-/** The snapshot a field holds, or `undefined` when it is not one written under that field. */
-function parseSnapshot(field: string, text: unknown): StoredSnapshot | undefined {
+/**
+ * The snapshot a field holds, or `undefined` when it is not one written under that field or is dated
+ * after `latest`: a date that far ahead would win over the true one and never go stale.
+ */
+function parseSnapshot(field: string, text: unknown, latest: number): StoredSnapshot | undefined {
   if (field.length > MAX_SNAPSHOT_FIELD_LENGTH || typeof text !== 'string') return undefined
   let parsed: unknown
   try {
@@ -75,18 +78,22 @@ function parseSnapshot(field: string, text: unknown): StoredSnapshot | undefined
   const at = own(parsed, 'at')
   const instanceId = own(parsed, 'instanceId')
   if (!isFieldOf(field, instanceId) || connections === undefined) return undefined
-  if (!isCount(users) || !isCount(rooms) || !isCount(at)) return undefined
+  if (!isCount(users) || !isCount(rooms) || !isCount(at) || at > latest) return undefined
   return { instanceId, connections, users, rooms, at }
 }
 
 /** The fields of a reply sorted into what is counted, what is left out and what is removed. */
-function judge(reply: object, oldest: number): SnapshotRead & { readonly stale: string[] } {
+function judge(
+  reply: object,
+  oldest: number,
+  latest: number
+): SnapshotRead & { readonly stale: string[] } {
   const entries: [string, unknown][] = Object.entries(reply)
   const newest = new Map<string, StoredSnapshot>()
   const stale: string[] = []
   let skipped = Math.max(0, entries.length - MAX_SNAPSHOT_FIELDS)
   for (const [field, text] of entries.slice(0, MAX_SNAPSHOT_FIELDS)) {
-    const snapshot = parseSnapshot(field, text)
+    const snapshot = parseSnapshot(field, text, latest)
     if (snapshot === undefined || snapshot.at < oldest) {
       skipped += 1
       if (snapshot !== undefined) stale.push(field)
@@ -154,7 +161,7 @@ export class SnapshotStore {
       throw new TypeError('the snapshot store did not answer with a hash')
     }
     const oldest = now - this.options.intervalMs * STALE_SNAPSHOT_INTERVALS
-    const { live, skipped, stale } = judge(reply, oldest)
+    const { live, skipped, stale } = judge(reply, oldest, now + this.options.intervalMs)
     // Housekeeping: the figures above already leave these out, so a failure to remove them changes
     // nothing that is answered, and the next read tries again.
     if (stale.length > 0) await runHook(() => this.remove(stale))
