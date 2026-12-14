@@ -23,9 +23,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import { PRESENCE_EVENT_NAMES, RESERVED_EVENT_NAMES } from '../../shared'
-import { nextBackoff, validDelay } from './backoff'
+import { validDelay } from './backoff'
+import {
+  askApplication,
+  failAttempt,
+  supersede,
+  type LatestControls,
+  type RealtimeReconnectControls,
+  type ReconnectContext
+} from './sse-reconnect'
 /** Options for the SSE internal hook. */
-export interface UseRealtimeSseOptions {
+export interface UseRealtimeSseOptions extends RealtimeReconnectControls {
   /** SSE endpoint URL, e.g. `'/realtime/sse'`. */
   url: string
   /** Forward cookies when the endpoint is on a different origin. Default false. */
@@ -125,10 +133,15 @@ export type SseEventEntry<TEvents extends Record<string, unknown>> = {
  * - `'none'`: nothing to report. The stream is open, is being opened on request, or the hook is disabled.
  * - `'error'`: the connection failed. A retry is scheduled.
  * - `'reauthentication_failed'`: the server sent `connection:reauthentication-failed` for this connection before it failed.
- *   A retry is scheduled, with the same url.
+ *   A retry is scheduled.
+ * - `'stopped'`: `onReconnectDecision` answered `'stop'`.
  * - `'max_attempts'`: `maxAttempts` consecutive attempts failed and the hook gave up.
+ *
+ * When more than one applies, the first of `'stopped'`, `'max_attempts'`,
+ * `'reauthentication_failed'`, `'error'` is reported.
  */
-export type RealtimeCloseReason = 'none' | 'error' | 'reauthentication_failed' | 'max_attempts'
+export type RealtimeCloseReason =
+  'none' | 'error' | 'reauthentication_failed' | 'stopped' | 'max_attempts'
 
 /** Return value of {@link useRealtimeSse}. */
 export interface UseRealtimeSseReturn<TEvents extends Record<string, unknown>> {
@@ -164,24 +177,15 @@ export interface UseRealtimeSseReturn<TEvents extends Record<string, unknown>> {
  * The state setters and the refs of one hook instance, bundled so that the handlers of a stream are
  * built outside the hook. Every member keeps one identity for the life of the component.
  */
-interface SseStreamContext<TEvents extends Record<string, unknown>> {
-  readonly setConnected: (connected: boolean) => void
-  readonly setError: (error: Error | undefined) => void
-  readonly setReconnectAttempts: (attempts: number) => void
+interface SseStreamContext<TEvents extends Record<string, unknown>> extends ReconnectContext {
   readonly setCloseReason: (reason: RealtimeCloseReason) => void
-  /** Whether the server said, during the current attempt, that reauthentication failed for this connection. */
-  readonly reauthFailedRef: MutableRefObject<boolean | undefined>
-  /** The `connectionId` of the current attempt, from its `connection:established`. */
-  readonly connectionIdRef: MutableRefObject<string | undefined>
   readonly setEvents: Dispatch<SetStateAction<Array<SseEventEntry<TEvents>>>>
   readonly setLastEvent: (entry: SseEventEntry<TEvents>) => void
   readonly sourceRef: MutableRefObject<EventSource | null>
-  readonly reconnectMsRef: MutableRefObject<number>
-  readonly attemptsRef: MutableRefObject<number>
-  readonly timerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>
   /** The id of the last event seen, and the url it belongs to: another url is another stream. */
   readonly lastIdRef: MutableRefObject<{ url: string; id: string } | undefined>
-  readonly clearReconnectTimer: () => void
+  /** The url an attempt has been made for, so that the next one is told it is a reconnection. */
+  readonly attemptedUrlRef: MutableRefObject<string | undefined>
 }
 
 /** The options a stream reads once it is open, each present in the type even when unset. */
@@ -196,6 +200,35 @@ type SseView<TEvents extends Record<string, unknown>> = Omit<
   'reconnect'
 >
 
+/** The refs of one hook instance: what a stream reads and writes between two renders. */
+function useStreamRefs(reconnectInitialMs: number | undefined) {
+  // No initial value: `openStream` sets it before any handler reads it.
+  const reauthFailedRef = useRef<boolean | undefined>(undefined)
+  const connectionIdRef = useRef<string | undefined>(undefined)
+  const lastEventNameRef = useRef<string | null>(null)
+  const pendingRef = useRef<AbortController | null>(null)
+  const latestRef = useRef<LatestControls>({})
+  const attemptedUrlRef = useRef<string | undefined>(undefined)
+  const sourceRef = useRef<EventSource | null>(null)
+  const reconnectMsRef = useRef<number>(validDelay(reconnectInitialMs, 1_000))
+  const attemptsRef = useRef<number>(0)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastIdRef = useRef<{ url: string; id: string } | undefined>(undefined)
+  return {
+    reauthFailedRef,
+    connectionIdRef,
+    lastEventNameRef,
+    pendingRef,
+    latestRef,
+    attemptedUrlRef,
+    sourceRef,
+    reconnectMsRef,
+    attemptsRef,
+    timerRef,
+    lastIdRef
+  }
+}
+
 /** The state, the refs and the timer cancellation of one hook instance. */
 function useSseStreamState<TEvents extends Record<string, unknown>>(
   opts: UseRealtimeSseOptions
@@ -206,14 +239,7 @@ function useSseStreamState<TEvents extends Record<string, unknown>>(
   const [error, setError] = useState<Error | undefined>(undefined)
   const [reconnectAttempts, setReconnectAttempts] = useState(0)
   const [closeReason, setCloseReason] = useState<RealtimeCloseReason>('none')
-  // No initial value: `openStream` sets it before any handler reads it.
-  const reauthFailedRef = useRef<boolean | undefined>(undefined)
-  const connectionIdRef = useRef<string | undefined>(undefined)
-  const sourceRef = useRef<EventSource | null>(null)
-  const reconnectMsRef = useRef<number>(validDelay(opts.reconnectInitialMs, 1_000))
-  const attemptsRef = useRef<number>(0)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const lastIdRef = useRef<{ url: string; id: string } | undefined>(undefined)
+  const refs = useStreamRefs(opts.reconnectInitialMs)
 
   // Cancels a scheduled retry. A timer that outlives the failure it was scheduled
   // for is destructive: it fires `connect` against a stream that has already
@@ -227,19 +253,13 @@ function useSseStreamState<TEvents extends Record<string, unknown>>(
     setError,
     setReconnectAttempts,
     setCloseReason,
-    reauthFailedRef,
-    connectionIdRef,
     setEvents,
     setLastEvent,
-    sourceRef,
-    reconnectMsRef,
-    attemptsRef,
-    timerRef,
-    lastIdRef,
+    ...refs,
     clearReconnectTimer: () => {
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current)
-        timerRef.current = null
+      if (refs.timerRef.current !== null) {
+        clearTimeout(refs.timerRef.current)
+        refs.timerRef.current = null
       }
     }
   }))
@@ -293,61 +313,26 @@ function onOpenHandler<TEvents extends Record<string, unknown>>(
   }
 }
 
-/** The handler of a failure: count it, then give up or schedule `retry` after a backoff. */
-function onErrorHandler<TEvents extends Record<string, unknown>>(
-  context: SseStreamContext<TEvents>,
-  opts: StreamSettings,
-  source: EventSource,
-  retry: () => void
-): () => void {
-  return () => {
-    context.setConnected(false)
-    context.setError(new Error('SSE connection error'))
-    context.attemptsRef.current += 1
-    context.setReconnectAttempts(context.attemptsRef.current)
-    // The server's word holds for the attempt it arrived on: the next one, the browser's own
-    // restart of this source included, starts without it.
-    const reason = context.reauthFailedRef.current ? 'reauthentication_failed' : 'error'
-    context.reauthFailedRef.current = false
-    context.connectionIdRef.current = undefined
-    context.setCloseReason(reason)
-    // Give up once the caller's attempt budget is exhausted; `reconnect` resets it.
-    // Closing is what actually stops the retrying: a browser restarts a dropped
-    // EventSource on its own, so merely skipping our own timer would leave the
-    // endpoint being hammered forever. Only readyState CLOSED ends that.
-    if (opts.maxAttempts !== undefined && context.attemptsRef.current >= opts.maxAttempts) {
-      context.setCloseReason('max_attempts')
-      source.close()
-      return
-    }
-    // Exponential backoff: double each failure, capped at reconnectMaxMs. Replacing
-    // the pending timer rather than stacking one keeps a single retry in flight —
-    // otherwise an orphaned earlier timer survives a recovery and fires anyway.
-    context.clearReconnectTimer()
-    const delay = nextBackoff(
-      context.reconnectMsRef.current,
-      validDelay(opts.reconnectMaxMs, 30_000)
-    )
-    context.reconnectMsRef.current = delay
-    context.timerRef.current = setTimeout(retry, delay)
-  }
-}
-
 /**
- * Keep this stream's own `connectionId`, and take the server's word that reauthentication failed only when it
- * names that id: the notice reaches every stream of the user, and only the one it names is dropped. A notice
- * without an id, as an older server sends it, marks none.
+ * Keep this stream's own `connectionId` and the name of its last named event, and take the server's
+ * word that reauthentication failed only when it names that id: the notice reaches every stream of
+ * the user, and only the one it names is dropped. A notice that names another connection is not an
+ * event of this attempt. A notice without an id, as an older server sends it, marks nothing as failed.
  */
-function noteConnection<TEvents extends Record<string, unknown>>(
+function noteEvent<TEvents extends Record<string, unknown>>(
   context: SseStreamContext<TEvents>,
   type: string,
   data: unknown
 ): void {
   const id = (data as { connectionId?: unknown } | null)?.connectionId
-  if (typeof id !== 'string') return
-  if (type === RESERVED_EVENT_NAMES.CONNECTION_ESTABLISHED) context.connectionIdRef.current = id
-  if (type !== RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED) return
-  if (id === context.connectionIdRef.current) context.reauthFailedRef.current = true
+  if (typeof id === 'string') {
+    if (type === RESERVED_EVENT_NAMES.CONNECTION_ESTABLISHED) context.connectionIdRef.current = id
+    if (type === RESERVED_EVENT_NAMES.CONNECTION_REAUTH_FAILED) {
+      if (id !== context.connectionIdRef.current) return
+      context.reauthFailedRef.current = true
+    }
+  }
+  if (type !== 'message') context.lastEventNameRef.current = type
 }
 
 /**
@@ -374,7 +359,7 @@ function eventHandler<TEvents extends Record<string, unknown>>(
       context.setError(new Error(`Malformed SSE payload on "${e.type}"`))
       return
     }
-    noteConnection(context, e.type, data)
+    noteEvent(context, e.type, data)
     const entry: SseEventEntry<TEvents> = {
       type: e.type as keyof TEvents,
       data,
@@ -386,7 +371,45 @@ function eventHandler<TEvents extends Record<string, unknown>>(
 }
 
 /**
- * Open a fresh `EventSource` and wire it to the hook's state, closing the previous one first.
+ * Open a fresh `EventSource` on `url` and wire it to the hook's state.
+ *
+ * @param retry - What a failure schedules after its backoff: `openStream`, bound by the hook.
+ */
+function attachSource<TEvents extends Record<string, unknown>>(
+  context: SseStreamContext<TEvents>,
+  opts: StreamSettings,
+  extraEventNames: string,
+  retry: () => void,
+  url: string
+): void {
+  context.attemptedUrlRef.current = opts.url
+  // A new EventSource has seen no event, so it sends no `Last-Event-ID`: the last id seen on this
+  // stream goes in the query instead.
+  const source = new EventSource(withLastEventId(url, context.lastIdRef.current?.id), {
+    withCredentials: opts.withCredentials ?? false
+  })
+  context.sourceRef.current = source
+  source.onopen = onOpenHandler(context, opts)
+  source.onerror = () =>
+    failAttempt(context, opts, new Error('SSE connection error'), retry, source)
+  const handleEvent = eventHandler(context, opts.url)
+  source.onmessage = handleEvent
+  // Browsers route named events only to per-name listeners — subscribe so events
+  // like `presence:online` keep their `type` instead of being dropped.
+  for (const name of NAMED_SSE_EVENTS) {
+    source.addEventListener(name, handleEvent as EventListener)
+  }
+  for (const name of extraEventNames === '' ? [] : extraEventNames.split('\n')) {
+    source.addEventListener(name, handleEvent as EventListener)
+  }
+}
+
+/** The message of a url that could not be had or opened. The url may hold a credential. */
+const URL_FAILED = 'SSE URL resolution failed'
+
+/**
+ * Start an attempt, closing the previous one first. Without `resolveUrl` the stream opens at once;
+ * with it, the url is asked for, and the answer of an overtaken call opens nothing.
  *
  * @param retry - What a failure schedules after its backoff: this same function, bound by the hook.
  */
@@ -400,29 +423,39 @@ function openStream<TEvents extends Record<string, unknown>>(
   context.sourceRef.current?.close()
   context.clearReconnectTimer()
   context.setConnected(false)
+  const { signal } = supersede(context)
 
-  // A new EventSource has seen no event, so it sends no `Last-Event-ID`: the last id seen on this
-  // url goes in the query instead. An id never outlives a change of url, so one from before a
-  // detour to another url is not brought back.
+  // An id never outlives a change of url, so one from before a detour to another url is not
+  // brought back.
   if (context.lastIdRef.current?.url !== opts.url) context.lastIdRef.current = undefined
-  const source = new EventSource(withLastEventId(opts.url, context.lastIdRef.current?.id), {
-    withCredentials: opts.withCredentials ?? false
-  })
-  context.sourceRef.current = source
+  if (context.attemptedUrlRef.current !== opts.url) context.attemptedUrlRef.current = undefined
   context.reauthFailedRef.current = false
   context.connectionIdRef.current = undefined
-  source.onopen = onOpenHandler(context, opts)
-  source.onerror = onErrorHandler(context, opts, source, retry)
-  const handleEvent = eventHandler(context, opts.url)
-  source.onmessage = handleEvent
-  // Browsers route named events only to per-name listeners — subscribe so events
-  // like `presence:online` keep their `type` instead of being dropped.
-  for (const name of NAMED_SSE_EVENTS) {
-    source.addEventListener(name, handleEvent as EventListener)
+  context.lastEventNameRef.current = null
+
+  const { resolveUrl } = context.latestRef.current
+  if (resolveUrl === undefined) {
+    attachSource(context, opts, extraEventNames, retry, opts.url)
+    return
   }
-  for (const name of extraEventNames === '' ? [] : extraEventNames.split('\n')) {
-    source.addEventListener(name, handleEvent as EventListener)
-  }
+  const attempt = context.attemptsRef.current + 1
+  const isReconnect = context.attemptedUrlRef.current !== undefined
+  askApplication(
+    () => resolveUrl({ attempt, isReconnect, signal }),
+    signal,
+    (url) => {
+      try {
+        attachSource(context, opts, extraEventNames, retry, url)
+      } catch {
+        // The browser's error quotes the url, so it is not kept as the cause.
+        failAttempt(context, opts, new Error(URL_FAILED), retry)
+      }
+    },
+    (cause) => {
+      context.attemptedUrlRef.current = opts.url
+      failAttempt(context, opts, new Error(URL_FAILED, { cause }), retry)
+    }
+  )
 }
 
 /**
@@ -435,6 +468,7 @@ function forgetStream<TEvents extends Record<string, unknown>>(
 ): void {
   resetBackoff(context, reconnectInitialMs)
   context.setError(undefined)
+  context.attemptedUrlRef.current = undefined
 }
 
 /** Close the stream and its scheduled retry. No stream is open until the next one says it is. */
@@ -442,10 +476,21 @@ function closeStream<TEvents extends Record<string, unknown>>(
   context: SseStreamContext<TEvents>
 ): void {
   context.clearReconnectTimer()
+  context.pendingRef.current?.abort()
   context.sourceRef.current?.close()
   context.sourceRef.current = null
   context.setConnected(false)
   context.setCloseReason('none')
+}
+
+/**
+ * Keep the application's functions of the latest render. They are no dependency of the connection:
+ * a new identity must not reopen the stream.
+ */
+function useLatestControls(context: ReconnectContext, controls: LatestControls): void {
+  useEffect(() => {
+    context.latestRef.current = controls
+  })
 }
 
 /**
@@ -493,6 +538,9 @@ export function useRealtimeSse<TEvents extends Record<string, unknown>>(
     context
   ])
 
+  // Called before the effect that connects, so that an attempt reads the functions of this render.
+  useLatestControls(context, opts)
+
   useEffect(() => {
     connect()
     return () => closeStream(context)
@@ -501,8 +549,9 @@ export function useRealtimeSse<TEvents extends Record<string, unknown>>(
   const reconnect = useCallback(() => {
     resetBackoff(context, opts.reconnectInitialMs)
     context.setCloseReason('none')
+    context.attemptedUrlRef.current = opts.url
     connect()
-  }, [connect, opts.reconnectInitialMs, context])
+  }, [connect, opts.url, opts.reconnectInitialMs, context])
 
   return { ...view, reconnect }
 }

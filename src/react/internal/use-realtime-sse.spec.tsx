@@ -177,7 +177,7 @@ describe('useRealtimeSse', () => {
   })
 
   it('implements exponential backoff on consecutive errors', async () => {
-    // Each onerror should double the reconnect delay (initial=1000, max=30000).
+    // Each onerror doubles the ceiling of the delay (initial=1000, max=30000).
     jest.useFakeTimers()
     const { result } = renderHook(() =>
       useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 30_000 })
@@ -190,7 +190,7 @@ describe('useRealtimeSse', () => {
     })
     expect(result.current.connected).toBe(true)
 
-    // First error: next reconnect at 2000 ms.
+    // First error: next reconnect within 2000 ms.
     act(() => {
       emitError(lastInstance())
     })
@@ -209,7 +209,7 @@ describe('useRealtimeSse', () => {
       src.onopen?.(new Event('open'))
     })
 
-    // Second error: next reconnect at 4000 ms.
+    // Second error: next reconnect within 4000 ms.
     act(() => {
       emitError(lastInstance())
     })
@@ -222,7 +222,7 @@ describe('useRealtimeSse', () => {
   })
 
   // A delay the caller got wrong (a NaN from a bad parse, say) must not become a reconnect every
-  // millisecond: the default applies, and the first retry still waits for its doubled delay.
+  // millisecond: the default applies, and the first retry still waits at least the initial delay.
   it.each([
     ['reconnectInitialMs', { reconnectInitialMs: Number.NaN }],
     ['reconnectInitialMs', { reconnectInitialMs: -1 }],
@@ -243,11 +243,11 @@ describe('useRealtimeSse', () => {
       })
 
       act(() => {
-        jest.advanceTimersByTime(1_999)
+        jest.advanceTimersByTime(999)
       })
       expect(instances.length).toBe(before)
       act(() => {
-        jest.advanceTimersByTime(100)
+        jest.advanceTimersByTime(1_001)
       })
       expect(instances.length).toBeGreaterThan(before)
     } finally {
@@ -674,44 +674,39 @@ describe('useRealtimeSse', () => {
     expect(result.current.error?.message).toBe('SSE connection error')
   })
 
-  it('doubles the retry delay after each failure, exactly, up to the cap', () => {
-    // The delays are 2x, 4x, then the cap; a retry that fires early or late is a different policy.
-    jest.useFakeTimers()
-    renderHook(() =>
-      useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 3_000 })
-    )
-    const opened = (): number => instances.length
-    // A stream that never opens: the mock's deferred open would otherwise recover it and cancel the retry.
-    const failToOpen = (): void => {
-      lastInstance().readyState = 2
+  it.each([
+    ['the shortest', 0, [1_000, 1_000, 1_000]],
+    ['the longest', 0.999_999, [2_000, 3_000, 3_000]]
+  ])(
+    'draws %s delay from the initial one to a ceiling that doubles up to the cap',
+    (_name, drawn, delays) => {
+      // A retry that fires early or late is a different policy.
+      jest.useFakeTimers()
+      const random = jest.spyOn(Math, 'random').mockReturnValue(drawn)
+      renderHook(() =>
+        useRealtimeSse({ url: '/realtime/sse', reconnectInitialMs: 1_000, reconnectMaxMs: 3_000 })
+      )
+
+      delays.forEach((delay, failures) => {
+        // A stream that never opens: the mock's deferred open would otherwise recover it and cancel
+        // the retry.
+        lastInstance().readyState = 2
+        act(() => {
+          emitError(lastInstance())
+        })
+        act(() => {
+          jest.advanceTimersByTime(delay - 1)
+        })
+        expect(instances.length).toBe(failures + 1)
+        act(() => {
+          jest.advanceTimersByTime(1)
+        })
+        expect(instances.length).toBe(failures + 2)
+      })
+      random.mockRestore()
+      jest.useRealTimers()
     }
-
-    failToOpen()
-    act(() => {
-      emitError(lastInstance())
-    })
-    act(() => {
-      jest.advanceTimersByTime(1_999)
-    })
-    expect(opened()).toBe(1)
-    act(() => {
-      jest.advanceTimersByTime(1)
-    })
-    expect(opened()).toBe(2)
-
-    failToOpen()
-    act(() => {
-      emitError(lastInstance())
-    })
-    act(() => {
-      jest.advanceTimersByTime(2_999)
-    })
-    expect(opened()).toBe(2)
-    act(() => {
-      jest.advanceTimersByTime(1)
-    })
-    expect(opened()).toBe(3)
-  })
+  )
 
   it('reconnects with the options of the latest render, not those of the first', () => {
     // A reconnect() bound to the first render would reopen the old URL.

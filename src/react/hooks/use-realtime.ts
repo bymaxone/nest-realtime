@@ -10,14 +10,19 @@
  * Note: `'use client'` is required for React Server Components compatibility.
  */
 'use client'
-import { useRealtimeSse, type RealtimeCloseReason } from '../internal/use-realtime-sse'
+import {
+  useRealtimeSse,
+  type RealtimeCloseReason,
+  type UseRealtimeSseOptions
+} from '../internal/use-realtime-sse'
+import type { RealtimeReconnectControls } from '../internal/sse-reconnect'
 import { useRealtimeWs } from '../internal/use-realtime-ws'
 
 /** Transport mode for the universal hook. */
 export type UseRealtimeTransport = 'auto' | 'sse' | 'websocket'
 
 /** Options for {@link useRealtime}. */
-export interface UseRealtimeOptions {
+export interface UseRealtimeOptions extends RealtimeReconnectControls {
   /**
    * Realtime endpoint URL.
    *
@@ -82,6 +87,25 @@ function detectTransport(url: string): 'sse' | 'websocket' {
   return 'sse'
 }
 
+/** The options of the SSE hook. An option the caller left out is absent, not `undefined`. */
+function sseOptions(opts: UseRealtimeOptions, enabled: boolean): UseRealtimeSseOptions {
+  return {
+    url: opts.url,
+    ...(opts.withCredentials !== undefined ? { withCredentials: opts.withCredentials } : {}),
+    ...(opts.eventNames !== undefined ? { eventNames: opts.eventNames } : {}),
+    ...(opts.reconnectInitialMs !== undefined
+      ? { reconnectInitialMs: opts.reconnectInitialMs }
+      : {}),
+    ...(opts.reconnectMaxMs !== undefined ? { reconnectMaxMs: opts.reconnectMaxMs } : {}),
+    ...(opts.maxAttempts !== undefined ? { maxAttempts: opts.maxAttempts } : {}),
+    ...(opts.resolveUrl !== undefined ? { resolveUrl: opts.resolveUrl } : {}),
+    ...(opts.onReconnectDecision !== undefined
+      ? { onReconnectDecision: opts.onReconnectDecision }
+      : {}),
+    enabled
+  }
+}
+
 /**
  * Universal realtime hook — auto-detects SSE vs WebSocket from the URL scheme.
  *
@@ -119,17 +143,7 @@ export function useRealtime<TEvents extends Record<string, unknown> = Record<str
 
   // Both hooks are always called to satisfy Rules of Hooks. The inactive
   // hook receives enabled: false and returns a stable no-op state.
-  const sseResult = useRealtimeSse<TEvents>({
-    url: opts.url,
-    ...(opts.withCredentials !== undefined ? { withCredentials: opts.withCredentials } : {}),
-    ...(opts.eventNames !== undefined ? { eventNames: opts.eventNames } : {}),
-    ...(opts.reconnectInitialMs !== undefined
-      ? { reconnectInitialMs: opts.reconnectInitialMs }
-      : {}),
-    ...(opts.reconnectMaxMs !== undefined ? { reconnectMaxMs: opts.reconnectMaxMs } : {}),
-    ...(opts.maxAttempts !== undefined ? { maxAttempts: opts.maxAttempts } : {}),
-    enabled: enabled && !isWs
-  })
+  const sseResult = useRealtimeSse<TEvents>(sseOptions(opts, enabled && !isWs))
   const wsResult = useRealtimeWs<TEvents>({
     url: opts.url,
     ...(opts.auth !== undefined ? { auth: opts.auth } : {}),

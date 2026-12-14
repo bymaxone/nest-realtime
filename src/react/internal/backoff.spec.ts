@@ -2,7 +2,28 @@
  * @fileoverview Unit tests for the reconnect backoff.
  * @layer react
  */
-import { MAX_TIMER_MS, nextBackoff, validDelay } from './backoff'
+import { MAX_TIMER_MS, jitteredDelay, nextBackoff, validDelay } from './backoff'
+
+describe('jitteredDelay', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  // The two ends of Math.random give the two ends of the range.
+  it('draws from the initial delay to the ceiling, both included', () => {
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0)
+    expect(jitteredDelay(1_000, 8_000)).toBe(1_000)
+    random.mockReturnValue(0.999_999)
+    expect(jitteredDelay(1_000, 8_000)).toBe(8_000)
+    random.mockReturnValue(0.5)
+    expect(jitteredDelay(1_000, 8_000)).toBe(4_500)
+  })
+
+  it.each([0, 0.999_999])('gives the ceiling when it is below the initial delay (%s)', (drawn) => {
+    jest.spyOn(Math, 'random').mockReturnValue(drawn)
+    expect(jitteredDelay(5_000, 3_000)).toBe(3_000)
+  })
+})
 
 describe('nextBackoff', () => {
   it('doubles the last delay', () => {
