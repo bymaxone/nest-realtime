@@ -299,3 +299,17 @@ describe('admitRooms', () => {
     })
   })
 })
+
+describe('admitRooms — unpaired surrogates', () => {
+  // A room name with an unpaired surrogate is read differently by the layers that carry it, so it
+  // is refused at admission like any other room that breaks the rules.
+  it.each(['r-\uD800', '\uDC00', 'a\uD800b'])('refuses the room %j', (room) => {
+    expect(() => admitRooms(untyped([room]))).toThrow(
+      `${PREFIX}a room name is not well-formed UTF-16: it holds an unpaired surrogate${SUFFIX}`
+    )
+  })
+
+  it('accepts a valid pair and U+FFFD in a room name', () => {
+    expect(() => admitRooms(untyped(['r-\u{10000}', 'r-�']))).not.toThrow()
+  })
+})

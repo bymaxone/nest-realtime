@@ -45,7 +45,12 @@ import { assertBuiltinsIntact, returnable } from '../../utils/builtin-baseline'
 import { logEvent } from '../../utils/log-event'
 import { runHook } from '../../utils/run-hook'
 import { reportDeliveryFailure } from '../../utils/report-delivery-failure'
-import { refuseReservedRoom, requireRoomName } from '../../utils/reserved-room'
+import {
+  refuseIllFormedAim,
+  refuseReservedRoom,
+  requireRoomName,
+  requireUserId
+} from '../../utils/reserved-room'
 import { unavailableError } from '../../utils/unavailable-error'
 import { awaitable, shielded, started } from '../../utils/within-deadline'
 import { InMemoryPubSub } from '../../pubsub/in-memory-pubsub'
@@ -363,6 +368,7 @@ export class SseTransport implements ITransport, IReportingTransport {
   async emitReporting(aim: EmitAim, event: string, data: unknown): Promise<boolean> {
     assertBuiltinsIntact()
     if (aim.kind === 'room') requireRoomName('emitToRoom', aim.roomId)
+    refuseIllFormedAim(aim)
     const id = this.idGen.next()
     if (aim.kind === 'user') return await shielded(this.sendToUser(aim.userId, event, data, id))
     return await shielded(this.publish(this.deliverHere(aim, event, data, id)))
@@ -522,6 +528,7 @@ export class SseTransport implements ITransport, IReportingTransport {
    */
   async disconnectUser(userId: string, reason?: string): Promise<void> {
     assertBuiltinsIntact()
+    requireUserId('disconnectUser', userId)
     const closed = started(() => this.disconnectUserLocal(userId, reason))
     // The message names no user: an id can identify a person.
     await shielded(

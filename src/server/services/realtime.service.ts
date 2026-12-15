@@ -12,7 +12,12 @@ import type { ITransport } from '../interfaces/transport.interface'
 import { RealtimeMetricsTally } from '../observability/realtime-metrics-tally'
 import { assertBuiltinsIntact } from '../utils/builtin-baseline'
 import { callHostMethod } from '../utils/read-host-key'
-import { refuseReservedRoom, requireRoomName, requireUserId } from '../utils/reserved-room'
+import {
+  refuseIllFormed,
+  refuseReservedRoom,
+  requireRoomName,
+  requireUserId
+} from '../utils/reserved-room'
 import { awaitable, shielded } from '../utils/within-deadline'
 
 /**
@@ -60,6 +65,7 @@ export class RealtimeService {
   emitToUser(userId: string, event: string, data: unknown): Promise<void> {
     return this.pinned(async () => {
       assertBuiltinsIntact()
+      if (typeof userId === 'string') refuseIllFormed('emitToUser', 'userId', userId)
       await awaitable(this.transport.emitToUser(userId, event, data))
     })
   }
@@ -68,6 +74,7 @@ export class RealtimeService {
   emitToTenant(tenantId: string, event: string, data: unknown): Promise<void> {
     return this.pinned(async () => {
       assertBuiltinsIntact()
+      if (typeof tenantId === 'string') refuseIllFormed('emitToTenant', 'tenantId', tenantId)
       await awaitable(this.transport.emitToTenant(tenantId, event, data))
     })
   }

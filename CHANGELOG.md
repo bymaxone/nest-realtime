@@ -16,6 +16,11 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 - **Error codes `REALTIME_ADMIN_INVALID_REQUEST`, `_LIMIT_EXCEEDED`, `_STORE_UNAVAILABLE`, `_NOT_CONFIGURED`, `_AUDIT_UNAVAILABLE` and `_AUDIT_FAILED`,** and the log events `REALTIME_ADMIN_SNAPSHOT_FAILED` and `REALTIME_ADMIN_AUDIT_WRITE_FAILED`.
   - **Apply to a derived backend:** nothing to change, unless it switches exhaustively over `REALTIME_ERROR_CODES` or `REALTIME_LOG_EVENTS`.
 
+### Security
+
+- **Identifiers that are not well-formed UTF-16 are refused.** A tenant, user or room name that holds an unpaired surrogate is refused at admission (the authenticator's result and its rooms), by every `RealtimeService` method that names a tenant, user or room, by `./admin` request validation and by the transports' own emit and revocation methods, with `REALTIME_AUTH_FAILED` (or `REALTIME_ADMIN_INVALID_REQUEST` in `./admin`) and a message that names the field and not its value. U+FFFD and valid surrogate pairs stay accepted.
+  - **Apply to a derived backend:** upgrade. An application that builds identifiers from raw input should validate them at its own boundary too.
+
 ### Changed
 
 - **WebSocket: the React hooks report `closeReason`.** A dropped or refused socket gives `'error'`, and `'reauthentication_failed'` when the server's notice names that socket. It used to be `'none'` always.

@@ -134,3 +134,27 @@ describe('request validation', () => {
     expect(attempt).toThrow(message)
   })
 })
+
+describe('request validation — unpaired surrogates', () => {
+  // The name of a tenant, a user or a room is read the same way by every layer, so an unpaired
+  // surrogate is refused as an invalid parameter; a valid pair and U+FFFD are characters.
+  it.each(['t-\uD800', '\uDC00', 'a\uD800b'])('refuses %j as an identifier', (value) => {
+    expect(() => identifier(value, 'tenantId')).toThrow(refused('tenantId'))
+    expect(() => optionalIdentifier(value, 'actor')).toThrow(refused('actor'))
+  })
+
+  it.each(['r-\uD800', '\uDC00'])('refuses %j as a room name', (value) => {
+    expect(() => roomName(value)).toThrow(refused('roomId'))
+  })
+
+  it('accepts a valid pair and U+FFFD', () => {
+    expect(identifier('t-\u{10000}\uFFFD', 'tenantId')).toBe('t-\u{10000}\uFFFD')
+    expect(roomName('r-\u{10000}\uFFFD')).toBe('r-\u{10000}\uFFFD')
+  })
+
+  it('names the rule in the message', () => {
+    expect(() => identifier('t-\uD800', 'tenantId')).toThrow(
+      '`tenantId` must be well-formed UTF-16: it holds an unpaired surrogate'
+    )
+  })
+})

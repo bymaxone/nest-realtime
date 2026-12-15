@@ -22,8 +22,10 @@ import {
   RealtimeMetricsTally,
   logEvent,
   UNBOUNDED_TICKET,
+  refuseIllFormedAim,
   refuseReservedRoom,
   requireRoomName,
+  requireUserId,
   shielded,
   DEFAULT_WS_MAX_CONNECTIONS_PER_USER
 } from '@bymax-one/nest-realtime/internal'
@@ -432,6 +434,7 @@ export class WebSocketTransport implements ITransport, IReportingTransport {
    */
   async emitReporting(aim: EmitAim, event: string, data: unknown): Promise<boolean> {
     if (aim.kind === 'room') requireRoomName('emitToRoom', aim.roomId)
+    refuseIllFormedAim(aim)
     const server = this.attached(EMIT_OPERATIONS[aim.kind])
     if (server === null) return false
     const room = roomOf(aim)
@@ -525,6 +528,7 @@ export class WebSocketTransport implements ITransport, IReportingTransport {
    */
   async disconnectUser(userId: string, reason?: string): Promise<void> {
     assertBuiltinsIntact()
+    requireUserId('disconnectUser', userId)
     const server = this.server
     // The message names no user: an id can identify a person.
     const refusal = (error: unknown): Error =>

@@ -5,7 +5,12 @@
  * The parameters are what a controller passed on from a request, so each is read as `unknown` and
  * checked, and a key found only on a root prototype is not read at all.
  */
-import { ADMISSION_ROOM_LIMITS, isArray, readHostKey } from '@bymax-one/nest-realtime/internal'
+import {
+  ADMISSION_ROOM_LIMITS,
+  isArray,
+  isWellFormed,
+  readHostKey
+} from '@bymax-one/nest-realtime/internal'
 import { invalidRequest, limitExceeded } from './admin-errors'
 import {
   DEFAULT_PAGE_LIMIT,
@@ -35,6 +40,13 @@ export function parameters(params: unknown): (key: string) => unknown {
   return (key) => readHostKey(params, key)
 }
 
+/** `value`, when it is well-formed UTF-16: the name of a tenant, a user or a room is read the same way by every layer. */
+function wellFormed(value: string, field: string): string {
+  if (!isWellFormed(value))
+    throw invalidRequest(field, 'must be well-formed UTF-16: it holds an unpaired surrogate')
+  return value
+}
+
 /**
  * A required identifier: a non-blank string of at most 256 characters with no control character.
  *
@@ -53,7 +65,7 @@ export function identifier(value: unknown, field: string): string {
       `must be a non-blank string of at most ${MAX_ID_LENGTH} characters with no control character`
     )
   }
-  return value
+  return wellFormed(value, field)
 }
 
 /** `identifier`, for a parameter that may be left out. */
@@ -121,5 +133,5 @@ export function roomName(value: unknown): string {
       `must be a room name of 1 to ${ADMISSION_ROOM_LIMITS.MAX_ROOM_NAME_LENGTH} characters`
     )
   }
-  return value
+  return wellFormed(value, 'roomId')
 }

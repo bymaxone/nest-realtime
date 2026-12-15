@@ -563,3 +563,57 @@ describe('resolveAuthTenant, with get, set or value planted on Object.prototype'
     ])
   })
 })
+
+describe('assertIdentityIsNotBlank — unpaired surrogates', () => {
+  // The userId and the tenantId compose room names every layer must read as one string, so an
+  // unpaired surrogate is refused as a blank one is. The message names the field, never the value.
+  it.each([
+    ['userId', { userId: 'u-\uD800' }],
+    ['userId', { userId: '\uDC00' }],
+    ['tenantId', { userId: 'u1', tenantId: 't-\uD800' }],
+    ['tenantId', { userId: 'u1', tenantId: '\uDC00-t' }]
+  ])('refuses an ill-formed %s', (field, auth) => {
+    let failure: unknown
+    try {
+      assertIdentityIsNotBlank(untyped(auth))
+    } catch (error) {
+      failure = error
+    }
+    expect(failure).toMatchObject({
+      message: expect.stringContaining(`returned a ${field} that is not well-formed UTF-16`)
+    })
+    expect((failure as Error).message).toContain(
+      `The ${field} composes a room name, which every layer must read the same way.`
+    )
+    expect((failure as Error).message).not.toMatch(/u-|t-/)
+  })
+
+  // A value that is not a string, whose text would hold an unpaired surrogate, is refused as a non-string
+  // identity: `isBlank` rejects it before the well-formedness check, so that check needs no type test.
+  it.each([
+    ['userId', { userId: ['u-\uD800'] }],
+    ['userId', { userId: { toString: (): string => 'u-\uD800' } }],
+    ['tenantId', { userId: 'u1', tenantId: ['t-\uD800'] }],
+    ['tenantId', { userId: 'u1', tenantId: { toString: (): string => 't-\uD800' } }]
+  ])('refuses a %s that is not a string with the same code', (field, auth) => {
+    let failure: unknown
+    try {
+      assertIdentityIsNotBlank(untyped(auth))
+    } catch (error) {
+      failure = error
+    }
+    expect(failure).toMatchObject({
+      code: REALTIME_ERROR_CODES.AUTH_FAILED,
+      message: expect.stringMatching(
+        new RegExp(`returned a ${field} that is (not a|present but not a)`)
+      ) as unknown
+    })
+  })
+
+  // A valid pair and U+FFFD are characters, not unpaired units.
+  it('accepts a valid pair and U+FFFD', () => {
+    expect(() =>
+      assertIdentityIsNotBlank({ userId: 'u-\u{10000}�', tenantId: 't-\u{10000}�' })
+    ).not.toThrow()
+  })
+})

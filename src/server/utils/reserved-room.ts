@@ -4,9 +4,11 @@
  */
 import { REALTIME_ERROR_CODES } from '../../shared/constants/error-codes.constants'
 import { ROOM_PREFIXES } from '../../shared/constants/room-prefixes.constants'
+import type { EmitAim } from '../transports/reporting-transport.interface'
 import { assertBuiltinsIntact } from './builtin-baseline'
 import { realtimeError } from './realtime-error'
 import { isArray } from './captured-builtins'
+import { isWellFormed } from './well-formed'
 
 /**
  * Prefixes an application may not name. `user:` and `tenant:` are composed from the identity the
@@ -39,6 +41,47 @@ function describeShape(value: unknown): string {
 }
 
 /**
+ * Refuse a string that holds an unpaired surrogate, naming the operation and the field and never the value.
+ *
+ * It is the name of a tenant, a user or a room, and every layer that carries it must read it the same way: a
+ * name with an unpaired surrogate is not one string for all of them. A well-formed U+FFFD is a character and stays accepted.
+ *
+ * @param operation - The public call that was made.
+ * @param field - The argument that names the tenant, the user or the room.
+ * @param value - The string it was given.
+ * @throws Error carrying `REALTIME_AUTH_FAILED` when `value` is not well-formed UTF-16.
+ */
+export function refuseIllFormed(operation: string, field: string, value: string): void {
+  if (isWellFormed(value)) return
+  throw realtimeError(
+    REALTIME_ERROR_CODES.AUTH_FAILED,
+    `${operation}: \`${field}\` must be well-formed UTF-16: it holds an unpaired surrogate`,
+    { who: 'RealtimeService' }
+  )
+}
+
+/**
+ * Refuse an emit aim whose tenant or user id holds an unpaired surrogate. A room aim is checked by
+ * `requireRoomName`, and an aim at everyone names nobody.
+ *
+ * The transports call it where an aim becomes a room name, so an emit that does not come through
+ * `RealtimeService` (the admin test emit, a transport used on its own) is held to the same rule.
+ *
+ * @param aim - Where the emit is aimed.
+ * @throws Error carrying `REALTIME_AUTH_FAILED` when a tenant or user id of `aim` is not well-formed UTF-16.
+ */
+export function refuseIllFormedAim(aim: EmitAim): void {
+  if (aim.kind === 'user') {
+    refuseIllFormed('emitToUser', 'userId', aim.userId)
+  } else if (aim.kind === 'tenant') {
+    refuseIllFormed('emitToTenant', 'tenantId', aim.tenantId)
+  } else if (aim.kind === 'tenant-user') {
+    refuseIllFormed('emitToTenantUser', 'tenantId', aim.tenantId)
+    refuseIllFormed('emitToTenantUser', 'userId', aim.userId)
+  }
+}
+
+/**
  * Refuse a room name that is not a non-empty string.
  *
  * socket.io's room calls take an array of names, so a value that is not a string would
@@ -50,7 +93,10 @@ function describeShape(value: unknown): string {
  * @throws Error carrying `REALTIME_AUTH_FAILED` when `roomId` is not a non-empty string.
  */
 export function requireRoomName(operation: string, roomId: unknown): asserts roomId is string {
-  if (typeof roomId === 'string' && roomId.length > 0) return
+  if (typeof roomId === 'string' && roomId.length > 0) {
+    refuseIllFormed(operation, 'roomId', roomId)
+    return
+  }
   throw realtimeError(
     REALTIME_ERROR_CODES.AUTH_FAILED,
     `${operation}: \`roomId\` must be a non-empty string, got ${describeShape(roomId)}`,
@@ -66,7 +112,10 @@ export function requireRoomName(operation: string, roomId: unknown): asserts roo
  * @throws Error carrying `REALTIME_AUTH_FAILED` when `userId` is not a non-empty string.
  */
 export function requireUserId(operation: string, userId: unknown): asserts userId is string {
-  if (typeof userId === 'string' && userId.length > 0) return
+  if (typeof userId === 'string' && userId.length > 0) {
+    refuseIllFormed(operation, 'userId', userId)
+    return
+  }
   throw realtimeError(
     REALTIME_ERROR_CODES.AUTH_FAILED,
     `${operation}: \`userId\` must be a non-empty string, got ${describeShape(userId)}`,
