@@ -7,6 +7,8 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-15
+
 ### Added
 
 - **`./admin` subpath: inspection for an application's own admin endpoints.** `BymaxRealtimeAdminModule` and `RealtimeInspectionService` answer the configuration in effect, the connections and rooms of an instance or of one tenant, and, with a Redis hash of your own, totals across instances. It ships no controller and no authorization.
@@ -25,6 +27,13 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 - **WebSocket: the React hooks report `closeReason`.** A dropped or refused socket gives `'error'`, and `'reauthentication_failed'` when the server's notice names that socket. It used to be `'none'` always.
   - **Apply to a derived backend:** nothing to change, unless the application reads `closeReason` as an SSE-only signal.
+
+### Documentation
+
+- **`isPublishedToCluster` is a confirmation, not a census.** `false` means the library cannot confirm a cross-instance path; it does not say that no other instance exists.
+  - **Apply to a derived backend:** nothing to change.
+- **The test emit leaves two decisions to the host.** The controller caps the size of the request body, since the payload is measured after it has been parsed in full, and it authorizes the actor for the `tenantId` it passes. A broadcast that is not allowed answers `409` even when its actor, event or payload is also malformed.
+  - **Apply to a derived backend:** if you use the test emit, set a body limit and check the actor against the tenant in your own controller.
 
 ## [1.4.1] - 2026-12-14
 
@@ -1752,7 +1761,8 @@ First published release.
   rather than by the manual sweep that raised the NestJS floors — that sweep
   asked about NestJS and never put the same question to the other ten peers.
 
-[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/bymaxone/nest-realtime/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/bymaxone/nest-realtime/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/bymaxone/nest-realtime/compare/v1.3.3...v1.4.0
 [1.3.3]: https://github.com/bymaxone/nest-realtime/compare/v1.3.2...v1.3.3
