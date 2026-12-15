@@ -23,8 +23,15 @@ const SEEDS: readonly RecordSeed[] = [
   { connectionId: 'b1', userId: 'u1', tenantId: 'b', rooms: ['shared', 'r-b'] }
 ]
 
+/** The test emit options of a module that sets none. */
+const testEmit = { isBroadcastAllowed: false, maxPayloadBytes: 16_384 }
+
 /** The service over these connections. */
-function service(seeds = SEEDS, admin: ResolvedAdminOptions = { snapshots: undefined }) {
+function service(
+  seeds = SEEDS,
+  admin: ResolvedAdminOptions = { snapshots: undefined, testEmit },
+  sink?: object
+) {
   const held = registries(seeds)
   const inspection = new RealtimeInspectionService(
     held.reads,
@@ -33,13 +40,14 @@ function service(seeds = SEEDS, admin: ResolvedAdminOptions = { snapshots: undef
       authenticator: { authenticate: async () => null }
     } as BymaxRealtimeModuleOptions,
     'self',
-    admin
+    admin,
+    sink
   )
   return { inspection, ...held }
 }
 
 const clustered = (client: FakeHash) =>
-  service(SEEDS, { snapshots: { client, key: 'k', intervalMs: 1_000 } })
+  service(SEEDS, { snapshots: { client, key: 'k', intervalMs: 1_000 }, testEmit })
 
 const other = (instanceId: string) => ({
   instanceId,

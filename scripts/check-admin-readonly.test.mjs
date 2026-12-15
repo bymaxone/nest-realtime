@@ -22,6 +22,10 @@ const OTHER = 'src/admin/room-views.ts'
 const STORE = 'src/admin/snapshot-store.ts'
 const CONFIG = 'src/admin/describe-config.ts'
 const OPTIONS = 'src/admin/admin-options.ts'
+const SENDER = 'src/admin/test-emit-sender.ts'
+const SECOND = 'src/admin/realtime-test-emit.service.ts'
+const EMIT = 'return this.transport.emitReporting(aim, event, data)'
+const WRITE = "callHostMethod(this.sink, 'record', [record])"
 const SEND = 'callHostMethod<unknown>(this.options.client, method, args)'
 const roots = []
 
@@ -63,6 +67,83 @@ function method(body) {
 function swap(from, to) {
   return (text) => text.replace(from, to)
 }
+
+/** The ways of sending or writing from outside the sending site, or of doing more inside it. */
+const SENDING = [
+  [
+    'a second file that takes the transport',
+    SECOND,
+    line("import { REALTIME_TRANSPORT_TOKEN } from '@bymax-one/nest-realtime/internal'"),
+    /imports REALTIME_TRANSPORT_TOKEN from the internal bundle/
+  ],
+  [
+    'a second file that names the transport type',
+    SECOND,
+    line("import type { IReportingTransport } from '@bymax-one/nest-realtime/internal'"),
+    /imports IReportingTransport from the internal bundle/
+  ],
+  [
+    'a second file that emits',
+    OTHER,
+    line("export const f = (t: any) => t.emitReporting({ kind: 'all' }, 'e', 1)"),
+    /reaches emitReporting outside the sending site/
+  ],
+  [
+    'the emit named by a string',
+    OTHER,
+    line("export const name = 'emitReporting'"),
+    /writes 'emitReporting'/
+  ],
+  [
+    'a second file that calls the sink',
+    OTHER,
+    line("export const f = (s: object) => callHostMethod(s, 'record', [])"),
+    /names callHostMethod outside the command site/
+  ],
+  [
+    'another method of the transport',
+    SENDER,
+    swap(EMIT, "return this.transport.disconnect('c') as never"),
+    /uses the transport to do more/
+  ],
+  [
+    'the transport passed on',
+    SENDER,
+    swap(EMIT, 'return this.transport as never'),
+    /uses the transport to do more/
+  ],
+  [
+    'another transport emitting in the site',
+    SENDER,
+    swap(EMIT, 'return (data as IReportingTransport).emitReporting(aim, event, data)'),
+    /reaches emitReporting outside the sending site/
+  ],
+  [
+    'another method of the sink',
+    SENDER,
+    swap(WRITE, "callHostMethod(this.sink, 'purge', [record])"),
+    /uses the sink to do more/
+  ],
+  [
+    'another object called through callHostMethod',
+    SENDER,
+    swap(WRITE, "callHostMethod(this.options, 'record', [record])"),
+    /something other than the sink/
+  ],
+  ['the sink passed on', SENDER, swap(WRITE, 'this.sink'), /uses the sink to do more/],
+  [
+    'the sender taken by another name',
+    SENDER,
+    swap(EMIT, 'return (this as any).transport'),
+    /on its own/
+  ],
+  [
+    'the transport token provided on',
+    SENDER,
+    line('export const token = REALTIME_TRANSPORT_TOKEN'),
+    /passes the transport token on/
+  ]
+]
 
 /** The bypasses the gate has to refuse: name, file, rewrite and what the report says. */
 const BYPASSES = [
@@ -335,6 +416,7 @@ const BYPASSES = [
     /takes other/
   ],
   ['the arguments of the constructor', SITE, method('return arguments'), /names arguments/],
+  ...SENDING,
   ...[
     ['imports the subpath by path', "import { x } from '../../admin/cursor'"],
     ['imports its types by path', "import type { RoomView } from '../../admin/admin.interface'"],

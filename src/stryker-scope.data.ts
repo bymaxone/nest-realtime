@@ -32,6 +32,7 @@ export const EXCLUSIONS: readonly Exclusion[] = [
     files: [
       'src/admin/admin.interface.ts',
       'src/server/composition/transport-wiring.interface.ts',
+      'src/server/transports/reporting-transport.interface.ts',
       'src/server/interfaces/*.interface.ts',
       'src/shared/types/*.ts'
     ]
@@ -58,7 +59,7 @@ export const EXPECTED = {
     'src/react/index.ts',
     'src/admin/index.ts'
   ],
-  shipped: 124
+  shipped: 128
 } as const
 
 /** Shipped files that are data, not TypeScript, copied by `tsup.config.ts`. This library ships none. */

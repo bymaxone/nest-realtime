@@ -33,6 +33,16 @@ export interface AdminSnapshotOptions {
 export interface RealtimeAdminOptions {
   /** Turns the cluster view on; without it, every figure is this instance's. */
   readonly snapshots?: AdminSnapshotOptions
+  /** Bounds of the test emit. */
+  readonly testEmit?: AdminTestEmitOptions
+}
+
+/** Bounds of the test emit. */
+export interface AdminTestEmitOptions {
+  /** Allows `emitPlatform` to reach every connection. `false` when left out. */
+  readonly isBroadcastAllowed?: boolean
+  /** The most bytes a serialized payload may take: 16384 when left out, at most 1048576. */
+  readonly maxPayloadBytes?: number
 }
 
 /** The effective configuration of the running library, with no secret and no host object in it. */
@@ -132,9 +142,12 @@ export interface ClusterInstance {
 export interface ClusterSummary {
   /** `'instance'` when no snapshot store is configured. */
   readonly scope: 'cluster' | 'instance'
-  /** `false` when this read left a field of the snapshot hash out. */
+  /** `false` when `skipped` is above zero. */
   readonly isComplete: boolean
-  /** Fields of the snapshot hash this read left out of the figures. */
+  /**
+   * Fields of the snapshot hash this read could not count. A field an instance has replaced with a
+   * newer one is left out as well and is not counted here.
+   */
   readonly skipped: number
   readonly instances: readonly ClusterInstance[]
   readonly connections: ConnectionTotals
@@ -222,4 +235,99 @@ export interface GetRoomParams {
 /** Parameters of `getRoomPlatform`. */
 export interface GetRoomPlatformParams {
   readonly roomId: string
+}
+
+/**
+ * Who asked for an action. Every part comes from the application's verified context, such as the
+ * authenticated principal, and never from a request body.
+ */
+export interface AdminActor {
+  /** 1 to 200 printable characters. */
+  readonly id: string
+  /** Which side of the application the actor belongs to, such as `'platform'`. */
+  readonly plane?: string
+  /** The actor's own tenant. */
+  readonly tenantId?: string
+}
+
+/** Where a tenant-scoped test event may go. The tenant is the one of the call, never another. */
+export type TenantEmitTarget =
+  { readonly kind: 'user'; readonly userId: string } | { readonly kind: 'tenant' }
+
+/** Where a platform operator's test event may go. */
+export type PlatformEmitTarget =
+  | { readonly kind: 'user'; readonly userId: string }
+  | { readonly kind: 'tenant'; readonly tenantId: string }
+  | { readonly kind: 'room'; readonly roomId: string }
+  | { readonly kind: 'all'; readonly isConfirmed: true }
+
+/** Parameters of `emit`. */
+export interface TestEmitParams {
+  /** The scope: from the authenticated principal. */
+  readonly tenantId: string
+  readonly actor: AdminActor
+  readonly target: TenantEmitTarget
+  /** 1 to 128 characters of `A-Z a-z 0-9 _ . : -`, naming no event the library or a client uses. */
+  readonly event: string
+  /** Anything `JSON.stringify` accepts; `undefined` is sent as `null`. */
+  readonly payload: unknown
+}
+
+/** Parameters of `emitPlatform`. */
+export interface PlatformTestEmitParams {
+  readonly actor: AdminActor
+  readonly target: PlatformEmitTarget
+  /** 1 to 128 characters of `A-Z a-z 0-9 _ . : -`, naming no event the library or a client uses. */
+  readonly event: string
+  /** Anything `JSON.stringify` accepts; `undefined` is sent as `null`. */
+  readonly payload: unknown
+}
+
+/** What a test emit did. */
+export interface TestEmitResult {
+  readonly scope: 'instance'
+  /**
+   * Connections of this instance the event was aimed at when it was sent. It is not a delivery
+   * receipt: it does not say that any client received the event.
+   */
+  readonly localConnections: number
+  /** Whether the event was also handed to a path that reaches other instances. */
+  readonly isPublishedToCluster: boolean
+  /** Bytes of the serialized payload. */
+  readonly payloadBytes: number
+  /** ISO 8601. */
+  readonly at: string
+}
+
+/** Where an audited action was aimed; `id` is `null` when it names nobody. */
+export interface AdminAuditTarget {
+  readonly kind: 'user' | 'tenant' | 'room' | 'all'
+  readonly id: string | null
+}
+
+/** One audit record of an action. It never carries the payload. */
+export interface AdminAuditEntry {
+  readonly action: 'realtime.test.emit'
+  readonly actor: AdminActor
+  /** `null` when the target of a refused call could not be read. */
+  readonly target: AdminAuditTarget | null
+  /** `'requested'` before the event is sent, then `'succeeded'` or `'failed'`. */
+  readonly outcome: 'requested' | 'succeeded' | 'failed'
+  /** ISO 8601. */
+  readonly at: string
+  readonly details: {
+    readonly event: string
+    readonly payloadBytes: number | null
+    /** The tenant a tenant-scoped call was made for. */
+    readonly tenantId?: string
+    readonly localConnections?: number
+    /** The library's error code of a failure that has one. */
+    readonly code?: string
+  }
+}
+
+/** Where the application records actions; provided under `REALTIME_ADMIN_AUDIT`. */
+export interface IRealtimeAdminAuditSink {
+  /** Writes one record; a throw, or no answer within `hookTimeoutMs`, counts as not written. */
+  record(entry: AdminAuditEntry): void | Promise<void>
 }

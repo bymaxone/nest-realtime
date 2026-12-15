@@ -204,6 +204,11 @@ export async function awaitAdapterBoot(server: unknown): Promise<void> {
   throw refusal
 }
 
+/** Whether the server was given the Redis adapter, so an emit on it reaches other instances. */
+export function hasRedisAdapter(server: unknown): boolean {
+  return typeof server === 'object' && server !== null && bootWindows.has(server)
+}
+
 /** The servers of an application's port and default path, which is where the library's gateway listens. */
 const libraryServers = new WeakSet<object>()
 

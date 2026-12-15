@@ -23,6 +23,13 @@ interface EmitUserArgs {
   data: unknown
   id: string
 }
+interface EmitTenantUserArgs {
+  tenantId: string
+  userId: string
+  event: string
+  data: unknown
+  id: string
+}
 interface EmitTenantArgs {
   tenantId: string
   event: string
@@ -127,6 +134,11 @@ export class RealtimePubSubSubscriber implements OnModuleInit, OnApplicationShut
         case 'emitToTenant': {
           const a = msg.args as EmitTenantArgs
           this.sse.emitToTenantLocal(a.tenantId, a.event, a.data, a.id)
+          break
+        }
+        case 'emitToTenantUser': {
+          const a = msg.args as EmitTenantUserArgs
+          this.sse.emitToTenantUserLocal(a.tenantId, a.userId, a.event, a.data, a.id)
           break
         }
         case 'emitToRoom': {

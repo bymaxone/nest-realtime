@@ -2,12 +2,13 @@
  * @fileoverview The errors an admin call throws when the request is refused.
  * @layer utils
  *
- * Each is Nest's `HttpException`, so a controller that lets it escape answers with its status and a
- * body that carries the code. No message and no detail holds a value the caller sent or the library
- * holds: only the name of the field.
+ * Each is Nest's `HttpException`, so a controller that lets it escape answers with its status. A
+ * `400` or `409` body carries the code and the name of the field; a `503` body is Nest's generic
+ * one, with the code and the cause on the instance. No message and no detail holds a value the
+ * caller sent or the library holds.
  */
 import { HttpException } from '@nestjs/common'
-import { REALTIME_ERROR_CODES } from '@bymax-one/nest-realtime/internal'
+import { REALTIME_ERROR_CODES, unavailableError } from '@bymax-one/nest-realtime/internal'
 import type { RealtimeErrorCode } from '@bymax-one/nest-realtime/internal'
 
 /** A refused admin request. */
@@ -47,4 +48,38 @@ export function limitExceeded(field: string, max: number): AdminError {
     field,
     max
   })
+}
+
+/** A broadcast while `testEmit.isBroadcastAllowed` is not set: 409. */
+export function broadcastNotAllowed(): AdminError {
+  return refused(
+    409,
+    REALTIME_ERROR_CODES.ADMIN_NOT_CONFIGURED,
+    '`testEmit.isBroadcastAllowed` is not set',
+    { field: 'target' }
+  )
+}
+
+/** An action while the application provides no audit sink: 503. */
+export function auditUnavailable(): Error {
+  return unavailableError(
+    REALTIME_ERROR_CODES.ADMIN_AUDIT_UNAVAILABLE,
+    'RealtimeTestEmitService',
+    'no audit sink is provided',
+    undefined
+  )
+}
+
+/**
+ * The audit sink did not take the record that precedes an action, so the action did not happen: 503.
+ *
+ * @param cause - What the sink threw, or the timeout.
+ */
+export function auditFailed(cause: unknown): Error {
+  return unavailableError(
+    REALTIME_ERROR_CODES.ADMIN_AUDIT_FAILED,
+    'RealtimeTestEmitService',
+    'the audit record could not be written',
+    cause
+  )
 }

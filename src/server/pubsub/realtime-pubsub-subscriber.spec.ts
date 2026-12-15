@@ -28,6 +28,7 @@ function buildSse() {
   return sseTransportFake({
     emitToUserLocal: jest.fn(),
     emitToTenantLocal: jest.fn(),
+    emitToTenantUserLocal: jest.fn(),
     emitToRoomLocal: jest.fn(),
     broadcastLocal: jest.fn(),
     disconnectLocal: jest.fn().mockResolvedValue(undefined)
@@ -96,6 +97,20 @@ describe('RealtimePubSubSubscriber', () => {
       origin: 'remote'
     })
     expect(sse.emitToTenantLocal).toHaveBeenCalledWith('t1', 'foo', {}, 'id-2')
+  })
+
+  // Scenario: a tenant-user emit from another instance. Expected: it is delivered to that pair here, live, and
+  // through no path that reaches every connection of the user.
+  it('dispatches remote emitToTenantUser to emitToTenantUserLocal only', async () => {
+    const { subscriber, getHandler, sse } = build()
+    await subscriber.onModuleInit()
+    getHandler()!({
+      op: 'emitToTenantUser',
+      args: { tenantId: 't1', userId: 'u1', event: 'foo', data: {}, id: 'id-3' },
+      origin: 'remote'
+    })
+    expect(sse.emitToTenantUserLocal).toHaveBeenCalledWith('t1', 'u1', 'foo', {}, 'id-3')
+    expect(sse.emitToUserLocal).not.toHaveBeenCalled()
   })
 
   // Remote emitToRoom is dispatched to sse.emitToRoomLocal.

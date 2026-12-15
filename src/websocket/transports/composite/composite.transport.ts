@@ -16,7 +16,7 @@ import {
   requireRoomName,
   returnable
 } from '@bymax-one/nest-realtime/internal'
-import type { ITransport } from '@bymax-one/nest-realtime/internal'
+import type { EmitAim, IReportingTransport, ITransport } from '@bymax-one/nest-realtime/internal'
 import { WebSocketTransport } from '../websocket/websocket.transport'
 
 /** The two operations a call is made of, one per transport. */
@@ -50,7 +50,7 @@ interface Outcomes {
  * valid per-transport kind (spec §6.3).
  */
 @Injectable()
-export class CompositeTransport implements ITransport {
+export class CompositeTransport implements ITransport, IReportingTransport {
   readonly kind = <'sse'>'sse'
   private readonly logger = new Logger(CompositeTransport.name)
 
@@ -125,6 +125,31 @@ export class CompositeTransport implements ITransport {
         () => this.ws.broadcast(event, data)
       )
     )
+  }
+
+  /**
+   * Emit to whoever is aimed at across both transports.
+   *
+   * @internal The admin subpath calls it; applications call the `emitTo*` methods.
+   * @returns `true` only when both transports had a path to other instances and it took the
+   *   event: a client of the transport without one would be missed there.
+   */
+  async emitReporting(aim: EmitAim, event: string, data: unknown): Promise<boolean> {
+    if (aim.kind === 'room') requireRoomName('emitToRoom', aim.roomId)
+    let sseTook = false
+    let wsTook = false
+    await awaitable(
+      this.fanOut(
+        'emitReporting',
+        async () => {
+          sseTook = await shielded(this.sse.emitReporting(aim, event, data))
+        },
+        async () => {
+          wsTook = await shielded(this.ws.emitReporting(aim, event, data))
+        }
+      )
+    )
+    return sseTook && wsTook
   }
 
   /**

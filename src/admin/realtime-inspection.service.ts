@@ -2,20 +2,21 @@
  * @fileoverview What the library holds, answered to an application's own admin controllers.
  * @layer services
  *
- * Read-only: it changes no connection and no room. It does not authorize anybody, so the application
+ * Nothing here changes a connection or a room. It does not authorize anybody, so the application
  * puts its guard in front, and takes `tenantId` from the authenticated principal.
  */
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   DEFAULT_HOOK_TIMEOUT_MS,
   DEFAULT_MAX_CONNECTIONS,
   REALTIME_ERROR_CODES,
   REALTIME_INSTANCE_ID_TOKEN,
   REALTIME_OPTIONS_TOKEN,
+  hostMethod,
   unavailableError
 } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions } from '@bymax-one/nest-realtime/internal'
-import { REALTIME_ADMIN_OPTIONS_TOKEN } from './admin-options'
+import { REALTIME_ADMIN_AUDIT, REALTIME_ADMIN_OPTIONS_TOKEN } from './admin-options'
 import type { ResolvedAdminOptions } from './admin-options'
 import type {
   AdminPage,
@@ -73,7 +74,8 @@ export class RealtimeInspectionService {
     @Inject(RealtimeReads) private readonly reads: RealtimeReads,
     @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: BymaxRealtimeModuleOptions,
     @Inject(REALTIME_INSTANCE_ID_TOKEN) private readonly instanceId: string,
-    @Inject(REALTIME_ADMIN_OPTIONS_TOKEN) private readonly adminOptions: ResolvedAdminOptions
+    @Inject(REALTIME_ADMIN_OPTIONS_TOKEN) private readonly adminOptions: ResolvedAdminOptions,
+    @Optional() @Inject(REALTIME_ADMIN_AUDIT) private readonly auditSink?: object
   ) {
     const { snapshots } = adminOptions
     this.store =
@@ -89,7 +91,12 @@ export class RealtimeInspectionService {
       instanceId: this.instanceId,
       isPubSubDistributed: this.reads.isPubSubDistributed(),
       isPubSubReady: this.reads.isPubSubReady(),
-      snapshotIntervalMs: this.adminOptions.snapshots?.intervalMs ?? null
+      snapshotIntervalMs: this.adminOptions.snapshots?.intervalMs ?? null,
+      testEmit: {
+        isConfigured: hostMethod(this.auditSink, 'record') !== undefined,
+        isBroadcastAllowed: this.adminOptions.testEmit.isBroadcastAllowed
+      },
+      maxPayloadBytes: this.adminOptions.testEmit.maxPayloadBytes
     })
   }
 

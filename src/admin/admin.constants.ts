@@ -9,13 +9,19 @@ export const DEFAULT_PAGE_LIMIT = 50
 /** The most items one page holds; a larger `limit` is refused, never clamped. */
 export const MAX_PAGE_LIMIT = 200
 
-/** The most bytes a test event's serialized payload may take. */
+/** The most bytes a test event's serialized payload may take when `maxPayloadBytes` is not set. */
 export const MAX_PAYLOAD_BYTES = 16_384
+
+/** The highest `testEmit.maxPayloadBytes` accepted. */
+export const MAX_CONFIGURABLE_PAYLOAD_BYTES = 1_048_576
+
+/** The most characters an audit actor's `id` or `plane` may have. */
+export const MAX_ACTOR_ID_LENGTH = 200
 
 /** The most characters a test event's name may have. */
 export const MAX_EVENT_NAME_LENGTH = 128
 
-/** The most characters a `tenantId`, `userId` or actor id may have. */
+/** The most characters a `tenantId` or `userId` may have. */
 export const MAX_ID_LENGTH = 256
 
 /** The most characters a room `prefix` filter may have. */

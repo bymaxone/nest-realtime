@@ -2,6 +2,7 @@
  * @fileoverview ITransport implementation over Socket.IO (opt-in WebSocket transport).
  * @layer transport
  */
+import { createHash } from 'node:crypto'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import type { Server, Socket } from 'socket.io'
 import {
@@ -32,9 +33,12 @@ import type {
   AuthenticationResult,
   IConnectionLifecycleHooks,
   BymaxRealtimeModuleOptions,
-  AdmissionTicket
+  AdmissionTicket,
+  EmitAim,
+  IReportingTransport
 } from '@bymax-one/nest-realtime/internal'
 import { ConnectHookFailure } from './connect-hook-failure'
+import { hasRedisAdapter } from './realtime-io-adapter'
 
 /**
  * Prefix of the per-socket room each connection joins at registration. It makes
@@ -45,6 +49,43 @@ import { ConnectHookFailure } from './connect-hook-failure'
  * consumer-facing application room.
  */
 const CONNECTION_ROOM_PREFIX = 'connection'
+
+/**
+ * The room of one user's sockets under one tenant, internal like the per-socket room: it takes the
+ * same reserved prefix, so no application can join a client to it, and it is not mirrored in the
+ * room registry. The tenant's length keeps two different pairs from spelling one string, and the
+ * digest keeps the name short whatever the ids are. It reads the string as UTF-16, its own code
+ * units: a UTF-8 reading would replace every lone surrogate with the same character.
+ */
+function tenantUserRoom(tenantId: string, userId: string): string {
+  const pair = `${tenantId.length}:${tenantId}${userId}`
+  return `${CONNECTION_ROOM_PREFIX}:tenant-user:${createHash('sha256').update(pair, 'utf16le').digest('hex')}`
+}
+
+/** The name an emit is logged under while no server is attached. */
+const EMIT_OPERATIONS: Readonly<Record<EmitAim['kind'], string>> = {
+  user: 'emitToUser',
+  'tenant-user': 'emitToTenantUser',
+  tenant: 'emitToTenant',
+  room: 'emitToRoom',
+  all: 'broadcast'
+}
+
+/** The room that holds an aim's sockets; `undefined` stands for every socket. */
+function roomOf(aim: EmitAim): string | undefined {
+  switch (aim.kind) {
+    case 'user':
+      return `${ROOM_PREFIXES.USER}:${aim.userId}`
+    case 'tenant-user':
+      return tenantUserRoom(aim.tenantId, aim.userId)
+    case 'tenant':
+      return `${ROOM_PREFIXES.TENANT}:${aim.tenantId}`
+    case 'room':
+      return aim.roomId
+    case 'all':
+      return undefined
+  }
+}
 
 /**
  * WebSocket transport implementing `ITransport` over a Socket.IO `Server`.
@@ -58,7 +99,7 @@ const CONNECTION_ROOM_PREFIX = 'connection'
  * the gateway. All emit methods are safe no-ops while the server is unset.
  */
 @Injectable()
-export class WebSocketTransport implements ITransport {
+export class WebSocketTransport implements ITransport, IReportingTransport {
   readonly kind = <'websocket'>'websocket'
   private readonly logger = new Logger(WebSocketTransport.name)
   /** Nullable until the gateway's afterInit wires the instance. */
@@ -245,6 +286,8 @@ export class WebSocketTransport implements ITransport {
     if (tenant) await shielded(this.joinSocket(socket, tenant))
     // Per-connection room — enables adapter-aware cross-node revocation in disconnect().
     await shielded(this.joinSocket(socket, `${CONNECTION_ROOM_PREFIX}:${socket.id}`))
+    if (auth.tenantId)
+      await shielded(this.joinSocket(socket, tenantUserRoom(auth.tenantId, auth.userId)))
     for (let i = 0; i < named.length; i += 1)
       await shielded(this.joinSocket(socket, named[i] as string))
 
@@ -345,8 +388,7 @@ export class WebSocketTransport implements ITransport {
    * @param data - Payload forwarded to all matching connections.
    */
   async emitToUser(userId: string, event: string, data: unknown): Promise<void> {
-    this.attached('emitToUser')?.to(`${ROOM_PREFIXES.USER}:${userId}`).emit(event, data)
-    if (this.server) this.tally?.emitted('websocket')
+    await shielded(this.emitReporting({ kind: 'user', userId }, event, data))
   }
 
   /**
@@ -357,8 +399,7 @@ export class WebSocketTransport implements ITransport {
    * @param data - Payload forwarded to all matching connections.
    */
   async emitToTenant(tenantId: string, event: string, data: unknown): Promise<void> {
-    this.attached('emitToTenant')?.to(`${ROOM_PREFIXES.TENANT}:${tenantId}`).emit(event, data)
-    if (this.server) this.tally?.emitted('websocket')
+    await shielded(this.emitReporting({ kind: 'tenant', tenantId }, event, data))
   }
 
   /**
@@ -369,9 +410,7 @@ export class WebSocketTransport implements ITransport {
    * @param data - Payload forwarded to all connections in the room.
    */
   async emitToRoom(roomId: string, event: string, data: unknown): Promise<void> {
-    requireRoomName('emitToRoom', roomId)
-    this.attached('emitToRoom')?.to(roomId).emit(event, data)
-    if (this.server) this.tally?.emitted('websocket')
+    await shielded(this.emitReporting({ kind: 'room', roomId }, event, data))
   }
 
   /**
@@ -381,8 +420,26 @@ export class WebSocketTransport implements ITransport {
    * @param data - Payload forwarded to every connected socket.
    */
   async broadcast(event: string, data: unknown): Promise<void> {
-    this.attached('broadcast')?.emit(event, data)
-    if (this.server) this.tally?.emitted('websocket')
+    await shielded(this.emitReporting({ kind: 'all' }, event, data))
+  }
+
+  /**
+   * Emit to whoever is aimed at, and say whether the server carries events to other instances.
+   *
+   * @internal The admin subpath calls it; applications call the `emitTo*` methods.
+   * @remarks The Redis adapter publishes without answering the emit, so `true` says the adapter is
+   * installed; a publish it then fails is logged by the adapter.
+   */
+  async emitReporting(aim: EmitAim, event: string, data: unknown): Promise<boolean> {
+    if (aim.kind === 'room') requireRoomName('emitToRoom', aim.roomId)
+    const server = this.attached(EMIT_OPERATIONS[aim.kind])
+    if (server === null) return false
+    const room = roomOf(aim)
+    if (room === undefined) server.emit(event, data)
+    else server.to(room).emit(event, data)
+    this.tally?.emitted('websocket')
+    const root: unknown = (server as { server?: unknown }).server ?? server
+    return hasRedisAdapter(root)
   }
 
   /**

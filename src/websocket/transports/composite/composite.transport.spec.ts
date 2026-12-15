@@ -19,6 +19,7 @@ function makeTransportMock() {
     emitToTenant: jest.fn().mockResolvedValue(undefined),
     emitToRoom: jest.fn().mockResolvedValue(undefined),
     broadcast: jest.fn().mockResolvedValue(undefined),
+    emitReporting: jest.fn().mockResolvedValue(true),
     joinRoom: jest.fn().mockResolvedValue(undefined),
     leaveRoom: jest.fn().mockResolvedValue(undefined),
     disconnect: jest.fn().mockResolvedValue(undefined)
@@ -300,5 +301,54 @@ describe('CompositeTransport', () => {
         err: 'sentinel-reason-value'
       })
     )
+  })
+
+  // Scenario: each combination of the two transports' answers. Expected: `true` only when both had a path to
+  // other instances. Why: a client of the transport without one would be missed there.
+  it.each([
+    [true, true, true],
+    [true, false, false],
+    [false, true, false],
+    [false, false, false]
+  ])('emitReporting over sse %s and ws %s answers %s', async (sse, ws, both) => {
+    sseMock.emitReporting.mockResolvedValue(sse)
+    wsMock.emitReporting.mockResolvedValue(ws)
+    const aim = { kind: 'all' } as const
+
+    await expect(composite.emitReporting(aim, 'evt', 1)).resolves.toBe(both)
+
+    expect(sseMock.emitReporting).toHaveBeenCalledWith(aim, 'evt', 1)
+    expect(wsMock.emitReporting).toHaveBeenCalledWith(aim, 'evt', 1)
+  })
+
+  // Scenario: one transport fails. Expected: the other is still asked, the failure is logged under the
+  // operation's name, and the answer is `false`.
+  it('emitReporting answers false when one transport fails', async () => {
+    sseMock.emitReporting.mockRejectedValue(new Error('down'))
+
+    await expect(composite.emitReporting({ kind: 'all' }, 'evt', 1)).resolves.toBe(false)
+
+    expect(wsMock.emitReporting).toHaveBeenCalled()
+    expect(warnSpy).toHaveBeenCalledWith(expect.objectContaining({ op: 'emitReporting' }))
+  })
+
+  // Scenario: the WebSocket side fails while the SSE side takes the event. Expected: `false`, because
+  // a transport that did not take it is a path that was missed.
+  it('emitReporting answers false when only the websocket transport fails', async () => {
+    wsMock.emitReporting.mockRejectedValue(new Error('down'))
+
+    await expect(composite.emitReporting({ kind: 'all' }, 'evt', 1)).resolves.toBe(false)
+
+    expect(sseMock.emitReporting).toHaveBeenCalled()
+  })
+
+  // Scenario: a room name the library refuses. Expected: the call rejects before either transport is asked.
+  it('emitReporting refuses a bad room name before either transport', async () => {
+    await expect(composite.emitReporting({ kind: 'room', roomId: '' }, 'evt', 1)).rejects.toThrow(
+      /emitToRoom/
+    )
+
+    expect(sseMock.emitReporting).not.toHaveBeenCalled()
+    expect(wsMock.emitReporting).not.toHaveBeenCalled()
   })
 })

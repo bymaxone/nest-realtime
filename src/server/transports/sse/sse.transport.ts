@@ -31,6 +31,7 @@ import type {
 } from '../../interfaces/realtime-pubsub.interface'
 import type { ITransport } from '../../interfaces/transport.interface'
 import { RealtimeMetricsTally } from '../../observability/realtime-metrics-tally'
+import type { EmitAim, IReportingTransport } from '../reporting-transport.interface'
 import { ConnectionRegistry } from '../../services/connection-registry.service'
 import type { ConnectionRecord } from '../../services/connection-registry.service'
 import { EventIdGenerator } from '../../services/event-id-generator.service'
@@ -95,7 +96,7 @@ interface Failure {
  * `docs/technical_specification.md` §6.1.
  */
 @Injectable()
-export class SseTransport implements ITransport {
+export class SseTransport implements ITransport, IReportingTransport {
   readonly kind = <'sse'>'sse'
   private readonly logger = new Logger(SseTransport.name)
   /** Set when shutdown begins; from then on a new stream is refused. */
@@ -349,8 +350,60 @@ export class SseTransport implements ITransport {
    * carries the queue failure as its cause and is not also reported to the hook.
    */
   async emitToUser(userId: string, event: string, data: unknown): Promise<void> {
+    await shielded(this.emitReporting({ kind: 'user', userId }, event, data))
+  }
+
+  /**
+   * Emit to whoever is aimed at, and say whether the bus took the event to other instances.
+   *
+   * @internal The admin subpath calls it; applications call the `emitTo*` methods.
+   * @remarks An aim of one user under one tenant is delivered live only: it is written to neither
+   * the replay buffer nor the offline queue, which are kept by user and would outlive the tenant.
+   */
+  async emitReporting(aim: EmitAim, event: string, data: unknown): Promise<boolean> {
     assertBuiltinsIntact()
+    if (aim.kind === 'room') requireRoomName('emitToRoom', aim.roomId)
     const id = this.idGen.next()
+    if (aim.kind === 'user') return await shielded(this.sendToUser(aim.userId, event, data, id))
+    return await shielded(this.publish(this.deliverHere(aim, event, data, id)))
+  }
+
+  /** Deliver to the connections held here, and give the message the other instances need. */
+  private deliverHere(
+    aim: Exclude<EmitAim, { readonly kind: 'user' }>,
+    event: string,
+    data: unknown,
+    id: string
+  ): Omit<RealtimePubSubMessage, 'origin'> {
+    switch (aim.kind) {
+      case 'tenant-user': {
+        const { tenantId, userId } = aim
+        this.emitToTenantUserLocal(tenantId, userId, event, data, id)
+        return { op: 'emitToTenantUser', args: { tenantId, userId, event, data, id } }
+      }
+      case 'tenant': {
+        const { tenantId } = aim
+        this.emitToTenantLocal(tenantId, event, data, id)
+        return { op: 'emitToTenant', args: { tenantId, event, data, id } }
+      }
+      case 'room': {
+        const { roomId } = aim
+        this.emitToRoomLocal(roomId, event, data, id)
+        return { op: 'emitToRoom', args: { roomId, event, data, id } }
+      }
+      case 'all':
+        this.broadcastLocal(event, data, id)
+        return { op: 'broadcast', args: { event, data, id } }
+    }
+  }
+
+  /** The user emit: local delivery, then the offline queue and the bus together. */
+  private async sendToUser(
+    userId: string,
+    event: string,
+    data: unknown,
+    id: string
+  ): Promise<boolean> {
     this.emitToUserLocal(userId, event, data, id)
     const queue = this.offlineQueue
     const offline = queue !== undefined && this.connections.byUser(userId, 'sse').length === 0
@@ -389,6 +442,8 @@ export class SseTransport implements ITransport {
         'Offline queue append failed'
       )
     }
+    if (publishFailure === undefined && this.busReachesOtherInstances()) return true
+    return false
   }
 
   /** Append to the offline queue; resolves with the failure, or `undefined` once it is kept. */
@@ -411,25 +466,15 @@ export class SseTransport implements ITransport {
   }
 
   async emitToTenant(tenantId: string, event: string, data: unknown): Promise<void> {
-    assertBuiltinsIntact()
-    const id = this.idGen.next()
-    this.emitToTenantLocal(tenantId, event, data, id)
-    await shielded(this.publish({ op: 'emitToTenant', args: { tenantId, event, data, id } }))
+    await shielded(this.emitReporting({ kind: 'tenant', tenantId }, event, data))
   }
 
   async emitToRoom(roomId: string, event: string, data: unknown): Promise<void> {
-    assertBuiltinsIntact()
-    requireRoomName('emitToRoom', roomId)
-    const id = this.idGen.next()
-    this.emitToRoomLocal(roomId, event, data, id)
-    await shielded(this.publish({ op: 'emitToRoom', args: { roomId, event, data, id } }))
+    await shielded(this.emitReporting({ kind: 'room', roomId }, event, data))
   }
 
   async broadcast(event: string, data: unknown): Promise<void> {
-    assertBuiltinsIntact()
-    const id = this.idGen.next()
-    this.broadcastLocal(event, data, id)
-    await shielded(this.publish({ op: 'broadcast', args: { event, data, id } }))
+    await shielded(this.emitReporting({ kind: 'all' }, event, data))
   }
 
   /** Join a connection this instance holds to a room; any other id is left alone. */
@@ -525,6 +570,29 @@ export class SseTransport implements ITransport {
     this.tally?.emitted('sse')
     this.replayBuffer.append(userId, message)
     this.deliverToAll(this.connections.byUser(userId, 'sse'), message)
+  }
+
+  /**
+   * Deliver an event to the local SSE connections one user holds under one tenant.
+   *
+   * @internal The subscriber and `emitReporting` call it.
+   * @remarks Written to neither the replay buffer nor the offline queue.
+   */
+  emitToTenantUserLocal(
+    tenantId: string,
+    userId: string,
+    event: string,
+    data: unknown,
+    id: string
+  ): void {
+    assertBuiltinsIntact()
+    const message = this.buildMessage(id, event, data)
+    this.tally?.emitted('sse')
+    const held = this.connections.byUser(userId, 'sse')
+    for (let i = 0; i !== held.length; i += 1) {
+      const connection = held[i] as ConnectionRecord
+      if (connection.tenantId === tenantId) this.deliver(connection, message)
+    }
   }
 
   /**
@@ -684,10 +752,11 @@ export class SseTransport implements ITransport {
     }
   }
 
-  /** Publish once to the bus. A failure is reported and never fails the live emit path. */
-  private async publish(message: Omit<RealtimePubSubMessage, 'origin'>): Promise<void> {
+  /** Publish once to the bus, and say whether it took it. A failure is reported, not thrown. */
+  private async publish(message: Omit<RealtimePubSubMessage, 'origin'>): Promise<boolean> {
     const failure = await shielded(this.tryPublish(message))
     if (failure !== undefined) this.reportPublishFailure(message.op, failure)
+    return failure === undefined && this.busReachesOtherInstances()
   }
 
   private reportPublishFailure(op: string, { error }: Failure): void {

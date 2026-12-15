@@ -5,9 +5,15 @@
 
 /** A single cross-instance fan-out message. */
 export interface RealtimePubSubMessage {
-  /** Operation type. */
+  /** Operation type. An instance that does not know one drops the message. */
   readonly op:
-    'emitToUser' | 'emitToTenant' | 'emitToRoom' | 'broadcast' | 'disconnect' | 'disconnectUser'
+    | 'emitToUser'
+    | 'emitToTenantUser'
+    | 'emitToTenant'
+    | 'emitToRoom'
+    | 'broadcast'
+    | 'disconnect'
+    | 'disconnectUser'
   /** Operation arguments — the concrete shape is narrowed per `op` at the call site. */
   readonly args: unknown
   /** Instance id that originated the message (used to avoid echo). */

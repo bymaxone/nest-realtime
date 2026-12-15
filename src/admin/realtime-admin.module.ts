@@ -3,7 +3,8 @@
  * @layer composition
  *
  * It needs `BymaxRealtimeModule` or `BymaxRealtimeWebSocketModule` in the same application: both are
- * global, and the services here are built on what they export. It ships no controller and no guard.
+ * global, and the services here are built on what they export. It ships no controller and no guard:
+ * the application's own controllers call the services, behind the application's own guards.
  */
 import { Module } from '@nestjs/common'
 import type { DynamicModule, InjectionToken, ModuleMetadata, Provider } from '@nestjs/common'
@@ -11,10 +12,14 @@ import { REALTIME_ADMIN_OPTIONS_TOKEN, resolveAdminOptions } from './admin-optio
 import { RealtimeReads } from './admin-reads'
 import type { RealtimeAdminOptions } from './admin.interface'
 import { RealtimeInspectionService } from './realtime-inspection.service'
+import { RealtimeTestEmitService } from './realtime-test-emit.service'
 import { SnapshotPublisher } from './snapshot-publisher'
+import { TestEmitSender } from './test-emit-sender'
 
 /** What `forRoot` takes. */
 export interface RealtimeAdminModuleOptions extends RealtimeAdminOptions {
+  /** Modules that provide what the services need, such as the audit sink. */
+  readonly imports?: ModuleMetadata['imports']
   /** Makes the services injectable everywhere. `false` when left out. */
   readonly isGlobal?: boolean
 }
@@ -37,12 +42,19 @@ function definition(
     module: BymaxRealtimeAdminModule,
     global: isGlobal,
     imports,
-    providers: [options, RealtimeReads, RealtimeInspectionService, SnapshotPublisher],
-    exports: [RealtimeInspectionService, REALTIME_ADMIN_OPTIONS_TOKEN]
+    providers: [
+      options,
+      RealtimeReads,
+      RealtimeInspectionService,
+      SnapshotPublisher,
+      TestEmitSender,
+      RealtimeTestEmitService
+    ],
+    exports: [RealtimeInspectionService, RealtimeTestEmitService, REALTIME_ADMIN_OPTIONS_TOKEN]
   }
 }
 
-/** Read-only administration of the realtime library. */
+/** Administration of the realtime library: inspection, and an audited test emit. */
 @Module({})
 export class BymaxRealtimeAdminModule {
   /**
@@ -56,7 +68,7 @@ export class BymaxRealtimeAdminModule {
       provide: REALTIME_ADMIN_OPTIONS_TOKEN,
       useValue: resolveAdminOptions(options)
     }
-    return definition(provider, options.isGlobal === true, [])
+    return definition(provider, options.isGlobal === true, options.imports ?? [])
   }
 
   /** Wire the module with options a factory builds. */

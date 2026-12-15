@@ -22,7 +22,10 @@ function publisher(client: FakeHash | undefined) {
   } as RealtimeInspectionService
   return new SnapshotPublisher(
     inspection,
-    { snapshots: client === undefined ? undefined : { client, key: 'k', intervalMs: 1_000 } },
+    {
+      snapshots: client === undefined ? undefined : { client, key: 'k', intervalMs: 1_000 },
+      testEmit: { isBroadcastAllowed: false, maxPayloadBytes: 16_384 }
+    },
     {} as BymaxRealtimeModuleOptions
   )
 }

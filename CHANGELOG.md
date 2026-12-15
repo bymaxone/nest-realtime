@@ -9,9 +9,11 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ### Added
 
-- **`./admin` subpath: read-only inspection for an application's own admin endpoints.** `BymaxRealtimeAdminModule` and `RealtimeInspectionService` answer the configuration in effect, the connections and rooms of an instance or of one tenant, and, with a Redis hash of your own, totals across instances. It ships no controller and no authorization.
+- **`./admin` subpath: inspection for an application's own admin endpoints.** `BymaxRealtimeAdminModule` and `RealtimeInspectionService` answer the configuration in effect, the connections and rooms of an instance or of one tenant, and, with a Redis hash of your own, totals across instances. It ships no controller and no authorization.
   - **Apply to a derived backend:** nothing to change. A backend that adds the module must put its own guard in front and take `tenantId` from the authenticated principal.
-- **Error codes `REALTIME_ADMIN_INVALID_REQUEST`, `_LIMIT_EXCEEDED` and `_STORE_UNAVAILABLE`,** and the log event `REALTIME_ADMIN_SNAPSHOT_FAILED`.
+- **`RealtimeTestEmitService` in `./admin`: an audited test event.** `emit` stays inside one tenant and `emitPlatform` does not; nothing is sent before the call is recorded in a sink the application provides under `REALTIME_ADMIN_AUDIT`, and a call is refused without one. The payload reaches no record and no log line.
+  - **Apply to a derived backend:** nothing to change. To use it, provide the sink, guard the routes, and take `tenantId` and `actor` from the authenticated principal. A tenant-scoped emit to a user uses a new message on the pub/sub bus: during a rolling deploy, an instance of an earlier version drops it, so that user's connections there are not reached until it is replaced.
+- **Error codes `REALTIME_ADMIN_INVALID_REQUEST`, `_LIMIT_EXCEEDED`, `_STORE_UNAVAILABLE`, `_NOT_CONFIGURED`, `_AUDIT_UNAVAILABLE` and `_AUDIT_FAILED`,** and the log events `REALTIME_ADMIN_SNAPSHOT_FAILED` and `REALTIME_ADMIN_AUDIT_WRITE_FAILED`.
   - **Apply to a derived backend:** nothing to change, unless it switches exhaustively over `REALTIME_ERROR_CODES` or `REALTIME_LOG_EVENTS`.
 
 ### Changed

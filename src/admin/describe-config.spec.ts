@@ -15,7 +15,9 @@ function described(options: Record<string, unknown>) {
     instanceId: 'i1',
     isPubSubDistributed: false,
     isPubSubReady: true,
-    snapshotIntervalMs: null
+    snapshotIntervalMs: null,
+    testEmit: { isConfigured: false, isBroadcastAllowed: false },
+    maxPayloadBytes: 16_384
   })
 }
 
