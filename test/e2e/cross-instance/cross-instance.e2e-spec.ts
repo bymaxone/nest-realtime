@@ -109,4 +109,33 @@ describe('Cross-instance fan-out', () => {
     await a.shutdown()
     await b.shutdown()
   })
+
+  // An id that is not well-formed UTF-16 is refused where the emit starts, so no instance sees it,
+  // while the same name with a valid pair or U+FFFD still travels.
+  it('refuses an ill-formed id on A and delivers nothing to B', async () => {
+    const { instances } = createTestInstances(2)
+    const [a, b] = instances as [(typeof instances)[0], (typeof instances)[0]]
+    await a.subscriber.onModuleInit()
+    await b.subscriber.onModuleInit()
+
+    const received = b.addConnection('c1', 'u-\uFFFD')
+    b.addConnection('c2', 'u-\u{10000}')
+
+    await expect(a.transport.emitToUser('u-\uD800', 'hello', {})).rejects.toMatchObject({
+      code: 'REALTIME_AUTH_FAILED'
+    })
+    await expect(a.transport.disconnectUser('u-\uD800')).rejects.toMatchObject({
+      code: 'REALTIME_AUTH_FAILED'
+    })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(received).toHaveLength(0)
+    expect(b.transport.getConnection('c1')).toBeDefined()
+    expect(b.transport.getConnection('c2')).toBeDefined()
+
+    await a.transport.emitToUser('u-\uFFFD', 'hello', {})
+    await waitFor(() => received.length > 0)
+
+    await a.shutdown()
+    await b.shutdown()
+  })
 })

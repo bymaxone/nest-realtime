@@ -59,7 +59,7 @@ export const EXPECTED = {
     'src/react/index.ts',
     'src/admin/index.ts'
   ],
-  shipped: 128
+  shipped: 129
 } as const
 
 /** Shipped files that are data, not TypeScript, copied by `tsup.config.ts`. This library ships none. */

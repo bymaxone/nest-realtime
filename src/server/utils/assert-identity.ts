@@ -11,6 +11,7 @@ import { readHostKey } from './read-host-key'
 import { realtimeError } from './realtime-error'
 import { absorbed, shielded } from './within-deadline'
 import { create, defineProperty } from './captured-builtins'
+import { isWellFormed } from './well-formed'
 
 /**
  * True when a trait carries no identity.
@@ -153,6 +154,20 @@ export function assertIdentityIsNotBlank(auth: AuthenticationResult): void {
         `non-empty string. A blank identity indexes every such connection under one key and ` +
         `joins them to the same room; return a real userId, or reject the connection by ` +
         `returning null.`
+    )
+  }
+  if (typeof auth.userId === 'string' && !isWellFormed(auth.userId)) {
+    throw realtimeError(
+      REALTIME_ERROR_CODES.AUTH_FAILED,
+      `the authenticator returned a userId that is not well-formed UTF-16: it holds an unpaired ` +
+        `surrogate. The userId composes a room name, which every layer must read the same way.`
+    )
+  }
+  if (typeof auth.tenantId === 'string' && !isWellFormed(auth.tenantId)) {
+    throw realtimeError(
+      REALTIME_ERROR_CODES.AUTH_FAILED,
+      `the authenticator returned a tenantId that is not well-formed UTF-16: it holds an unpaired ` +
+        `surrogate. The tenantId composes a room name, which every layer must read the same way.`
     )
   }
   if (auth.tenantId !== undefined && isBlank(auth.tenantId)) {

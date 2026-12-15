@@ -98,4 +98,33 @@ describe('SseTransport.emitReporting', () => {
 
     expect(publish).not.toHaveBeenCalled()
   })
+
+  // Scenario: an aim whose tenant or user holds an unpaired surrogate, and a revocation of such a user.
+  // Expected: refused with REALTIME_AUTH_FAILED before anything is delivered or published, so a call
+  // that does not come through `RealtimeService` is held to the same rule.
+  it.each([
+    [{ kind: 'user', userId: 'u-\uD800' }],
+    [{ kind: 'tenant', tenantId: 't-\uDC00' }],
+    [{ kind: 'tenant-user', tenantId: 't-\uD800', userId: 'u1' }],
+    [{ kind: 'tenant-user', tenantId: 't1', userId: 'u-\uD800' }]
+  ] as [EmitAim][])('refuses the ill-formed aim %j and delivers nothing', async (aim) => {
+    const { transport, connections, publish } = build()
+    const held = addConn(connections, { connectionId: 'a', userId: 'u1', tenantId: 't1' })
+
+    await expect(transport.emitReporting(aim, 'e', 1)).rejects.toMatchObject({
+      code: 'REALTIME_AUTH_FAILED'
+    })
+
+    expect(held.received).toHaveLength(0)
+    expect(publish).not.toHaveBeenCalled()
+  })
+
+  it('refuses to revoke a user whose id is ill-formed, before the bus is asked', async () => {
+    const { transport, publish } = build()
+
+    await expect(transport.disconnectUser('u-\uD800')).rejects.toMatchObject({
+      code: 'REALTIME_AUTH_FAILED'
+    })
+    expect(publish).not.toHaveBeenCalled()
+  })
 })

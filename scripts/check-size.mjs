@@ -156,6 +156,9 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     12,163 B with the same and the room of a user under a tenant, and admin 9,437 B with the audited
 //     test emit, measured on 2026-12-15; each budget is 30 B above.
 //
+//     The refusal of an identifier that is not well-formed UTF-16 raises internal to 30,349 B,
+//     websocket to 12,206 B and admin to 9,503 B, measured on 2026-12-15; each budget is 30 B above.
+//
 // What an SSE application pays on the server is `server` + `internal`, since the
 // root imports the shared runtime rather than inlining it: two bundles, one
 // identity for the classes and `Symbol`s used as injection tokens. `websocket`
@@ -166,14 +169,14 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 // code that has to exist; the ceiling is what must never move.
 const BUDGETS = [
   { name: 'server (root facade)', path: 'dist/server/index.mjs', brotli: 265 },
-  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 30_048 },
-  { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 12_193 },
+  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 30_379 },
+  { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 12_236 },
   {
     name: 'observability (metrics contributor)',
     path: 'dist/observability/index.mjs',
     brotli: 1_250
   },
-  { name: 'admin (inspection and test emit)', path: 'dist/admin/index.mjs', brotli: 9_467 },
+  { name: 'admin (inspection and test emit)', path: 'dist/admin/index.mjs', brotli: 9_533 },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 586 },
   { name: 'react (hooks + provider, SSE-only base)', path: 'dist/react/index.mjs', brotli: 4_070 }
 ]

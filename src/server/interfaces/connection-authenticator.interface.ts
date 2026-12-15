@@ -93,7 +93,8 @@ export interface AuthenticationResult {
    * not in `onConnect`.
    *
    * Each name must be a non-blank string of at most `ADMISSION_ROOM_LIMITS.MAX_ROOM_NAME_LENGTH`
-   * characters, must not start with `user:`, `tenant:` or `connection:` (the library
+   * characters, must be well-formed UTF-16 (no unpaired surrogate), must not start with
+   * `user:`, `tenant:` or `connection:` (the library
    * composes those from the identity it resolved, or reserves them), and the list may
    * hold at most `ADMISSION_ROOM_LIMITS.MAX_ROOMS` entries; duplicates join once.
    * A result that breaks a rule is a contract violation, refused like a blank `userId`:

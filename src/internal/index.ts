@@ -119,7 +119,13 @@ export { quitWithin } from '../server/utils/quit-within'
 export type { QuitableClient } from '../server/utils/quit-within'
 export { runHook } from '../server/utils/run-hook'
 export { unavailableError } from '../server/utils/unavailable-error'
-export { refuseReservedRoom, requireRoomName } from '../server/utils/reserved-room'
+export {
+  refuseIllFormedAim,
+  refuseReservedRoom,
+  requireRoomName,
+  requireUserId
+} from '../server/utils/reserved-room'
+export { isWellFormed } from '../server/utils/well-formed'
 export { realtimeError } from '../server/utils/realtime-error'
 export type { CodedError } from '../server/utils/realtime-error'
 export { reportDeliveryFailure } from '../server/utils/report-delivery-failure'

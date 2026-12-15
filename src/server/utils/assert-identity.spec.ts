@@ -563,3 +563,32 @@ describe('resolveAuthTenant, with get, set or value planted on Object.prototype'
     ])
   })
 })
+
+describe('assertIdentityIsNotBlank — unpaired surrogates', () => {
+  // The userId and the tenantId compose room names every layer must read as one string, so an
+  // unpaired surrogate is refused as a blank one is. The message names the field, never the value.
+  it.each([
+    ['userId', { userId: 'u-\uD800' }],
+    ['userId', { userId: '\uDC00' }],
+    ['tenantId', { userId: 'u1', tenantId: 't-\uD800' }],
+    ['tenantId', { userId: 'u1', tenantId: '\uDC00-t' }]
+  ])('refuses an ill-formed %s', (field, auth) => {
+    let failure: unknown
+    try {
+      assertIdentityIsNotBlank(untyped(auth))
+    } catch (error) {
+      failure = error
+    }
+    expect(failure).toMatchObject({
+      message: expect.stringContaining(`returned a ${field} that is not well-formed UTF-16`)
+    })
+    expect((failure as Error).message).not.toMatch(/u-|t-/)
+  })
+
+  // A valid pair and U+FFFD are characters, not unpaired units.
+  it('accepts a valid pair and U+FFFD', () => {
+    expect(() =>
+      assertIdentityIsNotBlank({ userId: 'u-\u{10000}�', tenantId: 't-\u{10000}�' })
+    ).not.toThrow()
+  })
+})

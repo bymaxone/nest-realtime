@@ -120,6 +120,24 @@ describe('RealtimeGateway', () => {
     expect(transportMock.registerSocket).not.toHaveBeenCalled()
   })
 
+  // A name with an unpaired surrogate is refused as a blank one is: before any room is joined and
+  // before the socket is registered, so a refused connection leaves nothing in the user or tenant maps.
+  it.each([
+    [{ userId: 'u-\uD800' }],
+    [{ userId: 'u-1', tenantId: 't-\uDC00' }],
+    [{ userId: 'u-1', rooms: ['r-\uD800'] }]
+  ])(
+    'handleConnection refuses an ill-formed identity or room %j and registers nothing',
+    async (result) => {
+      authenticator.authenticate.mockResolvedValue(result)
+      const socket = makeSocket()
+      await gateway.handleConnection(socket as never)
+      expect(socket.disconnect).toHaveBeenCalledWith(true)
+      expect(socket.join).not.toHaveBeenCalled()
+      expect(transportMock.registerSocket).not.toHaveBeenCalled()
+    }
+  )
+
   it('handleConnection disconnects when the authenticator returns rooms that break the rules', async () => {
     // The same refusal as a blank identity, on the path with no handshake middleware result.
     authenticator.authenticate.mockResolvedValue({ userId: 'u-1', rooms: ['connection:x'] })

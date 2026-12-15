@@ -20,7 +20,7 @@ describe('the expected shipped entries', () => {
     ])
   })
 
-  // Scenario: the whole table, including the two numbers. Expected: seven entries and 128 shipped files.
+  // Scenario: the whole table, including the two numbers. Expected: seven entries and 129 shipped files.
   // Why: `as const` hides the literal from Stryker, and the scope spec compares against these numbers, so a changed
   // one would move what it accepts without a mutant noticing.
   it('holds exactly the entry count, the barrels and the shipped file count', () => {
@@ -35,7 +35,7 @@ describe('the expected shipped entries', () => {
         'src/react/index.ts',
         'src/admin/index.ts'
       ],
-      shipped: 128
+      shipped: 129
     })
   })
 })

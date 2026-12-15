@@ -10,6 +10,7 @@ import { readHostKey } from './read-host-key'
 import { realtimeError } from './realtime-error'
 import { reservedRoomPrefix } from './reserved-room'
 import { freeze, isArray } from './captured-builtins'
+import { isWellFormed } from './well-formed'
 
 /** The most roles one authentication result may carry. It bounds the cost of the copy, not what a user may hold; kept here rather than in the public limits table. */
 const MAX_ROLES = 1024
@@ -100,6 +101,8 @@ export function admitRooms(auth: AuthenticationResult): AuthenticationResult {
     if (room.length > ADMISSION_ROOM_LIMITS.MAX_ROOM_NAME_LENGTH) {
       refuse(`a room name is longer than ${ADMISSION_ROOM_LIMITS.MAX_ROOM_NAME_LENGTH} characters`)
     }
+    if (!isWellFormed(room))
+      refuse('a room name is not well-formed UTF-16: it holds an unpaired surrogate')
     const reserved = reservedRoomPrefix(room)
     if (reserved !== undefined) refuse(`a room name starts with the reserved prefix "${reserved}"`)
   }

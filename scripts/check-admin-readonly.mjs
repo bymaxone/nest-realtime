@@ -143,6 +143,7 @@ const INTERNAL = new Set([
   'callHostMethod',
   'hostMethod',
   'isArray',
+  'isWellFormed',
   'logEvent',
   'readHostKey',
   'realtimeError',

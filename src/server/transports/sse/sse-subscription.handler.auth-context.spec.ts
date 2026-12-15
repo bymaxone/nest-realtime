@@ -41,6 +41,21 @@ describe('SseSubscriptionHandler — auth context and registration', () => {
     expect(transport.registerConnection).not.toHaveBeenCalled()
   })
 
+  // A name with an unpaired surrogate is refused as a blank one is: before the connection is
+  // registered, so a refused request leaves nothing in the user or tenant maps.
+  it.each([
+    [{ userId: 'u-\uD800' }],
+    [{ userId: 'u-1', tenantId: 't-\uDC00' }],
+    [{ userId: 'u-1', rooms: ['r-\uD800'] }]
+  ])('refuses an ill-formed identity or room %j and registers nothing', async (result) => {
+    const transport = mkTransport({ authenticate: jest.fn().mockResolvedValue(result) })
+    const handler = build(transport, mkHeartbeat(), mkOptions())
+    await expect(handler.handle(mkReq(), mkRes())).rejects.toBeInstanceOf(
+      InternalServerErrorException
+    )
+    expect(transport.registerConnection).not.toHaveBeenCalled()
+  })
+
   // The reason names the operator's fix ("return a real userId …"), so it belongs in the
   // server log and not in the body a client of a misconfigured backend receives. The WebSocket
   // gateway already keeps it in the log only.
