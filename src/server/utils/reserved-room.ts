@@ -71,20 +71,13 @@ export function refuseIllFormed(operation: string, field: string, value: string)
  * @throws Error carrying `REALTIME_AUTH_FAILED` when a tenant or user id of `aim` is not well-formed UTF-16.
  */
 export function refuseIllFormedAim(aim: EmitAim): void {
-  switch (aim.kind) {
-    case 'user':
-      refuseIllFormed('emitToUser', 'userId', aim.userId)
-      return
-    case 'tenant':
-      refuseIllFormed('emitToTenant', 'tenantId', aim.tenantId)
-      return
-    case 'tenant-user':
-      refuseIllFormed('emitToTenantUser', 'tenantId', aim.tenantId)
-      refuseIllFormed('emitToTenantUser', 'userId', aim.userId)
-      return
-    case 'room':
-    case 'all':
-      return
+  if (aim.kind === 'user') {
+    refuseIllFormed('emitToUser', 'userId', aim.userId)
+  } else if (aim.kind === 'tenant') {
+    refuseIllFormed('emitToTenant', 'tenantId', aim.tenantId)
+  } else if (aim.kind === 'tenant-user') {
+    refuseIllFormed('emitToTenantUser', 'tenantId', aim.tenantId)
+    refuseIllFormed('emitToTenantUser', 'userId', aim.userId)
   }
 }
 
