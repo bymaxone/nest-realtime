@@ -310,6 +310,25 @@ describe('WebSocketTransport', () => {
     expect(server.to.mock.calls[1]?.[0]).not.toBe(joined[0])
   })
 
+  // Scenario: two tenant ids that differ only in a lone UTF-16 surrogate, which a UTF-8 reading would replace with
+  // one and the same character. Expected: an emit for one of them goes to another room than the one the other's
+  // socket joined. Why: the two are different tenants, and one must not reach the other's sockets.
+  it('keeps the tenant-user rooms of two tenant ids apart when they differ by a lone surrogate', async () => {
+    const socket = makeSocket()
+    const server = makeServer()
+    transport.setServer(server as never)
+    await transport.registerSocket(socket as never, { userId: 'u-1', tenantId: 't-\ud800' })
+
+    await transport.emitReporting(
+      { kind: 'tenant-user', tenantId: 't-\ud801', userId: 'u-1' },
+      'a.b',
+      {}
+    )
+
+    const joined = socket.join.mock.calls.map(([room]) => room as string)
+    expect(joined).not.toContain(server.to.mock.calls[0]?.[0])
+  })
+
   it('registerSocket joins the per-connection room for cross-node revocation', async () => {
     // Each socket joins connection:{id} so disconnect() can target it via the adapter.
     const socket = makeSocket()
