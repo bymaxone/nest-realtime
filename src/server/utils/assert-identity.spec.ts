@@ -582,7 +582,32 @@ describe('assertIdentityIsNotBlank — unpaired surrogates', () => {
     expect(failure).toMatchObject({
       message: expect.stringContaining(`returned a ${field} that is not well-formed UTF-16`)
     })
+    expect((failure as Error).message).toContain(
+      `The ${field} composes a room name, which every layer must read the same way.`
+    )
     expect((failure as Error).message).not.toMatch(/u-|t-/)
+  })
+
+  // A value that is not a string, whose text would hold an unpaired surrogate, is refused as a non-string
+  // identity: `isBlank` rejects it before the well-formedness check, so that check needs no type test.
+  it.each([
+    ['userId', { userId: ['u-\uD800'] }],
+    ['userId', { userId: { toString: (): string => 'u-\uD800' } }],
+    ['tenantId', { userId: 'u1', tenantId: ['t-\uD800'] }],
+    ['tenantId', { userId: 'u1', tenantId: { toString: (): string => 't-\uD800' } }]
+  ])('refuses a %s that is not a string with the same code', (field, auth) => {
+    let failure: unknown
+    try {
+      assertIdentityIsNotBlank(untyped(auth))
+    } catch (error) {
+      failure = error
+    }
+    expect(failure).toMatchObject({
+      code: REALTIME_ERROR_CODES.AUTH_FAILED,
+      message: expect.stringMatching(
+        new RegExp(`returned a ${field} that is (not a|present but not a)`)
+      ) as unknown
+    })
   })
 
   // A valid pair and U+FFFD are characters, not unpaired units.

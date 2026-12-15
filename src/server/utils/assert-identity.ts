@@ -156,7 +156,7 @@ export function assertIdentityIsNotBlank(auth: AuthenticationResult): void {
         `returning null.`
     )
   }
-  if (typeof auth.userId === 'string' && !isWellFormed(auth.userId)) {
+  if (!isWellFormed(auth.userId)) {
     throw realtimeError(
       REALTIME_ERROR_CODES.AUTH_FAILED,
       `the authenticator returned a userId that is not well-formed UTF-16: it holds an unpaired ` +

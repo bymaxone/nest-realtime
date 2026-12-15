@@ -81,7 +81,8 @@ describe('WebSocketTransport.emitReporting', () => {
     subject.setServer({ in: inRoom } as never)
 
     await expect(subject.disconnectUser('u-\uD800')).rejects.toMatchObject({
-      code: 'REALTIME_AUTH_FAILED'
+      code: 'REALTIME_AUTH_FAILED',
+      message: expect.stringContaining('disconnectUser: `userId` must be well-formed UTF-16')
     })
     expect(inRoom).not.toHaveBeenCalled()
   })

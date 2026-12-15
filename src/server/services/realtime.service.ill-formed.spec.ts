@@ -56,6 +56,24 @@ describe('RealtimeService names with an unpaired surrogate', () => {
     }
   })
 
+  // Scenario: an id that is not a string, whose text would hold an unpaired surrogate. Expected: this check
+  // is for strings, so the value is passed on to the transport, which owns the other shapes.
+  it.each([
+    ['emitToUser', (s: RealtimeService, id: never) => s.emitToUser(id, 'e', {})],
+    ['emitToTenant', (s: RealtimeService, id: never) => s.emitToTenant(id, 'e', {})]
+  ] as const)(
+    '%s leaves a value that is not a string to the transport',
+    async (operation, call) => {
+      const transport = mockTransport()
+      const service = new RealtimeService(transport, undefined as never)
+      const notAString = { toString: () => 'x-\uD800' } as never
+
+      await call(service, notAString)
+
+      expect(transport[operation]).toHaveBeenCalledTimes(1)
+    }
+  )
+
   // Scenario: a valid pair and the replacement character. Expected: both reach the transport.
   it.each(CALLS)('%s accepts a pair and U+FFFD in the %s', async (_operation, _field, call) => {
     const transport = mockTransport()

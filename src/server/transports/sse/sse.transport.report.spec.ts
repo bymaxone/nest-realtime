@@ -123,7 +123,8 @@ describe('SseTransport.emitReporting', () => {
     const { transport, publish } = build()
 
     await expect(transport.disconnectUser('u-\uD800')).rejects.toMatchObject({
-      code: 'REALTIME_AUTH_FAILED'
+      code: 'REALTIME_AUTH_FAILED',
+      message: expect.stringContaining('disconnectUser: `userId` must be well-formed UTF-16')
     })
     expect(publish).not.toHaveBeenCalled()
   })
