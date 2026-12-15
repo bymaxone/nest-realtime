@@ -180,6 +180,11 @@ describe('WebSocketTransport', () => {
   it.each([
     ['emitToUser', (t: WebSocketTransport) => t.emitToUser('u-1', 'evt', {})],
     ['emitToTenant', (t: WebSocketTransport) => t.emitToTenant('t-1', 'evt', {})],
+    [
+      'emitToTenantUser',
+      (t: WebSocketTransport) =>
+        t.emitReporting({ kind: 'tenant-user', tenantId: 't-1', userId: 'u-1' }, 'evt', {})
+    ],
     ['emitToRoom', (t: WebSocketTransport) => t.emitToRoom('room:r', 'evt', {})],
     ['broadcast', (t: WebSocketTransport) => t.broadcast('evt', {})]
   ])('names %s in the unattached warning', async (op, call) => {
