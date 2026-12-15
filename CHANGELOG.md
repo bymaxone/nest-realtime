@@ -32,7 +32,7 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 - **`isPublishedToCluster` is a confirmation, not a census.** `false` means the library cannot confirm a cross-instance path; it does not say that no other instance exists.
   - **Apply to a derived backend:** nothing to change.
-- **The test emit leaves two decisions to the host.** The controller caps the size of the request body, since the payload is measured after it has been parsed in full, and it authorizes the actor for the `tenantId` it passes. A broadcast that is not allowed answers `409` even when the call is also malformed.
+- **The test emit leaves two decisions to the host.** The controller caps the size of the request body, since the payload is measured after it has been parsed in full, and it authorizes the actor for the `tenantId` it passes. A broadcast that is not allowed answers `409` even when its actor, event or payload is also malformed.
   - **Apply to a derived backend:** if you use the test emit, set a body limit and check the actor against the tenant in your own controller.
 
 ## [1.4.1] - 2026-12-14
