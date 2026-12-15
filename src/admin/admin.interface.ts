@@ -291,7 +291,10 @@ export interface TestEmitResult {
    * receipt: it does not say that any client received the event.
    */
   readonly localConnections: number
-  /** Whether the event was also handed to a path that reaches other instances. */
+  /**
+   * Whether the event was also handed to a path that reaches other instances. `false` means the
+   * library cannot confirm a cross-instance path; it does not say that no other instance exists.
+   */
   readonly isPublishedToCluster: boolean
   /** Bytes of the serialized payload. */
   readonly payloadBytes: number

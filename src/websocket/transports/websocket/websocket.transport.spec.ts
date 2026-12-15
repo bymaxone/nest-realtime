@@ -315,10 +315,9 @@ describe('WebSocketTransport', () => {
     expect(server.to.mock.calls[1]?.[0]).not.toBe(joined[0])
   })
 
-  // Scenario: a socket registered under a tenant id with a lone UTF-16 surrogate, and an emit for a different,
-  // well-formed tenant id. Expected: the emit goes to another room than the one the socket joined, because the two
-  // tenant ids are different names.
-  it('keeps the tenant-user rooms of two tenant ids apart when they differ by a lone surrogate', async () => {
+  // Scenario: a socket registered under one tenant id, and an emit for a different tenant id. Expected: the emit
+  // goes to another room than the one the socket joined, because the two tenant ids are different names.
+  it('keeps the tenant-user rooms of two different tenant ids apart', async () => {
     const socket = makeSocket()
     const server = makeServer()
     transport.setServer(server as never)

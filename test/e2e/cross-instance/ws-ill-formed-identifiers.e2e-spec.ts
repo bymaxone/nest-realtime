@@ -20,8 +20,8 @@ const REDIS_URL = process.env['REDIS_URL']
 if (!REDIS_URL) throw new Error('REDIS_URL is required for the ill-formed identifier suite')
 
 /** Two well-formed names a connection may hold, and an identifier that is not well-formed. */
-const SUPPLEMENTARY = '\u{10000}'
-const REPLACEMENT = '�'
+const ID_SUFFIX_ASTRAL = '\u{10000}'
+const ID_SUFFIX_BMP = '�'
 const ILL_FORMED = '\uD800'
 
 const clients: Redis[] = []
@@ -111,8 +111,8 @@ describe('an identifier with an unpaired surrogate across instances', () => {
     async (_name, call, field) => {
       const a = await instance()
       const b = await instance()
-      const first = await connect(b.port, SUPPLEMENTARY)
-      const second = await connect(b.port, REPLACEMENT)
+      const first = await connect(b.port, ID_SUFFIX_ASTRAL)
+      const second = await connect(b.port, ID_SUFFIX_BMP)
       const firstSeen = recording(first, 'unexpected')
       const secondSeen = recording(second, 'unexpected')
       const arrived = delivery(second, 'still:here')
@@ -121,7 +121,7 @@ describe('an identifier with an unpaired surrogate across instances', () => {
         () => 'sent',
         (error: unknown) => error
       )
-      await a.service.emitToTenant(`t-${REPLACEMENT}`, 'still:here', {})
+      await a.service.emitToTenant(`t-${ID_SUFFIX_BMP}`, 'still:here', {})
       await arrived
 
       expect(firstSeen).toStrictEqual([])
@@ -138,15 +138,15 @@ describe('an identifier with an unpaired surrogate across instances', () => {
   it('disconnectUser on A is refused and closes no connection on B', async () => {
     const a = await instance()
     const b = await instance()
-    const first = await connect(b.port, SUPPLEMENTARY)
-    const second = await connect(b.port, REPLACEMENT)
+    const first = await connect(b.port, ID_SUFFIX_ASTRAL)
+    const second = await connect(b.port, ID_SUFFIX_BMP)
     const arrived = delivery(second, 'still:here')
 
     const outcome = await a.service.disconnectUser(`u-${ILL_FORMED}`).then(
       () => 'sent',
       (error: unknown) => error
     )
-    await a.service.emitToTenant(`t-${REPLACEMENT}`, 'still:here', {})
+    await a.service.emitToTenant(`t-${ID_SUFFIX_BMP}`, 'still:here', {})
     await arrived
 
     expect(first.connected).toBe(true)
@@ -159,10 +159,10 @@ describe('an identifier with an unpaired surrogate across instances', () => {
   it('still delivers to a name that holds U+FFFD', async () => {
     const a = await instance()
     const b = await instance()
-    const replacement = await connect(b.port, REPLACEMENT)
+    const replacement = await connect(b.port, ID_SUFFIX_BMP)
     const arrived = delivery(replacement, 'ok')
 
-    await a.service.emitToTenant(`t-${REPLACEMENT}`, 'ok', {})
+    await a.service.emitToTenant(`t-${ID_SUFFIX_BMP}`, 'ok', {})
 
     await arrived
   })
