@@ -81,6 +81,6 @@ describe('refuseIllFormedAim', () => {
     { kind: 'room', roomId: 'r1', tenantId: LONE, userId: LONE },
     { kind: 'all', tenantId: LONE, userId: LONE }
   ])('does not read the tenant or user field of the aim %j', (aim) => {
-    expect(thrownBy(() => refuseIllFormedAim(aim as unknown as EmitAim))).toBeUndefined()
+    expect(thrownBy(() => refuseIllFormedAim(aim as EmitAim))).toBeUndefined()
   })
 })
