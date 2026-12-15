@@ -53,13 +53,13 @@ const CONNECTION_ROOM_PREFIX = 'connection'
 /**
  * The room of one user's sockets under one tenant, internal like the per-socket room: it takes the
  * same reserved prefix, so no application can join a client to it, and it is not mirrored in the
- * room registry. The digest keeps the name short whatever the ids are. It reads the pair as JSON,
- * which keeps two pairs apart and writes a lone surrogate as an escape; hashing the raw ids would
- * replace every lone surrogate with the same character.
+ * room registry. The tenant's length keeps two different pairs from spelling one string, and the
+ * digest keeps the name short whatever the ids are. It reads the string as UTF-16, its own code
+ * units: a UTF-8 reading would replace every lone surrogate with the same character.
  */
 function tenantUserRoom(tenantId: string, userId: string): string {
-  const pair = JSON.stringify([tenantId, userId])
-  return `${CONNECTION_ROOM_PREFIX}:tenant-user:${createHash('sha256').update(pair).digest('hex')}`
+  const pair = `${tenantId.length}:${tenantId}${userId}`
+  return `${CONNECTION_ROOM_PREFIX}:tenant-user:${createHash('sha256').update(pair, 'utf16le').digest('hex')}`
 }
 
 /** The name an emit is logged under while no server is attached. */
