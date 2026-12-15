@@ -102,20 +102,20 @@ describe('an identifier with an unpaired surrogate across instances', () => {
     ['emitToRoom', (service) => service.emitToRoom(`r-${ILL_FORMED}`, 'unexpected', {}), 'roomId']
   ]
 
-  // Scenario: instance B holds a connection under a supplementary-plane name and another under
-  // U+FFFD, and instance A addresses an ill-formed name. Expected: the call is
-  // refused with REALTIME_AUTH_FAILED and neither connection receives it, while a call that is
-  // well-formed, sent afterwards on the same Redis connection, still arrives.
+  // Scenario: instance B holds two connections under well-formed names, and instance A addresses an
+  // ill-formed name. Expected: the call is refused with REALTIME_AUTH_FAILED and neither connection
+  // receives it, while a call that is well-formed, sent afterwards on the same Redis connection,
+  // still arrives.
   it.each(calls)(
     '%s on A is refused and reaches no connection on B',
     async (_name, call, field) => {
       const a = await instance()
       const b = await instance()
-      const decoded = await connect(b.port, SUPPLEMENTARY)
-      const replacement = await connect(b.port, REPLACEMENT)
-      const decodedSeen = recording(decoded, 'unexpected')
-      const replacementSeen = recording(replacement, 'unexpected')
-      const arrived = delivery(replacement, 'still:here')
+      const first = await connect(b.port, SUPPLEMENTARY)
+      const second = await connect(b.port, REPLACEMENT)
+      const firstSeen = recording(first, 'unexpected')
+      const secondSeen = recording(second, 'unexpected')
+      const arrived = delivery(second, 'still:here')
 
       const outcome = await call(a.service).then(
         () => 'sent',
@@ -124,8 +124,8 @@ describe('an identifier with an unpaired surrogate across instances', () => {
       await a.service.emitToTenant(`t-${REPLACEMENT}`, 'still:here', {})
       await arrived
 
-      expect(decodedSeen).toStrictEqual([])
-      expect(replacementSeen).toStrictEqual([])
+      expect(firstSeen).toStrictEqual([])
+      expect(secondSeen).toStrictEqual([])
       expect(outcome).toMatchObject({
         code: 'REALTIME_AUTH_FAILED',
         message: expect.stringContaining(`\`${field}\` must be well-formed UTF-16`) as unknown
@@ -138,9 +138,9 @@ describe('an identifier with an unpaired surrogate across instances', () => {
   it('disconnectUser on A is refused and closes no connection on B', async () => {
     const a = await instance()
     const b = await instance()
-    const decoded = await connect(b.port, SUPPLEMENTARY)
-    const replacement = await connect(b.port, REPLACEMENT)
-    const arrived = delivery(replacement, 'still:here')
+    const first = await connect(b.port, SUPPLEMENTARY)
+    const second = await connect(b.port, REPLACEMENT)
+    const arrived = delivery(second, 'still:here')
 
     const outcome = await a.service.disconnectUser(`u-${ILL_FORMED}`).then(
       () => 'sent',
@@ -149,8 +149,8 @@ describe('an identifier with an unpaired surrogate across instances', () => {
     await a.service.emitToTenant(`t-${REPLACEMENT}`, 'still:here', {})
     await arrived
 
-    expect(decoded.connected).toBe(true)
-    expect(replacement.connected).toBe(true)
+    expect(first.connected).toBe(true)
+    expect(second.connected).toBe(true)
     expect(outcome).toMatchObject({ code: 'REALTIME_AUTH_FAILED' })
   })
 

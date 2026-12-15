@@ -12,9 +12,8 @@ const LONE_SURROGATE = /\p{Surrogate}/u
 /**
  * True when `value` holds no unpaired surrogate.
  *
- * A name that does is not a string every layer reads the same way: a UTF-8 encoder replaces the unit with U+FFFD or a
- * different character, so two names the library keeps apart can arrive as one, or as another tenant's. The identifiers that
- * compose a room name are refused at the boundary rather than carried further.
+ * An identifier must be well-formed UTF-16 so that every layer reads it the same way. The identifiers that compose a
+ * room name are refused at the boundary rather than carried further.
  *
  * @param value - The string to test.
  */
