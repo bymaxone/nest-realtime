@@ -7,6 +7,11 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+### Added
+
+- **The library reports its features to `@bymax-one/nest-core`.** Each module registration carries one provider that lists seven capabilities (`realtime`, `realtime.sse`, `realtime.websocket`, `realtime.reauthentication`, `realtime.offlineQueue`, `realtime.presence` and `realtime.cluster`) with whether each is on; only the two transports are public. `BYMAX_REALTIME_CAPABILITIES`, `IRealtimeCapabilityContribution` and `IRealtimeCapabilityEntry` are exported from the root. The package imports nothing from the core, which stays an optional peer.
+  - **Apply to a derived backend:** nothing to change. An application that imports `BymaxCoreModule` with capabilities enabled now sees the entries in its capability document and runtime description.
+
 ## [1.4.2] - 2026-12-15
 
 ### Added

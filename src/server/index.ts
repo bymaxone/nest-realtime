@@ -12,6 +12,7 @@
  * promises nothing, so an export missing here is not part of the API.
  */
 export {
+  BYMAX_REALTIME_CAPABILITIES,
   BymaxRealtimeModule,
   composeRoomId,
   ConnectionRegistry,
@@ -46,6 +47,8 @@ export type {
   IConnectionLifecycleHooks,
   IOfflineQueueStorage,
   IPresenceStorage,
+  IRealtimeCapabilityContribution,
+  IRealtimeCapabilityEntry,
   IRealtimePubSub,
   ITransport,
   OfflineQueuedEvent,

@@ -1,0 +1,67 @@
+/**
+ * @fileoverview Tests for the capability contribution through the WebSocket module.
+ * @layer composition
+ *
+ * The WebSocket module reuses the shared composition, so it must carry exactly the contributor the
+ * root module carries: the same class from `./internal`, not a copy. The transports and the Redis
+ * adapter are the cases only this module can reach.
+ */
+import 'reflect-metadata'
+import { Test } from '@nestjs/testing'
+import { RealtimeCapabilitiesContributor } from '@bymax-one/nest-realtime/internal'
+import type { IRealtimeCapabilityContribution } from '@bymax-one/nest-realtime/internal'
+import { BymaxRealtimeWebSocketModule } from './realtime-websocket.module'
+
+const authenticator = { authenticate: async () => null }
+
+/** The contribution of a module built from these options, sync or async. */
+async function contribute(
+  transport: 'websocket' | 'both',
+  extra: Record<string, unknown> = {},
+  isAsync = false
+): Promise<IRealtimeCapabilityContribution> {
+  const options = { transport, authenticator, ...extra } as never
+  const imported = isAsync
+    ? BymaxRealtimeWebSocketModule.forRootAsync({ transport, useFactory: () => options } as never)
+    : BymaxRealtimeWebSocketModule.forRoot(options)
+  const moduleRef = await Test.createTestingModule({ imports: [imported] }).compile()
+  try {
+    return moduleRef.get(RealtimeCapabilitiesContributor).contributeCapabilities()
+  } finally {
+    await moduleRef.close()
+  }
+}
+
+const state = (c: IRealtimeCapabilityContribution): Record<string, boolean> =>
+  Object.fromEntries(c.capabilities.map((e) => [e.name, e.isEnabled]))
+
+describe('the WebSocket module capability contribution', () => {
+  // The transport decides the two public entries.
+  it.each([
+    ['websocket', false, true],
+    ['both', true, true]
+  ] as const)('transport %s: sse=%s websocket=%s', async (transport, sse, ws) => {
+    for (const isAsync of [false, true]) {
+      const s = state(await contribute(transport, {}, isAsync))
+      expect([s['realtime.sse'], s['realtime.websocket']]).toEqual([sse, ws])
+    }
+  })
+
+  // Only the two transports are public.
+  it('marks only the two transports public', async () => {
+    const c = await contribute('both')
+    expect(c.capabilities.filter((e) => e.isPublic === true).map((e) => e.name)).toEqual([
+      'realtime.sse',
+      'realtime.websocket'
+    ])
+  })
+
+  // A Socket.IO Redis adapter scales the WebSocket transport across instances.
+  it('reports cluster when the Redis adapter is configured, and not otherwise', async () => {
+    const withAdapter = await contribute('websocket', {
+      websocket: { redisAdapter: { pubClient: {} } }
+    })
+    expect(state(withAdapter)['realtime.cluster']).toBe(true)
+    expect(state(await contribute('websocket'))['realtime.cluster']).toBe(false)
+  })
+})

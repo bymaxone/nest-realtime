@@ -41,6 +41,16 @@ export {
 } from '../server/constants/injection-tokens.constants'
 export { DEFAULT_HOOK_TIMEOUT_MS } from '../server/constants/injection-tokens.constants'
 
+// The capability contribution: the closed name list is public through the root, the contract
+// types with it; the class is registered by the composition and named nowhere else.
+export { BYMAX_REALTIME_CAPABILITIES } from '../server/capabilities/capability-contract'
+export type {
+  IRealtimeCapabilityContribution,
+  IRealtimeCapabilityEntry
+} from '../server/capabilities/capability-contract'
+
+export { RealtimeCapabilitiesContributor } from '../server/capabilities/realtime-capabilities.contributor'
+
 // Services and registries — classes used as injection tokens.
 export { ConnectionRegistry } from '../server/services/connection-registry.service'
 export type { ConnectionRecord } from '../server/services/connection-registry.service'
