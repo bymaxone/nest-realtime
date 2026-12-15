@@ -132,4 +132,24 @@ describe('a keyed lookup replaced after the library loaded', () => {
     expect(code).toBe(CODE)
     expect(alice.received).toStrictEqual([])
   })
+
+  // Scenario: the same replacement while an event is emitted to one user of one tenant. Expected: the call is refused with
+  // the count-only code before the registry is read, and alice, who is in that tenant, receives nothing.
+  it('does not deliver to alice what was emitted to mallory of her tenant', () => {
+    const { transport, connections } = build()
+    const alice = addConn(connections, { connectionId: 'c-alice', userId: 'alice', tenantId: 't1' })
+    addConn(connections, { connectionId: 'c-mallory', userId: 'mallory', tenantId: 't1' })
+
+    let code: unknown
+    whileMalloryReadsAlice(() => {
+      try {
+        transport.emitToTenantUserLocal('t1', 'mallory', 'evt', 'for-mallory', 'e1')
+      } catch (error) {
+        code = (error as { code?: unknown }).code
+      }
+    })
+
+    expect(code).toBe(CODE)
+    expect(alice.received).toStrictEqual([])
+  })
 })
