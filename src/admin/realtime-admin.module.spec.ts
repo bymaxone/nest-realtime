@@ -2,7 +2,7 @@
  * @fileoverview The admin module wired into a real application, beside each realtime module.
  * @layer composition
  */
-import { Inject, Injectable, Module } from '@nestjs/common'
+import { Global, Inject, Injectable, Module } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import {
   ConnectionRegistry,
@@ -14,6 +14,9 @@ import { BymaxRealtimeModule } from '../server/realtime.module'
 import { BymaxRealtimeWebSocketModule } from '../websocket/realtime-websocket.module'
 import { BymaxRealtimeAdminModule } from './realtime-admin.module'
 import { RealtimeInspectionService } from './realtime-inspection.service'
+import { RealtimeTestEmitService } from './realtime-test-emit.service'
+import { REALTIME_ADMIN_AUDIT } from './admin-options'
+import type { AdminAuditEntry } from './admin.interface'
 
 const authenticator = { authenticate: async () => null }
 
@@ -157,6 +160,77 @@ describe('BymaxRealtimeAdminModule', () => {
     expect(module.get(Consumer, { strict: false }).inspection).toBeInstanceOf(
       RealtimeInspectionService
     )
+    await module.close()
+  })
+
+  /** A module that provides an audit sink, and the entries it was given. */
+  function auditModule(isGlobal: boolean) {
+    const entries: AdminAuditEntry[] = []
+    const sink = { record: async (entry: AdminAuditEntry) => void entries.push(entry) }
+    @Module({
+      providers: [{ provide: REALTIME_ADMIN_AUDIT, useValue: sink }],
+      exports: [REALTIME_ADMIN_AUDIT]
+    })
+    class AuditModule {}
+    if (isGlobal) Global()(AuditModule)
+    return { AuditModule, entries }
+  }
+
+  const call = {
+    tenantId: 't1',
+    actor: { id: 'admin-1' },
+    target: { kind: 'tenant' },
+    event: 'check.ping',
+    payload: {}
+  } as const
+
+  // Scenario: the sink comes from a module listed in `imports`, or from a global one. Expected: the test emit
+  // goes through the real transport and is recorded twice, and the configuration says it is wired.
+  it.each(['forRoot imports', 'forRootAsync imports', 'a global module'])(
+    'records a test emit in the sink given by %s',
+    async (way) => {
+      const { AuditModule, entries } = auditModule(way === 'a global module')
+      const admin =
+        way === 'forRootAsync imports'
+          ? BymaxRealtimeAdminModule.forRootAsync({
+              imports: [AuditModule],
+              useFactory: () => ({})
+            })
+          : BymaxRealtimeAdminModule.forRoot(
+              way === 'forRoot imports' ? { imports: [AuditModule] } : {}
+            )
+      const module = await Test.createTestingModule({
+        imports: [
+          BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator }),
+          ...(way === 'a global module' ? [AuditModule] : []),
+          admin
+        ]
+      }).compile()
+      await module.init()
+
+      await expect(module.get(RealtimeTestEmitService).emit(call)).resolves.toMatchObject({
+        localConnections: 0,
+        isPublishedToCluster: false
+      })
+
+      expect(entries.map((entry) => entry.outcome)).toEqual(['requested', 'succeeded'])
+      expect(module.get(RealtimeInspectionService).describeConfig().testEmit.isConfigured).toBe(
+        true
+      )
+      await module.close()
+    }
+  )
+
+  // Scenario: no sink anywhere. Expected: the application boots, the call is refused, and the configuration says
+  // no test emit is wired.
+  it('boots without a sink and refuses the test emit', async () => {
+    const module = await application()
+
+    await expect(module.get(RealtimeTestEmitService).emit(call)).rejects.toMatchObject({
+      status: 503
+    })
+
+    expect(module.get(RealtimeInspectionService).describeConfig().testEmit.isConfigured).toBe(false)
     await module.close()
   })
 })

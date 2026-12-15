@@ -9,8 +9,20 @@ const client = new FakeHash()
 
 describe('resolveAdminOptions', () => {
   // Every option is optional.
-  it.each([undefined, {}, { isGlobal: true }])('resolves %p to no snapshots', (raw) => {
-    expect(resolveAdminOptions(raw)).toEqual({ snapshots: undefined })
+  it.each([undefined, {}, { isGlobal: true }, { testEmit: {} }])(
+    'resolves %p to defaults',
+    (raw) => {
+      expect(resolveAdminOptions(raw)).toStrictEqual({
+        snapshots: undefined,
+        testEmit: { isBroadcastAllowed: false, maxPayloadBytes: 16_384 }
+      })
+    }
+  )
+
+  // The bounds a host may set, at both ends of the range.
+  it.each([1, 1_048_576])('takes a payload ceiling of %p and an allowed broadcast', (max) => {
+    const raw = { testEmit: { isBroadcastAllowed: true, maxPayloadBytes: max } }
+    expect(resolveAdminOptions(raw).testEmit).toStrictEqual(raw.testEmit)
   })
 
   // Boundaries of the interval, and its default.
@@ -32,6 +44,13 @@ describe('resolveAdminOptions', () => {
     [null, 'the options'],
     [{ snapshots: 7 }, '`snapshots`'],
     [{ snapshots: null }, '`snapshots`'],
+    [{ testEmit: 7 }, '`testEmit`'],
+    [{ testEmit: null }, '`testEmit`'],
+    [{ testEmit: { isBroadcastAllowed: 'yes' } }, '`testEmit.isBroadcastAllowed`'],
+    [{ testEmit: { maxPayloadBytes: 0 } }, '`testEmit.maxPayloadBytes`'],
+    [{ testEmit: { maxPayloadBytes: 1_048_577 } }, '`testEmit.maxPayloadBytes`'],
+    [{ testEmit: { maxPayloadBytes: 10.5 } }, '`testEmit.maxPayloadBytes`'],
+    [{ testEmit: { maxPayloadBytes: '10' } }, '`testEmit.maxPayloadBytes`'],
     [{ snapshots: { key: 'k' } }, '`snapshots.client`'],
     [{ snapshots: { client: 'redis://user:secret@host', key: 'k' } }, '`snapshots.client`'],
     [{ snapshots: { client: null, key: 'k' } }, '`snapshots.client`'],

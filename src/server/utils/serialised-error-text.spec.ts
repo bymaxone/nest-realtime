@@ -51,6 +51,13 @@ const MAKERS: Partial<Record<RealtimeErrorCode, (cause: unknown) => Error>> = {
       'the snapshot store could not be read',
       cause
     ),
+  [REALTIME_ERROR_CODES.ADMIN_AUDIT_FAILED]: (cause) =>
+    unavailableError(
+      REALTIME_ERROR_CODES.ADMIN_AUDIT_FAILED,
+      'RealtimeTestEmitService',
+      'the audit record could not be written',
+      cause
+    ),
   [REALTIME_ERROR_CODES.REDIS_ADAPTER_FAILED]: (cause) =>
     realtimeError(REALTIME_ERROR_CODES.REDIS_ADAPTER_FAILED, `could not be installed (${POISON})`, {
       who: 'RealtimeIoAdapter',
@@ -72,7 +79,9 @@ const EXEMPT: Partial<Record<RealtimeErrorCode, string>> = {
   [REALTIME_ERROR_CODES.PAYLOAD_TOO_LARGE]: 'no call site raises it',
   [REALTIME_ERROR_CODES.REPLAY_BUFFER_MISS]: 'no call site raises it',
   [REALTIME_ERROR_CODES.ADMIN_INVALID_REQUEST]: 'built from a field name and a fixed rule',
-  [REALTIME_ERROR_CODES.ADMIN_LIMIT_EXCEEDED]: 'built from a field name and a ceiling'
+  [REALTIME_ERROR_CODES.ADMIN_LIMIT_EXCEEDED]: 'built from a field name and a ceiling',
+  [REALTIME_ERROR_CODES.ADMIN_NOT_CONFIGURED]: 'built from a field name and a fixed rule',
+  [REALTIME_ERROR_CODES.ADMIN_AUDIT_UNAVAILABLE]: 'a fixed message with no cause'
 }
 
 describe('the text of a third party in a serialised error', () => {

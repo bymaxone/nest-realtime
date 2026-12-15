@@ -26,7 +26,6 @@ import {
   DEFAULT_PAGE_LIMIT,
   MAX_EVENT_NAME_LENGTH,
   MAX_PAGE_LIMIT,
-  MAX_PAYLOAD_BYTES,
   MAX_SNAPSHOT_FIELDS
 } from './admin.constants'
 import type { RealtimeAdminConfig } from './admin.interface'
@@ -38,6 +37,8 @@ export interface ConfigSources {
   readonly isPubSubDistributed: boolean
   readonly isPubSubReady: boolean
   readonly snapshotIntervalMs: number | null
+  readonly testEmit: RealtimeAdminConfig['testEmit']
+  readonly maxPayloadBytes: number
 }
 
 /** The SSE settings, or `null` when the module serves no SSE. */
@@ -134,13 +135,16 @@ export function describeConfig(sources: ConfigSources): RealtimeAdminConfig {
     bounds: {
       defaultLimit: DEFAULT_PAGE_LIMIT,
       maxLimit: MAX_PAGE_LIMIT,
-      maxPayloadBytes: MAX_PAYLOAD_BYTES,
+      maxPayloadBytes: sources.maxPayloadBytes,
       maxEventNameLength: MAX_EVENT_NAME_LENGTH,
       maxRoomNameLength: ADMISSION_ROOM_LIMITS.MAX_ROOM_NAME_LENGTH,
       maxSnapshotFields: MAX_SNAPSHOT_FIELDS,
       snapshotIntervalMs: sources.snapshotIntervalMs
     },
-    testEmit: { isConfigured: false, isBroadcastAllowed: false },
+    testEmit: {
+      isConfigured: sources.testEmit.isConfigured,
+      isBroadcastAllowed: sources.testEmit.isBroadcastAllowed
+    },
     metricNames: Object.values(REALTIME_METRIC_NAMES)
   }
 }

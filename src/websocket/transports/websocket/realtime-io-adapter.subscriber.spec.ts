@@ -11,7 +11,7 @@ import { IoAdapter } from '@nestjs/platform-socket.io'
 import { REALTIME_OPTIONS_TOKEN } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions } from '@bymax-one/nest-realtime/internal'
 import { lineOf } from '../../../../test/support/log-lines'
-import { RealtimeIoAdapter, awaitAdapterBoot } from './realtime-io-adapter'
+import { RealtimeIoAdapter, awaitAdapterBoot, hasRedisAdapter } from './realtime-io-adapter'
 
 /** The refusal the boot window ended on, or nothing when the boot may go on. */
 async function adapterBootRefusal(server: unknown): Promise<Error | undefined> {
@@ -150,6 +150,17 @@ describe('RealtimeIoAdapter subscriber connection', () => {
         'Redis adapter subscriber SUBSCRIBE command failed (RangeError)'
       ])
     })
+  })
+
+  // Scenario: a server before and after the adapter is installed on it, and values that are no server. Expected:
+  // only the installed one has the adapter. Why: a test emit reports from this whether it left the instance.
+  it('says which server was given the Redis adapter', () => {
+    const installed = adapterOver(callerClient(subscriber())).createIOServer(0)
+
+    expect(hasRedisAdapter(installed)).toBe(true)
+    expect(hasRedisAdapter({})).toBe(false)
+    expect(hasRedisAdapter(null)).toBe(false)
+    expect(hasRedisAdapter(undefined)).toBe(false)
   })
 
   describe('the boot window of the first SUBSCRIBE commands', () => {

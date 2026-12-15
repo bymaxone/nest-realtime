@@ -262,11 +262,52 @@ describe('WebSocketTransport', () => {
     expect(connectionRegistry.get('sock-1')?.originalAuth.rooms).toEqual(['workspace:w1', 'b'])
   })
 
+  // Scenario: an authenticator that names no room, for a user with a tenant. Expected: the registry holds the user and
+  // tenant rooms, and the socket also joins its two internal rooms. Why: the internal rooms address delivery and
+  // revocation, so no listing of rooms may show them.
   it('registerSocket joins no extra room when the authenticator returned none', async () => {
     const socket = makeSocket()
     await transport.registerSocket(socket as never, auth)
     expect(roomRegistry.roomsOf('sock-1')).toHaveLength(2)
-    expect(socket.join).toHaveBeenCalledTimes(3)
+    expect(socket.join).toHaveBeenCalledTimes(4)
+  })
+
+  // Scenario: a user without a tenant. Expected: no tenant-user room is joined. Why: the room is what a tenant-scoped
+  // emit aims at, and a connection that belongs to no tenant must not be reachable by one.
+  it('registerSocket joins no tenant-user room for a user without a tenant', async () => {
+    const socket = makeSocket()
+    await transport.registerSocket(socket as never, { userId: 'u-1' })
+    expect(socket.join.mock.calls.map(([room]) => room)).toEqual(['user:u-1', 'connection:sock-1'])
+  })
+
+  // Scenario: a user with a tenant, then an emit aimed at that pair. Expected: the emit goes to the room the socket
+  // joined, which has the reserved prefix, and another tenant with the same user id has another room.
+  it('delivers a tenant-user emit to the room that pair joined, and only that pair', async () => {
+    const socket = makeSocket()
+    const server = makeServer()
+    transport.setServer(server as never)
+    await transport.registerSocket(socket as never, auth)
+    const joined = socket.join.mock.calls
+      .map(([room]) => room as string)
+      .filter((room) => room.startsWith('connection:tenant-user:'))
+
+    await transport.emitReporting(
+      { kind: 'tenant-user', tenantId: 'tenant-1', userId: 'u-1' },
+      'a.b',
+      {}
+    )
+    await transport.emitReporting(
+      { kind: 'tenant-user', tenantId: 'tenant-2', userId: 'u-1' },
+      'a.b',
+      {}
+    )
+
+    expect(joined).toHaveLength(1)
+    expect(server.to.mock.calls.map(([room]) => room)).toEqual([
+      joined[0],
+      expect.stringMatching(/^connection:tenant-user:[0-9a-f]{64}$/)
+    ])
+    expect(server.to.mock.calls[1]?.[0]).not.toBe(joined[0])
   })
 
   it('registerSocket joins the per-connection room for cross-node revocation', async () => {

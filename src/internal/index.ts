@@ -125,6 +125,10 @@ export type { CodedError } from '../server/utils/realtime-error'
 export { reportDeliveryFailure } from '../server/utils/report-delivery-failure'
 export { parseCookieHeader } from '../server/utils/parse-cookie-header'
 export * from '../server/interfaces'
+export type {
+  EmitAim,
+  IReportingTransport
+} from '../server/transports/reporting-transport.interface'
 export {
   ADMISSION_ROOM_LIMITS,
   ROOM_PREFIXES,

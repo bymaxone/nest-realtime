@@ -92,7 +92,7 @@ One package, several entry points — import only what your app needs:
 | **Shared**        | `@bymax-one/nest-realtime/shared`        | Types, room prefixes, event names, error codes |                               None                                |
 | **React**         | `@bymax-one/nest-realtime/react`         | Hooks & `RealtimeProvider`                     |                             React 19                              |
 | **Observability** | `@bymax-one/nest-realtime/observability` | Metrics contributor, pub/sub health indicator  |   + `@bymax-one/nest-core`, `@prometheus-io/client` (optional)    |
-| **Admin**         | `@bymax-one/nest-realtime/admin`         | Read-only inspection for your admin endpoints  |                          NestJS 12, rxjs                          |
+| **Admin**         | `@bymax-one/nest-realtime/admin`         | Inspection and test emit for your admin routes |                          NestJS 12, rxjs                          |
 
 ```
        shared (zero deps)
@@ -106,7 +106,7 @@ One package, several entry points — import only what your app needs:
 
 The package also exposes `@bymax-one/nest-realtime/internal`. It is **not public API** and carries no compatibility promise — it is the shared runtime the server subpaths import so that a service registered through one and injected through another is the same class. Import the subpaths above; nothing you need is only there.
 
-These names from `./internal`, none of them API and none with a compatibility promise, are grouped below. Composition: `composeForRoot`, `composeForRootAsync`, `TransportRegistration`, `TransportWiring` and `sseWiring`. Shared services: `EventIdGenerator`, `ReauthenticationService`, `AuthenticationGate`, `AuthenticationUnavailableError`, `ConnectionAdmission`, `ConnectionLimitError`, `UNBOUNDED_TICKET`, `AdmissionTicket`, `OfflineQueueDeliveryService`, `EventReplayBuffer`, `HeartbeatService`, `SseSubscriptionHandler`, `createSseController`, `RoomRegistry`, `SseTransport` and `RealtimePubSubSubscriber`. Observability seams: `RealtimeMetricsTally`, `REFUSAL_REASONS`, `EVICTION_REASONS`, `TALLY_TRANSPORTS`, `RefusalReason`, `EvictionReason`, `TallyTransport`, `RealtimeTracing`, `RealtimeSpanName`, `RealtimeSpanAttributes`, `windowedReport`, `logEvent`, `REALTIME_LOG_EVENTS`, `RealtimeLogEvent` and `LogFields`. Utilities: `DEFAULT_HOOK_TIMEOUT_MS`, `assertIdentityIsNotBlank`, `resolveAuthTenant`, `admitRooms`, `assertBuiltinsIntact`, `replacedBuiltinCount`, `returnable`, `awaitable`, `shielded`, `started`, `describeError`, `callHostMethod`, `hostMethod`, `readHostKey`, `isErrorReply`, `redisFailure`, `quitWithin`, `QuitableClient`, `runHook`, `unavailableError`, `refuseReservedRoom`, `requireRoomName`, `realtimeError`, `CodedError`, `reportDeliveryFailure` and `parseCookieHeader`. Read by the admin subpath: `ConnectionRecord`, `socketNamespace`, `resolvePolicy`, `REALTIME_METRIC_NAMES`, `DEFAULT_SSE`, `DEFAULT_WS_MAX_CONNECTIONS_PER_USER`, `DEFAULT_AUTHENTICATE_TIMEOUT_MS`, `DEFAULT_MAX_PENDING_HANDSHAKES` and `DEFAULT_MAX_CONNECTIONS`. Built-ins as the runtime found them when it loaded: `apply`, `entries`, `freeze`, `includes`, `isArray` and `keys`.
+These names from `./internal`, none of them API and none with a compatibility promise, are grouped below. Composition: `composeForRoot`, `composeForRootAsync`, `TransportRegistration`, `TransportWiring` and `sseWiring`. Shared services: `EventIdGenerator`, `ReauthenticationService`, `AuthenticationGate`, `AuthenticationUnavailableError`, `ConnectionAdmission`, `ConnectionLimitError`, `UNBOUNDED_TICKET`, `AdmissionTicket`, `OfflineQueueDeliveryService`, `EventReplayBuffer`, `HeartbeatService`, `SseSubscriptionHandler`, `createSseController`, `RoomRegistry`, `SseTransport` and `RealtimePubSubSubscriber`. Observability seams: `RealtimeMetricsTally`, `REFUSAL_REASONS`, `EVICTION_REASONS`, `TALLY_TRANSPORTS`, `RefusalReason`, `EvictionReason`, `TallyTransport`, `RealtimeTracing`, `RealtimeSpanName`, `RealtimeSpanAttributes`, `windowedReport`, `logEvent`, `REALTIME_LOG_EVENTS`, `RealtimeLogEvent` and `LogFields`. Utilities: `DEFAULT_HOOK_TIMEOUT_MS`, `assertIdentityIsNotBlank`, `resolveAuthTenant`, `admitRooms`, `assertBuiltinsIntact`, `replacedBuiltinCount`, `returnable`, `awaitable`, `shielded`, `started`, `describeError`, `callHostMethod`, `hostMethod`, `readHostKey`, `isErrorReply`, `redisFailure`, `quitWithin`, `QuitableClient`, `runHook`, `unavailableError`, `refuseReservedRoom`, `requireRoomName`, `realtimeError`, `CodedError`, `reportDeliveryFailure` and `parseCookieHeader`. Read by the admin subpath: `ConnectionRecord`, `EmitAim`, `IReportingTransport`, `socketNamespace`, `resolvePolicy`, `REALTIME_METRIC_NAMES`, `DEFAULT_SSE`, `DEFAULT_WS_MAX_CONNECTIONS_PER_USER`, `DEFAULT_AUTHENTICATE_TIMEOUT_MS`, `DEFAULT_MAX_PENDING_HANDSHAKES` and `DEFAULT_MAX_CONNECTIONS`. Built-ins as the runtime found them when it loaded: `apply`, `entries`, `freeze`, `includes`, `isArray` and `keys`.
 
 ---
 
@@ -581,6 +581,7 @@ A label is one of the values listed and never an id, a tenant or a user. A revoc
 | `REALTIME_RECONNECTS_GIVEN_UP`         | warn        | Reconnects were given up on because the offline queue did not answer (windowed).      | `count`, `timeoutMs`, `maxPending`                                       |
 | `REALTIME_OFFLINE_QUEUE_LIMIT`         | warn        | A read of the offline queue reached its event limit.                                  | `limit`                                                                  |
 | `REALTIME_ADMIN_SNAPSHOT_FAILED`       | warn        | This instance could not write or remove its snapshot for the cluster view (windowed). | `failures`                                                               |
+| `REALTIME_ADMIN_AUDIT_WRITE_FAILED`    | error       | An audit record of a test emit could not be written.                                  | `outcome`                                                                |
 | `REALTIME_OFFLINE_QUEUE_ACK_FAILED`    | warn        | Acknowledging the offline queue failed.                                               | none                                                                     |
 | `REALTIME_PUBSUB_NOT_PROVIDED`         | warn        | In production, no `IRealtimePubSub` was provided: single instance only.               | none                                                                     |
 | `REALTIME_PUBSUB_UNSUBSCRIBE_FAILED`   | warn        | Unsubscribing from the bus failed at shutdown.                                        | none                                                                     |
@@ -1074,6 +1075,9 @@ These names belong to the library. Do not reuse them for application events. The
 | `REALTIME_REPLAY_BUFFER_MISS`      | Reserved, never raised today                                                                                                                                                                                                             |
 | `REALTIME_ADMIN_INVALID_REQUEST`   | Raised by the admin subpath for a parameter whose shape or content is not accepted: 400                                                                                                                                                  |
 | `REALTIME_ADMIN_LIMIT_EXCEEDED`    | Raised by the admin subpath for a numeric ceiling that was passed, with the ceiling in its details: 400                                                                                                                                  |
+| `REALTIME_ADMIN_NOT_CONFIGURED`    | Raised by the admin subpath for an action the configuration does not allow: 409                                                                                                                                                          |
+| `REALTIME_ADMIN_AUDIT_UNAVAILABLE` | Raised by the admin subpath when no audit sink is provided: 503                                                                                                                                                                          |
+| `REALTIME_ADMIN_AUDIT_FAILED`      | Raised by the admin subpath when the record before an action could not be written: 503                                                                                                                                                   |
 | `REALTIME_ADMIN_STORE_UNAVAILABLE` | Raised by the admin subpath when the snapshot store could not be read: 503                                                                                                                                                               |
 
 ### What a client is told
@@ -1127,7 +1131,7 @@ Every name below is exported; the subpath says where to import it from. A type i
 
 ### Admin inspection
 
-`@bymax-one/nest-realtime/admin` answers what the running library holds, for the admin endpoints of your own application. It only reads: it opens, closes, joins and emits nothing.
+`@bymax-one/nest-realtime/admin` answers what the running library holds, for the admin endpoints of your own application, and sends an [audited test event](#test-emit). Apart from that event it changes nothing: it opens, closes and joins nothing.
 
 **The library does no authorization here.** It ships no controller and no guard. Put your guard in front of every route, and take `tenantId` from the authenticated principal, never from the request. The methods that take no `tenantId` cover every tenant and are for your platform's operators.
 
@@ -1166,13 +1170,16 @@ class AdminModule {}
 
 #### Options
 
-| Option                 | Default  | Meaning                                                                                        |
-| ---------------------- | -------- | ---------------------------------------------------------------------------------------------- |
-| `isGlobal`             | `false`  | Makes `RealtimeInspectionService` injectable everywhere                                        |
-| `snapshots`            | none     | Turns the cluster view on; without it every figure is this instance's                          |
-| `snapshots.client`     | required | Your own Redis client, with `hset`, `hgetall` and `hdel` (`ioredis` has this shape)            |
-| `snapshots.key`        | required | The hash that holds one field per instance, at most 512 characters. One cluster shares one key |
-| `snapshots.intervalMs` | `10000`  | How often an instance writes, an integer from 1000 to 300000. One cluster shares one value     |
+| Option                        | Default  | Meaning                                                                                        |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `isGlobal`                    | `false`  | Makes the two services injectable everywhere                                                   |
+| `imports`                     | none     | For `forRoot`: modules that provide the audit sink of a test emit                              |
+| `snapshots`                   | none     | Turns the cluster view on; without it every figure is this instance's                          |
+| `snapshots.client`            | required | Your own Redis client, with `hset`, `hgetall` and `hdel` (`ioredis` has this shape)            |
+| `snapshots.key`               | required | The hash that holds one field per instance, at most 512 characters. One cluster shares one key |
+| `snapshots.intervalMs`        | `10000`  | How often an instance writes, an integer from 1000 to 300000. One cluster shares one value     |
+| `testEmit.isBroadcastAllowed` | `false`  | Allows `emitPlatform` to reach every connection                                                |
+| `testEmit.maxPayloadBytes`    | `16384`  | The most bytes of a serialized test payload, an integer from 1 to 1048576                      |
 
 `forRootAsync` takes `imports`, `inject`, `useFactory` and `isGlobal`. An invalid option stops the boot with `REALTIME_INVALID_OPTIONS`.
 
@@ -1190,9 +1197,117 @@ class AdminModule {}
 | `getRoom({ roomId, tenantId })`                                       | The number of this tenant's connections in one room                                                   | This instance, one tenant  |
 | `getRoomPlatform({ roomId })`                                         | One room's member count, every tenant's connections together                                          | This instance, all tenants |
 
-In a `describeConfig()` answer, `websocket.pingIntervalMs`, `pingTimeoutMs` and `maxHttpBufferSize` are `null` when you did not set them; the Socket.IO adapter then applies 25000, 20000 and 1000000. `testEmit` answers that no test emit is configured: this subpath has none.
+In a `describeConfig()` answer, `websocket.pingIntervalMs`, `pingTimeoutMs` and `maxHttpBufferSize` are `null` when you did not set them; the Socket.IO adapter then applies 25000, 20000 and 1000000. `testEmit.isConfigured` says whether an audit sink is provided.
 
 For a tenant, `members` is the number of its own connections in the room, for every kind of room: a `user:` room, its own `tenant:` room and a room your application named. A room that holds only others answers `0` with no error, as an empty one does, and so does another tenant's `tenant:` room, so the answer does not say whether anybody else is there.
+
+#### Test emit
+
+`RealtimeTestEmitService` sends one event of your choosing, to check from an admin screen that a client is reached. Every call is recorded in an audit sink your application provides under `REALTIME_ADMIN_AUDIT`; without one, every call is refused.
+
+**A route to this service without a guard lets any caller push events to your users.** The library does no authorization. Keep `emit`, which stays inside one tenant, apart from `emitPlatform`, which does not, behind a different privilege; and take `tenantId` and `actor` from the authenticated principal, never from the request.
+
+```typescript
+import { Body, Controller, Global, Module, Post, Req, UseGuards } from '@nestjs/common'
+import type { CanActivate } from '@nestjs/common'
+import {
+  BymaxRealtimeAdminModule,
+  REALTIME_ADMIN_AUDIT,
+  RealtimeTestEmitService
+} from '@bymax-one/nest-realtime/admin'
+import type {
+  AdminAuditEntry,
+  IRealtimeAdminAuditSink,
+  PlatformEmitTarget,
+  TenantEmitTarget
+} from '@bymax-one/nest-realtime/admin'
+
+class TenantAdminGuard implements CanActivate {
+  canActivate(): boolean {
+    return false // your own check
+  }
+}
+
+class PlatformOperatorGuard implements CanActivate {
+  canActivate(): boolean {
+    return false // your own, stricter check
+  }
+}
+
+type Principal = { user: { id: string; tenantId: string } }
+
+@Controller('admin/realtime')
+@UseGuards(TenantAdminGuard)
+class TestEmitController {
+  constructor(private readonly testEmit: RealtimeTestEmitService) {}
+
+  @Post('test-event')
+  send(
+    @Req() request: Principal,
+    @Body() body: { target: TenantEmitTarget; event: string; payload: unknown }
+  ) {
+    return this.testEmit.emit({
+      tenantId: request.user.tenantId,
+      actor: { id: request.user.id, tenantId: request.user.tenantId },
+      target: body.target,
+      event: body.event,
+      payload: body.payload
+    })
+  }
+}
+
+@Controller('platform/realtime')
+@UseGuards(PlatformOperatorGuard)
+class PlatformTestEmitController {
+  constructor(private readonly testEmit: RealtimeTestEmitService) {}
+
+  @Post('test-event')
+  send(
+    @Req() request: Principal,
+    @Body() body: { target: PlatformEmitTarget; event: string; payload: unknown }
+  ) {
+    return this.testEmit.emitPlatform({
+      actor: { id: request.user.id, plane: 'platform' },
+      target: body.target,
+      event: body.event,
+      payload: body.payload
+    })
+  }
+}
+
+class AuditLog implements IRealtimeAdminAuditSink {
+  async record(entry: AdminAuditEntry): Promise<void> {
+    // write `entry` to your audit store; throw if it was not written
+  }
+}
+
+@Global()
+@Module({
+  providers: [{ provide: REALTIME_ADMIN_AUDIT, useClass: AuditLog }],
+  exports: [REALTIME_ADMIN_AUDIT]
+})
+class AuditModule {}
+
+@Module({
+  imports: [AuditModule, BymaxRealtimeAdminModule.forRoot()],
+  controllers: [TestEmitController, PlatformTestEmitController]
+})
+class TestEmitModule {}
+```
+
+| Method                                              | `target`                                                                                 | Covers      |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------- |
+| `emit({ tenantId, actor, target, event, payload })` | `user` (`userId`) or `tenant`                                                            | One tenant  |
+| `emitPlatform({ actor, target, event, payload })`   | `user` (`userId`), `tenant` (`tenantId`), `room` (`roomId`), `all` (`isConfirmed: true`) | All tenants |
+
+- **A `user` target of `emit` reaches that user's live connections of that tenant only.** It is written to neither the replay buffer nor the offline queue, which are kept by user and not by tenant. A user of another tenant with the same id receives nothing, and the answer does not say whether there is one. The other targets travel as `emitToUser`, `emitToTenant`, `emitToRoom` and `broadcast` do.
+- **The answer** is `{ scope, localConnections, isPublishedToCluster, payloadBytes, at }`. `localConnections` is the number of this instance's connections the event was aimed at; it is **not a delivery receipt**. `isPublishedToCluster` says that the event was also handed to a path that reaches other instances: the SSE bus, or the Socket.IO Redis adapter, and under `'both'` only when each had one.
+- **`event`** is 1 to 128 characters of `A-Z a-z 0-9 _ . : -`. Refused: the [reserved events](#reserved-events); `message`, `open`, `ping`, `connect`, `connect_error`, `disconnect`, `disconnecting`, `newListener` and `removeListener`; and any name starting with `connection:`, `room:` or `presence:`.
+- **`payload`** is serialized once, and a copy parsed from that text is what is sent. It reaches no audit record and no log line. A room starting with `user:` or `tenant:` is refused: aim at the user or the tenant instead.
+- **`actor`** is `{ id, plane?, tenantId? }`, with `id` and `plane` of 1 to 200 printable characters.
+- A test event is counted in `bymax_realtime_events_emitted_total` like any other.
+
+**The audit record** is `{ action: 'realtime.test.emit', actor, target, outcome, at, details }`, where `details` is `{ event, payloadBytes, tenantId?, localConnections?, code? }`. A record with `outcome: 'requested'` is written first, and if the sink throws or does not answer within `hookTimeoutMs`, nothing is sent and the call rejects with `REALTIME_ADMIN_AUDIT_FAILED`. A record with `'succeeded'` or `'failed'` follows; if that one cannot be written, the call answers as it would have and `REALTIME_ADMIN_AUDIT_WRITE_FAILED` is logged. A call refused for its target or payload writes one `'failed'` record, whose `target` is `null` when it could not be read. A call with no audit sink, a broadcast that is not allowed, parameters that are not an object, and an unusable actor or event name are refused with nothing written.
 
 #### Types
 
@@ -1204,18 +1319,25 @@ For a tenant, `members` is the number of its own connections in the room, for ev
 | `InstanceSummary`, `ClusterSummary`, `ClusterInstance`, `TenantSummary`, `ConnectionTotals`, `RealtimeAdminConfig`              | The answers about figures and configuration                          |
 | `AdminPage`, `ConnectionView`, `AdminTransport`, `RoomView`, `RoomKind`                                                         | The answers about connections and rooms                              |
 | `ResolvedAdminOptions`, `REALTIME_ADMIN_OPTIONS_TOKEN`                                                                          | The options with defaults filled in, and the token they are bound to |
+| `TestEmitParams`, `PlatformTestEmitParams`, `TenantEmitTarget`, `PlatformEmitTarget`, `TestEmitResult`, `AdminTestEmitOptions`  | A test emit, its answer and its bounds                               |
+| `IRealtimeAdminAuditSink`, `AdminAuditEntry`, `AdminActor`, `AdminAuditTarget`, `REALTIME_ADMIN_AUDIT`                          | The audit sink, what it is given, and the token it is provided under |
 
 #### Bounds and errors
 
 `limit` is 50 when left out and at most 200; a larger one is refused, never cut down. A `tenantId` or `userId` is at most 256 characters with no control character, `prefix` at most 64 and not starting with `user:`, `tenant:` or `connection:`. A cursor is valid only for the method and filters that issued it. Rooms are listed in name order; names longer than 256 characters that share their first 256 are in no order you can rely on, and each is still listed once.
 
-A call refused with `400` throws Nest's `HttpException`, so a controller that lets it escape answers the status with the body `{ statusCode, code, message, details }`. No message or detail repeats a value the caller sent.
+A call refused with `400` or `409` throws Nest's `HttpException`, so a controller that lets it escape answers the status with the body `{ statusCode, code, message, details }`. No message or detail repeats a value the caller sent.
 
-| Code                               | Status | When                                                     |
-| ---------------------------------- | ------ | -------------------------------------------------------- |
-| `REALTIME_ADMIN_INVALID_REQUEST`   | `400`  | A parameter's shape or content; `details.field` names it |
-| `REALTIME_ADMIN_LIMIT_EXCEEDED`    | `400`  | `limit` above the ceiling; `details.max` is the ceiling  |
-| `REALTIME_ADMIN_STORE_UNAVAILABLE` | `503`  | `getClusterSummary` could not read the snapshot store    |
+| Code                               | Status | When                                                                      |
+| ---------------------------------- | ------ | ------------------------------------------------------------------------- |
+| `REALTIME_ADMIN_INVALID_REQUEST`   | `400`  | A parameter's shape or content; `details.field` names it                  |
+| `REALTIME_ADMIN_LIMIT_EXCEEDED`    | `400`  | `limit` or a test payload above its ceiling; `details.max` is the ceiling |
+| `REALTIME_ADMIN_STORE_UNAVAILABLE` | `503`  | `getClusterSummary` could not read the snapshot store                     |
+| `REALTIME_ADMIN_NOT_CONFIGURED`    | `409`  | A broadcast while `testEmit.isBroadcastAllowed` is not set                |
+| `REALTIME_ADMIN_AUDIT_UNAVAILABLE` | `503`  | A test emit with no audit sink provided                                   |
+| `REALTIME_ADMIN_AUDIT_FAILED`      | `503`  | The record before a test emit could not be written                        |
+
+A failure of the transport during a test emit is thrown as it is.
 
 #### Per instance and cluster-wide
 
@@ -1324,7 +1446,8 @@ export function LiveStatus() {
 - **Receive client messages.** `RealtimeGateway` registers no message handlers, so a WebSocket client's `emit` is ignored unless you write a gateway on the namespace of `websocket.namespace`.
 - **Route by role.** There is no `emitToRole`; build a room from `ConnectionEventMeta.roles` (see [Role-scoped delivery](#role-scoped-delivery)).
 - **Configure your proxy.** SSE needs response compression and proxy buffering off and an idle timeout above `sse.heartbeatMs`; the library sends `X-Accel-Buffering: no` and `Cache-Control: no-cache, no-transform`. WebSocket with the polling fallback needs sticky sessions. See [docs/proxies-cheat-sheet.md](./docs/proxies-cheat-sheet.md).
-- **Guard your admin endpoints.** `./admin` returns data across tenants through the methods that take no `tenantId`; the guard and the choice of `tenantId` are yours.
+- **Guard your admin endpoints.** `./admin` returns data across tenants through the methods that take no `tenantId`, and `emitPlatform` sends across them; the guards and the choice of `tenantId` and `actor` are yours.
+- **Confirm a test emit arrived.** `localConnections` counts what was aimed at on one instance; it is not a delivery receipt.
 - **Run a separate server.** It runs inside your NestJS application.
 
 ---

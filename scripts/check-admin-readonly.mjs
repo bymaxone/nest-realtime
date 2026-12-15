@@ -1,6 +1,6 @@
 /**
- * @fileoverview Read-only gate of the `./admin` subpath: an allowlist of what its source may import
- * and may do with the running library and with the application's Redis client.
+ * @fileoverview Gate of the `./admin` subpath: an allowlist of what its source may import and may
+ * do with the running library, with the application's Redis client and with its audit sink.
  * @layer scripts
  *
  * The rules, over every `.ts` file under `src/admin/` that is not a spec:
@@ -26,6 +26,11 @@
  *    passed to `hostMethod`, whose answer is only compared with `undefined`.
  * 7. The names the rules above hold ({@link GUARDED}) are not written as strings, a member of
  *    `this` is not named at run time, and nothing is assigned by destructuring.
+ * 8. There is one sending site: {@link SENDER_SITE}. The names in {@link SENDER_ONLY} are imported
+ *    there alone, the transport's token only to be injected. There `this` is only the left of a
+ *    property access, the transport is reached only to call `this.transport.emitReporting`, and the
+ *    sink only as the first argument of `hostMethod` or `callHostMethod` beside the literal
+ *    `'record'`. `emitReporting` is named nowhere else.
  *
  * And one rule over the other sources under `src/`: none reaches `./admin`, by path or by package
  * name, since what it reached would be bundled into an entry that must not carry it.
@@ -52,6 +57,9 @@ const BINDINGS = new Map([
 ])
 const SITE = 'src/admin/admin-reads.ts'
 const COMMAND_SITE = 'src/admin/snapshot-store.ts'
+const SENDER_SITE = 'src/admin/test-emit-sender.ts'
+/** The names of the internal bundle that only the sending site imports. */
+const SENDER_ONLY = new Set(['IReportingTransport', 'REALTIME_TRANSPORT_TOKEN'])
 const OPTIONS_SITE = 'src/admin/admin-options.ts'
 const CLIENT_OPTIONS = new Set(['client', 'intervalMs', 'key'])
 const COMMANDS = new Set(['hset', 'hgetall', 'hdel'])
@@ -78,7 +86,7 @@ const HOST_OPTIONS = new Set([
 ])
 /** The members of a registry record that send to or close its connection. */
 const HANDLES = ['subject', 'close$']
-const GUARDED = new Set(['call', 'client', ...HOST_OPTIONS])
+const GUARDED = new Set(['call', 'client', 'emitReporting', ...HOST_OPTIONS])
 
 const EQUALITIES = new Set([
   ts.SyntaxKind.EqualsEqualsEqualsToken,
@@ -114,6 +122,7 @@ const PORT_NAMES = new Set([
 ])
 const INTERNAL = new Set([
   ...PORT_NAMES,
+  ...SENDER_ONLY,
   'ADMISSION_ROOM_LIMITS',
   'BymaxRealtimeModuleOptions',
   'DEFAULT_AUTHENTICATE_TIMEOUT_MS',
@@ -122,6 +131,7 @@ const INTERNAL = new Set([
   'DEFAULT_MAX_PENDING_HANDSHAKES',
   'DEFAULT_SSE',
   'DEFAULT_WS_MAX_CONNECTIONS_PER_USER',
+  'EmitAim',
   'REALTIME_ERROR_CODES',
   'REALTIME_INSTANCE_ID_TOKEN',
   'REALTIME_METRIC_NAMES',
@@ -188,7 +198,7 @@ function memberNamed(node) {
 }
 
 /** The problems of an import or an export that names a module. */
-function moduleProblems(node) {
+function moduleProblems(node, path) {
   const from = node.moduleSpecifier.text
   if (!/^\.\/[\w-][\w.-]*$/.test(from) && !MODULES.has(from)) return [`imports ${from}`]
   const bindings = ts.isImportDeclaration(node) ? node.importClause : node.exportClause
@@ -197,7 +207,7 @@ function moduleProblems(node) {
   if (!isNamed || (ts.isImportDeclaration(node) && bindings.name !== undefined)) {
     return [`imports ${from} without naming each binding`]
   }
-  if (from === INTERNAL_MODULE) return internalProblems(named.elements)
+  if (from === INTERNAL_MODULE) return internalProblems(named.elements, path)
   return bindingProblems(named.elements, from)
 }
 
@@ -212,10 +222,11 @@ function bindingProblems(elements, from) {
 }
 
 /** The problems of the names taken from the internal bundle. */
-function internalProblems(elements) {
+function internalProblems(elements, path) {
   return elements.flatMap((element) => {
     const name = (element.propertyName ?? element.name).text
-    if (!INTERNAL.has(name)) return [`imports ${name} from the internal bundle`]
+    const isElsewhere = SENDER_ONLY.has(name) && path !== SENDER_SITE
+    if (!INTERNAL.has(name) || isElsewhere) return [`imports ${name} from the internal bundle`]
     return element.propertyName === undefined ? [] : [`imports ${name} under another name`]
   })
 }
@@ -335,17 +346,26 @@ function isMethodUse(node) {
   return isArgumentOf(node, 'callHostMethod') && node.parent.arguments[1] === node
 }
 
-/** The problems of the call that hands a command to the client. */
+/** Whether a `callHostMethod` call writes to the sink's `record`. */
+function isAuditWrite({ arguments: [target, name] }) {
+  return target?.getText() === 'this.sink' && name?.getText() === "'record'"
+}
+
+/** The problems of the calls that hand a command to the client or a record to the sink. */
 function handOverProblems(node, path) {
   if (isPassedOn(node, 'callHostMethod')) return ['passes callHostMethod on']
-  if (ts.isIdentifier(node) && node.text === 'callHostMethod' && path !== COMMAND_SITE) {
+  const isSite = path === COMMAND_SITE || path === SENDER_SITE
+  if (ts.isIdentifier(node) && node.text === 'callHostMethod' && !isSite) {
     return ['names callHostMethod outside the command site']
   }
   const isSend = ts.isCallExpression(node) && node.expression.getText() === 'callHostMethod'
-  if (isSend && node.arguments[1]?.getText() !== 'method') {
+  if (isSend && path !== SENDER_SITE && node.arguments[1]?.getText() !== 'method') {
     return ['reaches the client with a command `call` was not given']
   }
   const isStray = path === COMMAND_SITE && ts.isIdentifier(node) && node.text === 'method'
+  if (isSend && path === SENDER_SITE && !isAuditWrite(node)) {
+    return ['reaches something other than the sink with `record`']
+  }
   return isStray && !isMethodUse(node) ? ['uses `method` other than to send it'] : []
 }
 
@@ -363,6 +383,56 @@ function sendProblems(node, path) {
   const command = parent.arguments[0]
   const isListed = command && ts.isStringLiteral(command) && COMMANDS.has(command.text)
   return isListed ? [] : ['sends a command that is not a listed literal']
+}
+
+/** Whether a node is the object `emitReporting` is called on: the one use of the transport. */
+function isEmit(node) {
+  const { parent } = node
+  return (
+    ts.isPropertyAccessExpression(parent) &&
+    parent.name.text === 'emitReporting' &&
+    ts.isCallExpression(parent.parent) &&
+    parent.parent.expression === parent
+  )
+}
+
+/** Whether a node is the sink handed to the call of its `record`. */
+function isRecord(node) {
+  const { parent } = node
+  return (
+    ts.isCallExpression(parent) &&
+    ['callHostMethod', 'hostMethod'].includes(parent.expression.getText()) &&
+    parent.arguments[0] === node &&
+    parent.arguments[1]?.getText() === "'record'"
+  )
+}
+
+/** The problems of the transport's one method, and of its token used other than to inject it. */
+function transportProblems(node, path) {
+  if (memberNamed(node) === 'emitReporting') {
+    const isAllowed = path === SENDER_SITE && node.expression?.getText() === 'this.transport'
+    return isAllowed ? [] : ['reaches emitReporting outside the sending site']
+  }
+  if (!ts.isIdentifier(node) || node.text !== 'REALTIME_TRANSPORT_TOKEN') return []
+  const isImport = ts.isImportSpecifier(node.parent)
+  return isImport || isArgumentOf(node, 'Inject') ? [] : ['passes the transport token on']
+}
+
+/** The problems of one node that hold in the sending site only. */
+function senderProblems(node) {
+  if (node.kind === ts.SyntaxKind.ThisKeyword) {
+    return ts.isPropertyAccessExpression(node.parent) ? [] : ['uses `this` on its own']
+  }
+  if (ts.isPropertyAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword) {
+    if (node.name.text === 'transport') return isEmit(node) ? [] : ['uses the transport to do more']
+    if (node.name.text === 'sink') return isRecord(node) ? [] : ['uses the sink to do more']
+    return []
+  }
+  const isHeldName = ts.isIdentifier(node) && ['sink', 'transport'].includes(node.text)
+  if (!isHeldName || isPropertyName(node)) return []
+  const { parent } = node
+  const isDeclared = ts.isParameter(parent) && ts.isConstructorDeclaration(parent.parent)
+  return isDeclared ? [] : [`uses ${node.text} other than through this`]
 }
 
 /** The problems of the command site's options being handed to something else. */
@@ -408,7 +478,7 @@ function isPropertyName(node) {
 /** The problems of one node that hold in every file of the subpath. */
 function commonProblems(node, path, refused) {
   const isModule = ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
-  if (isModule && node.moduleSpecifier !== undefined) return moduleProblems(node)
+  if (isModule && node.moduleSpecifier !== undefined) return moduleProblems(node, path)
   const isLoad =
     ts.isCallExpression(node) &&
     (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
@@ -427,6 +497,7 @@ function commonProblems(node, path, refused) {
     ...clientProblems(node, path),
     ...handOverProblems(node, path),
     ...sendProblems(node, path),
+    ...transportProblems(node, path),
     ...optionsProblems(node, path),
     ...hidingProblems(node, path)
   ]
@@ -487,6 +558,7 @@ function problemsOf(root, path, refused) {
   const visit = (node) => {
     const found = commonProblems(node, path, refused)
     if (path === SITE) found.push(...bareProblems(node), ...siteProblems(node))
+    if (path === SENDER_SITE) found.push(...senderProblems(node))
     if (found.length > 0) {
       const { line } = file.getLineAndCharacterOfPosition(node.getStart())
       problems.push(...found.map((text) => `${path}:${line + 1} ${text}`))
@@ -545,7 +617,7 @@ function sourcesUnder(root, top) {
  * Every problem of the admin sources under a root.
  *
  * @param {string} root The repository root.
- * @returns {string[]} One line per problem; empty when the subpath only reads and nothing reaches it.
+ * @returns {string[]} One line per problem; empty when the subpath keeps the rules above.
  * @throws {Error} When there is no admin source or a port declaration cannot be read.
  */
 export function checkAdminReadonly(root) {
@@ -568,5 +640,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     console.error(`check:admin-readonly: ${problems.length} problem(s)`)
     process.exit(1)
   }
-  console.log('check:admin-readonly: the admin subpath only reads, and nothing else reaches it')
+  console.log(
+    'check:admin-readonly: the admin subpath sends from one place only, and nothing else reaches it'
+  )
 }
