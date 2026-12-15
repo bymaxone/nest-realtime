@@ -239,3 +239,44 @@ describe('payloadWithin', () => {
     )
   })
 })
+
+/** The refusal of one field with its exact text, which no value the caller sent can reach. */
+const wordedAs = (field: string, rule: string) =>
+  expect.objectContaining({
+    response: expect.objectContaining({
+      message: `REALTIME_ADMIN_INVALID_REQUEST: \`${field}\` ${rule}`,
+      details: { field }
+    })
+  })
+
+describe('what a refusal says', () => {
+  // The caller reads these words, so each rule is stated exactly and the field is the one that failed.
+  it.each([
+    [
+      () => testEventName(7),
+      'event',
+      'must be 1 to 128 characters of A-Z a-z 0-9 _ . : - and no reserved name'
+    ],
+    [
+      () => auditActor({ id: '' }),
+      'actor',
+      'must have an id, and a plane if any, of 1 to 200 printable characters'
+    ],
+    [() => auditActor('admin'), 'actor', 'must be an object'],
+    [() => tenantAim({ kind: 'room' }, 't'), 'target', "must have the kind 'user' or 'tenant'"],
+    [
+      () => platformAim({ kind: 'room', roomId: 'user:a' }),
+      'roomId',
+      'must be an application room of 1 to 256 characters'
+    ],
+    [() => platformAim({ kind: 'all' }), 'isConfirmed', 'must be true'],
+    [
+      () => platformAim({ kind: 'other' }),
+      'target',
+      "must have the kind 'user', 'tenant', 'room' or 'all'"
+    ],
+    [() => serializePayload(Symbol('s')), 'payload', 'must be a value JSON can hold']
+  ])('words the refusal of a request (%#)', (refuse, field, rule) => {
+    expect(refuse).toThrow(wordedAs(field, rule))
+  })
+})

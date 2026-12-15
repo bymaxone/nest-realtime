@@ -136,6 +136,60 @@ describe('RealtimeTestEmitService', () => {
     })
   })
 
+  // A platform call aimed at one user, tenant or room is not a broadcast: it needs no
+  // `isBroadcastAllowed`, which only the target `all` asks for. The gate must look at the kind.
+  it.each([
+    [{ kind: 'user', userId: 'u1' } as const],
+    [{ kind: 'tenant', tenantId: 'b' } as const],
+    [{ kind: 'room', roomId: 'lobby' } as const]
+  ])('sends a platform %p while broadcasts are not allowed', async (target) => {
+    const { service, transport } = setup({ isBroadcastAllowed: false })
+    await expect(service.emitPlatform(platform(target))).resolves.toMatchObject({
+      localConnections: expect.any(Number)
+    })
+    expect(transport.emitReporting).toHaveBeenCalledTimes(1)
+  })
+
+  // The same gate shut and open for the target `all`: refused with a 409 before anything is sent,
+  // then sent once it is allowed.
+  it('refuses a platform broadcast until it is allowed', async () => {
+    const shut = setup({ isBroadcastAllowed: false })
+    await expect(
+      shut.service.emitPlatform(platform({ kind: 'all', isConfirmed: true }))
+    ).rejects.toMatchObject({ code: 'REALTIME_ADMIN_NOT_CONFIGURED', status: 409 })
+    expect(shut.transport.emitReporting).not.toHaveBeenCalled()
+
+    const open = setup({ isBroadcastAllowed: true })
+    await open.service.emitPlatform(platform({ kind: 'all', isConfirmed: true }))
+    expect(open.transport.emitReporting).toHaveBeenCalledTimes(1)
+  })
+
+  // A tenant call with no tenant id names that field in its refusal, not another one.
+  it('names the tenant id when a tenant call lacks it', async () => {
+    const { service } = setup()
+    await expect(
+      service.emit({ ...scoped({ kind: 'tenant' }), ...JSON.parse('{"tenantId":7}') })
+    ).rejects.toMatchObject({
+      code: 'REALTIME_ADMIN_INVALID_REQUEST',
+      response: expect.objectContaining({ details: { field: 'tenantId' } })
+    })
+  })
+
+  // The lost record is logged by the admin module's logger, with its own words.
+  it('logs a lost record under the admin module with a plain message', async () => {
+    const { service, sink } = setup()
+    sink.record.mockImplementation(() => {
+      throw new Error('sink down')
+    })
+    await expect(service.emit(scoped({ kind: 'tenant' }))).rejects.toThrow()
+    expect(logged).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'An audit record of a test emit could not be written' })
+    )
+    expect(Reflect.get(logged.mock.instances[0] as object, 'context')).toBe(
+      'BymaxRealtimeAdminModule'
+    )
+  })
+
   // A tenant-scoped tenant emit counts that tenant only.
   it('counts one tenant for a tenant target of a scoped call', async () => {
     const { service } = setup()

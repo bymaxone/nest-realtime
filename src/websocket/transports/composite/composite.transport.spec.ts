@@ -332,9 +332,21 @@ describe('CompositeTransport', () => {
     expect(warnSpy).toHaveBeenCalledWith(expect.objectContaining({ op: 'emitReporting' }))
   })
 
+  // Scenario: the WebSocket side fails while the SSE side takes the event. Expected: `false`, because
+  // a transport that did not take it is a path that was missed.
+  it('emitReporting answers false when only the websocket transport fails', async () => {
+    wsMock.emitReporting.mockRejectedValue(new Error('down'))
+
+    await expect(composite.emitReporting({ kind: 'all' }, 'evt', 1)).resolves.toBe(false)
+
+    expect(sseMock.emitReporting).toHaveBeenCalled()
+  })
+
   // Scenario: a room name the library refuses. Expected: the call rejects before either transport is asked.
   it('emitReporting refuses a bad room name before either transport', async () => {
-    await expect(composite.emitReporting({ kind: 'room', roomId: '' }, 'evt', 1)).rejects.toThrow()
+    await expect(composite.emitReporting({ kind: 'room', roomId: '' }, 'evt', 1)).rejects.toThrow(
+      /emitToRoom/
+    )
 
     expect(sseMock.emitReporting).not.toHaveBeenCalled()
     expect(wsMock.emitReporting).not.toHaveBeenCalled()
