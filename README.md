@@ -1131,7 +1131,7 @@ Every name below is exported; the subpath says where to import it from. A type i
 
 ### Admin inspection
 
-`@bymax-one/nest-realtime/admin` answers what the running library holds, for the admin endpoints of your own application, and sends an [audited test event](#test-emit). Apart from that event it changes nothing: it opens, closes and joins nothing.
+`@bymax-one/nest-realtime/admin` answers what the running library holds, for the admin endpoints of your own application, and sends an [audited test event](#test-emit). It opens, closes and joins nothing.
 
 **The library does no authorization here.** It ships no controller and no guard. Put your guard in front of every route, and take `tenantId` from the authenticated principal, never from the request. The methods that take no `tenantId` cover every tenant and are for your platform's operators.
 
@@ -1172,7 +1172,7 @@ class AdminModule {}
 
 | Option                        | Default  | Meaning                                                                                        |
 | ----------------------------- | -------- | ---------------------------------------------------------------------------------------------- |
-| `isGlobal`                    | `false`  | Makes the two services injectable everywhere                                                   |
+| `isGlobal`                    | `false`  | Makes the services injectable everywhere                                                       |
 | `imports`                     | none     | For `forRoot`: modules that provide the audit sink of a test emit                              |
 | `snapshots`                   | none     | Turns the cluster view on; without it every figure is this instance's                          |
 | `snapshots.client`            | required | Your own Redis client, with `hset`, `hgetall` and `hdel` (`ioredis` has this shape)            |
@@ -1203,7 +1203,7 @@ For a tenant, `members` is the number of its own connections in the room, for ev
 
 #### Test emit
 
-`RealtimeTestEmitService` sends one event of your choosing, to check from an admin screen that a client is reached. Every call is recorded in an audit sink your application provides under `REALTIME_ADMIN_AUDIT`; without one, every call is refused.
+`RealtimeTestEmitService` sends one event of your choosing, to check from an admin screen that a client is reached. Nothing is sent before the call is recorded in an audit sink your application provides under `REALTIME_ADMIN_AUDIT`; without one, every call is refused.
 
 **A route to this service without a guard lets any caller push events to your users.** The library does no authorization. Keep `emit`, which stays inside one tenant, apart from `emitPlatform`, which does not, behind a different privilege; and take `tenantId` and `actor` from the authenticated principal, never from the request.
 
