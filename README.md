@@ -600,7 +600,7 @@ A label is one of the values listed and never an id, a tenant or a user. A revoc
 
 ### Capabilities
 
-Importing the module also registers one provider that tells `@bymax-one/nest-core` which features this deployment has. It needs nothing from you and loads nothing from the core: the core finds it by a metadata key and calls it once at bootstrap, and an application without the core never calls it. Seven names are always reported, one entry each, so a feature that is off reads as `false` and is never missing. The contribution holds no option value, host name or credential.
+Importing the module also registers one provider that tells `@bymax-one/nest-core` which features this deployment has. It needs nothing from you and loads nothing from the core. Every name is always reported, so a feature that is off reads as `false` and is never missing. The contribution holds no option value, host name or credential.
 
 | Name                        | It reports that                                                                                            | Enabled when                                                                                  | Public |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | :----: |
@@ -612,7 +612,7 @@ Importing the module also registers one provider that tells `@bymax-one/nest-cor
 | `realtime.presence`         | Online users are recorded.                                                                                 | `presence` is set.                                                                            |   no   |
 | `realtime.cluster`          | Events can leave this instance: you gave a bus other than the in-memory one, or a Socket.IO Redis adapter. | `pubsub` is not an `InMemoryPubSub`, or `websocket.redisAdapter` is set.                      |   no   |
 
-Only the two transports are public, since a browser client decides from them how to connect. `BYMAX_REALTIME_CAPABILITIES` is the frozen list of the seven names and is exported from the root. The same data answers for both module registrations, `forRoot` and `forRootAsync`, and for the WebSocket module, which carries the same provider.
+Only the two transports are public, since a browser client decides from them how to connect. `BYMAX_REALTIME_CAPABILITIES` is the frozen list of the names and is exported from the root.
 
 ### Before you deploy
 
