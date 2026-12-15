@@ -9,9 +9,12 @@
  */
 import 'reflect-metadata'
 import type { Server } from 'socket.io'
-import { REALTIME_ERROR_CODES, realtimeError } from '@bymax-one/nest-realtime/internal'
+import {
+  REALTIME_ERROR_CODES,
+  realtimeError,
+  socketNamespace
+} from '@bymax-one/nest-realtime/internal'
 import { RealtimeGateway } from './realtime.gateway'
-import { socketNamespace } from './socket-namespace'
 
 /**
  * The key Nest reads a gateway's options under. `@nestjs/websockets/constants` has no `exports` entry, so an ES module cannot import

@@ -74,6 +74,13 @@ const WEBSOCKET_EXPORTS = [
 /** Values the observability subpath must expose. */
 const OBSERVABILITY_EXPORTS = ['RealtimeMetrics', 'RealtimePubSubHealthIndicator']
 
+/** Values the admin subpath must expose. */
+const ADMIN_EXPORTS = [
+  'BymaxRealtimeAdminModule',
+  'RealtimeInspectionService',
+  'REALTIME_ADMIN_OPTIONS_TOKEN'
+]
+
 /**
  * The probe, identical in both formats. Only the four bindings it opens with
  * differ, which is the point: the same assertions have to hold under `import`
@@ -108,6 +115,11 @@ check('observability exports', () => {
 
 check('websocket exports', () => {
   const absent = missing(ws, ${JSON.stringify(WEBSOCKET_EXPORTS)})
+  return absent && 'not exported: ' + absent
+})
+
+check('admin exports', () => {
+  const absent = missing(admin, ${JSON.stringify(ADMIN_EXPORTS)})
   return absent && 'not exported: ' + absent
 })
 
@@ -163,6 +175,28 @@ const observabilityBoots = async () => {
     if (names.length !== 6) return 'expected six collectors, found ' + names.length
     const health = await app.get(obs.RealtimePubSubHealthIndicator).check()
     return health.status === 'up' ? '' : 'the indicator reported ' + health.status + ' on a healthy bus'
+  } finally {
+    await app.close()
+  }
+}
+
+// The admin entry reads the registry of the module beside it. A second copy of the shared runtime
+// fails the boot, or answers from a registry nothing registers in; the count of one record registered
+// through the root is what tells the two apart.
+const adminReads = async (label, build) => {
+  class Host {}
+  Module({ imports: [build(), admin.BymaxRealtimeAdminModule.forRoot()] })(Host)
+  const app = await NestFactory.createApplicationContext(Host, { logger: false })
+  try {
+    app.get(root.ConnectionRegistry).register({
+      connectionId: 'c1', userId: 'u1', tenantId: 't1', transport: 'sse',
+      connectedAt: new Date(), ip: '203.0.113.7',
+    })
+    const inspection = app.get(admin.RealtimeInspectionService)
+    const { total } = inspection.getInstanceSummary().connections
+    if (total !== 1) return label + ': the summary counted ' + total + ' of 1 connection'
+    const [item] = inspection.listConnections({ tenantId: 't1' }).items
+    return item?.maskedIp === '203.0.113.x' ? '' : label + ': the listing did not answer the connection masked'
   } finally {
     await app.close()
   }
@@ -233,6 +267,17 @@ const main = async () => {
   } catch (error) {
     failures.push('observability — threw: ' + error.message)
   }
+  for (const [label, build] of [
+    ['beside the root module', () => root.BymaxRealtimeModule.forRoot(options('sse'))],
+    ['beside the websocket module', () => ws.BymaxRealtimeWebSocketModule.forRoot(options('both'))],
+  ]) {
+    try {
+      const detail = await adminReads(label, build)
+      if (detail) failures.push('admin — ' + detail)
+    } catch (error) {
+      failures.push('admin ' + label + ' — threw: ' + error.message)
+    }
+  }
   const cases = [
     ['websocket via ./websocket', () => ws.BymaxRealtimeWebSocketModule.forRoot(options('websocket'))],
     ['both via ./websocket', () => ws.BymaxRealtimeWebSocketModule.forRoot(options('both'))],
@@ -266,7 +311,7 @@ const main = async () => {
     for (const failure of failures) console.error('  ✗ ' + failure)
     process.exit(1)
   }
-  console.log('  ✓ ' + FORMAT + ': Redis adapter registers, the connection cap applies, ' + cases.length + ' registrations, ' +
+  console.log('  ✓ ' + FORMAT + ': Redis adapter registers, the connection cap applies, the admin entry reads, ' + cases.length + ' registrations, ' +
     ${EXPORTED_TOKENS.length} + ' tokens each, resolved through the package root')
 }
 
@@ -283,6 +328,7 @@ import * as prom from '@prometheus-io/client'
 import * as root from '${packageName}'
 import * as ws from '${packageName}/websocket'
 import * as obs from '${packageName}/observability'
+import * as admin from '${packageName}/admin'
 import * as shared from '${packageName}/shared'
 import * as react from '${packageName}/react'
 import * as internal from '${packageName}/internal'
@@ -297,6 +343,7 @@ const prom = require('@prometheus-io/client')
 const root = require('${packageName}')
 const ws = require('${packageName}/websocket')
 const obs = require('${packageName}/observability')
+const admin = require('${packageName}/admin')
 const shared = require('${packageName}/shared')
 const react = require('${packageName}/react')
 const internal = require('${packageName}/internal')
@@ -647,6 +694,7 @@ try {
       [`${packageName}/websocket`]: join(packageDir, 'dist/websocket/index.mjs'),
       [`${packageName}/observability`]: join(packageDir, 'dist/observability/index.mjs'),
       [`${packageName}/internal`]: join(packageDir, 'dist/internal/index.mjs'),
+      [`${packageName}/admin`]: join(packageDir, 'dist/admin/index.mjs'),
       [`${packageName}/shared`]: join(packageDir, 'dist/shared/index.mjs'),
       [`${packageName}/react`]: join(packageDir, 'dist/react/index.mjs')
     },

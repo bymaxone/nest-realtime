@@ -26,6 +26,7 @@ const config: Config = {
         '<rootDir>/src/shared/**/*.spec.ts',
         '<rootDir>/src/websocket/**/*.spec.ts',
         '<rootDir>/src/observability/**/*.spec.ts',
+        '<rootDir>/src/admin/**/*.spec.ts',
         '<rootDir>/test/fixtures/**/*.spec.ts',
         '<rootDir>/test/integration/**/*.spec.ts'
       ],
@@ -42,6 +43,7 @@ const config: Config = {
       moduleNameMapper: {
         '^@bymax-one/nest-realtime$': '<rootDir>/src/server/index.ts',
         '^@bymax-one/nest-realtime/internal$': '<rootDir>/src/internal/index.ts',
+        '^@bymax-one/nest-realtime/admin$': '<rootDir>/src/admin/index.ts',
         '^@bymax-one/nest-realtime/shared$': '<rootDir>/src/shared/index.ts',
         '^@bymax-one/nest-realtime/react$': '<rootDir>/src/react/index.ts'
       }
@@ -61,6 +63,7 @@ const config: Config = {
       moduleNameMapper: {
         '^@bymax-one/nest-realtime$': '<rootDir>/src/server/index.ts',
         '^@bymax-one/nest-realtime/internal$': '<rootDir>/src/internal/index.ts',
+        '^@bymax-one/nest-realtime/admin$': '<rootDir>/src/admin/index.ts',
         '^@bymax-one/nest-realtime/shared$': '<rootDir>/src/shared/index.ts',
         '^@bymax-one/nest-realtime/react$': '<rootDir>/src/react/index.ts'
       }

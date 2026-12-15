@@ -4,6 +4,7 @@
  */
 import { Injectable } from '@nestjs/common'
 import { from } from '../utils/captured-builtins'
+import { reservedRoomPrefix } from '../utils/reserved-room'
 
 /**
  * Indexed registry of room membership.
@@ -16,9 +17,12 @@ import { from } from '../utils/captured-builtins'
 export class RoomRegistry {
   private readonly rooms = new Map<string, Set<string>>()
   private readonly connectionRooms = new Map<string, Set<string>>()
+  /** The rooms of `rooms` whose name the application chose, kept so their number is read at once. */
+  private readonly applicationRooms = new Set<string>()
 
   /** Join a connection to a room (idempotent). */
   join(connectionId: string, roomId: string): void {
+    if (reservedRoomPrefix(roomId) === undefined) this.applicationRooms.add(roomId)
     const room = this.rooms.get(roomId) ?? new Set<string>()
     room.add(connectionId)
     this.rooms.set(roomId, room)
@@ -33,7 +37,7 @@ export class RoomRegistry {
     const room = this.rooms.get(roomId)
     if (room) {
       room.delete(connectionId)
-      if (room.size === 0) this.rooms.delete(roomId)
+      if (room.size === 0) this.drop(roomId)
     }
     const conn = this.connectionRooms.get(connectionId)
     if (conn) {
@@ -62,7 +66,7 @@ export class RoomRegistry {
       const set = this.rooms.get(roomId)
       if (set) {
         set.delete(connectionId)
-        if (set.size === 0) this.rooms.delete(roomId)
+        if (set.size === 0) this.drop(roomId)
       }
     }
     this.connectionRooms.delete(connectionId)
@@ -71,5 +75,25 @@ export class RoomRegistry {
   /** Total number of distinct rooms. */
   countRooms(): number {
     return this.rooms.size
+  }
+
+  /** Number of rooms whose name the application chose: not `user:`, `tenant:` or `connection:`. */
+  countApplicationRooms(): number {
+    return this.applicationRooms.size
+  }
+
+  /** Snapshot of the names of every room with a member here. */
+  list(): readonly string[] {
+    return from(this.rooms.keys())
+  }
+
+  /** Number of members of a room, `0` when it has none. */
+  size(roomId: string): number {
+    return this.rooms.get(roomId)?.size ?? 0
+  }
+
+  private drop(roomId: string): void {
+    this.rooms.delete(roomId)
+    this.applicationRooms.delete(roomId)
   }
 }

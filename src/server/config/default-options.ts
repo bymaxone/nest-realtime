@@ -24,6 +24,9 @@ export const DEFAULT_SSE: Required<SseOptions> = {
   stallHeartbeats: 3
 }
 
+/** Per-user WebSocket connections kept when `websocket.maxConnectionsPerUser` is unset; the SSE default. */
+export const DEFAULT_WS_MAX_CONNECTIONS_PER_USER = 5
+
 /** Module options with every SSE field resolved to a concrete value. */
 export type ResolvedRealtimeOptions = Readonly<
   BymaxRealtimeModuleOptions & { sse: Required<SseOptions> }

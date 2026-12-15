@@ -44,6 +44,13 @@ const MAKERS: Partial<Record<RealtimeErrorCode, (cause: unknown) => Error>> = {
       'an emit with no delivery path',
       cause
     ),
+  [REALTIME_ERROR_CODES.ADMIN_STORE_UNAVAILABLE]: (cause) =>
+    unavailableError(
+      REALTIME_ERROR_CODES.ADMIN_STORE_UNAVAILABLE,
+      'RealtimeInspectionService',
+      'the snapshot store could not be read',
+      cause
+    ),
   [REALTIME_ERROR_CODES.REDIS_ADAPTER_FAILED]: (cause) =>
     realtimeError(REALTIME_ERROR_CODES.REDIS_ADAPTER_FAILED, `could not be installed (${POISON})`, {
       who: 'RealtimeIoAdapter',
@@ -63,7 +70,9 @@ const EXEMPT: Partial<Record<RealtimeErrorCode, string>> = {
   [REALTIME_ERROR_CODES.SLOW_CONSUMER]: 'only the bare code, as a close reason',
   [REALTIME_ERROR_CODES.INVALID_TICKET]: 'no call site raises it',
   [REALTIME_ERROR_CODES.PAYLOAD_TOO_LARGE]: 'no call site raises it',
-  [REALTIME_ERROR_CODES.REPLAY_BUFFER_MISS]: 'no call site raises it'
+  [REALTIME_ERROR_CODES.REPLAY_BUFFER_MISS]: 'no call site raises it',
+  [REALTIME_ERROR_CODES.ADMIN_INVALID_REQUEST]: 'built from a field name and a fixed rule',
+  [REALTIME_ERROR_CODES.ADMIN_LIMIT_EXCEEDED]: 'built from a field name and a ceiling'
 }
 
 describe('the text of a third party in a serialised error', () => {

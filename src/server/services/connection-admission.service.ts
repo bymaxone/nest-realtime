@@ -10,10 +10,8 @@ import type { BymaxRealtimeModuleOptions } from '../interfaces/realtime-module-o
 import { freeze } from '../utils/captured-builtins'
 import { logEvent } from '../utils/log-event'
 import { windowedReport } from '../utils/windowed-report'
+import { DEFAULT_AUTHENTICATE_TIMEOUT_MS } from './authentication-gate.service'
 import { ConnectionRegistry } from './connection-registry.service'
-
-/** `authenticateTimeoutMs` when it is not set. */
-const DEFAULT_AUTHENTICATE_TIMEOUT_MS = 10_000
 
 /** Connections one instance holds when `maxConnections` is not set. */
 export const DEFAULT_MAX_CONNECTIONS = 10_000

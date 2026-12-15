@@ -63,6 +63,7 @@ const DEFAULT_ASYNC_SSE_ENDPOINT = '/events'
 const EXPORTED_TOKENS = [
   RealtimeService,
   ConnectionRegistry,
+  RoomRegistry,
   RealtimeMetricsTally,
   REALTIME_OPTIONS_TOKEN,
   REALTIME_INSTANCE_ID_TOKEN,

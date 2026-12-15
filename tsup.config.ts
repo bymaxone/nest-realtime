@@ -120,6 +120,22 @@ export default defineConfig([
     treeshake: true,
     sourcemap: false
   },
+  // Admin entry — read-only inspection, for an application's own admin controllers. It names no
+  // optional peer, and neither server entry may import it.
+  {
+    entry: { 'admin/index': 'src/admin/index.ts' },
+    format: ['esm'],
+    dts: true,
+    tsconfig: 'tsconfig.build.json',
+    outDir: 'dist',
+    outExtension: () => ({ js: '.mjs' }),
+    external: externalAll,
+    target: 'node26',
+    clean: false,
+    splitting: false,
+    treeshake: true,
+    sourcemap: false
+  },
   // React entry — browser hooks/provider; SSE-only base bundle.
   {
     entry: { 'react/index': 'src/react/index.ts' },

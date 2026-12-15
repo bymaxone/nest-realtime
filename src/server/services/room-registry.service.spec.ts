@@ -102,4 +102,30 @@ describe('RoomRegistry', () => {
     const internalMap = rooms['connectionRooms']
     expect(internalMap.has('c1')).toBe(false)
   })
+
+  // `list` and `size` read the table without copying any room's members.
+  it('lists the rooms and the size of each', () => {
+    const registry = new RoomRegistry()
+    registry.join('c1', 'orders:1')
+    registry.join('c2', 'orders:1')
+    registry.join('c1', 'user:u1')
+    expect(registry.list()).toEqual(['orders:1', 'user:u1'])
+    expect(registry.size('orders:1')).toBe(2)
+    expect(registry.size('nowhere')).toBe(0)
+  })
+
+  // Only rooms the application named are counted: the library's own prefixes are not.
+  it('counts application rooms as they appear and empty', () => {
+    const registry = new RoomRegistry()
+    for (const room of ['user:u1', 'tenant:t1', 'connection:c1', 'orders:1', 'orders:2'])
+      registry.join('c1', room)
+    registry.join('c2', 'orders:1')
+    expect(registry.countApplicationRooms()).toBe(2)
+    registry.leave('c1', 'orders:2')
+    expect(registry.countApplicationRooms()).toBe(1)
+    registry.leave('c1', 'orders:1')
+    expect(registry.countApplicationRooms()).toBe(1)
+    registry.leaveAll('c2')
+    expect(registry.countApplicationRooms()).toBe(0)
+  })
 })

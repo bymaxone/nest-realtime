@@ -27,6 +27,12 @@ import {
 } from '../utils/within-deadline'
 import { windowedReport } from '../utils/windowed-report'
 
+/** `maxPendingHandshakes` when it is not set. */
+export const DEFAULT_MAX_PENDING_HANDSHAKES = 1_000
+
+/** `authenticateTimeoutMs` when it is not set. */
+export const DEFAULT_AUTHENTICATE_TIMEOUT_MS = 10_000
+
 /** How long a window of refusals is summarised in one log line. */
 
 /**
@@ -84,8 +90,8 @@ export class AuthenticationGate implements OnApplicationShutdown {
     @Inject(REALTIME_OPTIONS_TOKEN) options: BymaxRealtimeModuleOptions,
     @Inject(REALTIME_AUTHENTICATOR_TOKEN) private readonly authenticator: IConnectionAuthenticator
   ) {
-    this.maxPending = options.maxPendingHandshakes ?? 1_000
-    this.timeoutMs = options.authenticateTimeoutMs ?? 10_000
+    this.maxPending = options.maxPendingHandshakes ?? DEFAULT_MAX_PENDING_HANDSHAKES
+    this.timeoutMs = options.authenticateTimeoutMs ?? DEFAULT_AUTHENTICATE_TIMEOUT_MS
   }
 
   /**

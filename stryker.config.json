@@ -16,6 +16,7 @@
     "src/server/**/*.ts",
     "src/websocket/**/*.ts",
     "src/observability/**/*.ts",
+    "src/admin/**/*.ts",
     "src/react/**/*.ts",
     "src/react/**/*.tsx",
     "!src/**/*.spec.ts",

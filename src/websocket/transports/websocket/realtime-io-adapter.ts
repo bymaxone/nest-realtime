@@ -16,6 +16,7 @@ import {
   REALTIME_OPTIONS_TOKEN,
   realtimeError,
   RealtimeMetricsTally,
+  socketNamespace,
   windowedReport
 } from '@bymax-one/nest-realtime/internal'
 import type { BymaxRealtimeModuleOptions, QuitableClient } from '@bymax-one/nest-realtime/internal'
@@ -41,7 +42,6 @@ import {
   shadowServerInstance,
   shadowSocket
 } from './server-option-names'
-import { socketNamespace } from './socket-namespace'
 
 /** The part of a Socket.IO namespace this adapter uses. */
 type Namespace = { on: (event: 'connection', listener: (socket: object) => void) => void }
