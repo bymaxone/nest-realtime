@@ -147,13 +147,13 @@ export class ConnectionRegistry {
     return out
   }
 
-  private addToSetMap<K>(map: Map<K, Set<string>>, key: K, value: string): void {
+  private addToSetMap<K>(map: Map<K, Set<string>>, key: NoInfer<K>, value: string): void {
     const existing = map.get(key)
     if (existing) existing.add(value)
     else map.set(key, new Set([value]))
   }
 
-  private removeFromSetMap<K>(map: Map<K, Set<string>>, key: K, value: string): void {
+  private removeFromSetMap<K>(map: Map<K, Set<string>>, key: NoInfer<K>, value: string): void {
     const existing = map.get(key)
     if (!existing) return
     existing.delete(value)
