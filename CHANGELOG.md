@@ -7,9 +7,11 @@ Versioning is **not** strict [SemVer](https://semver.org/spec/v2.0.0.html) while
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-16
+
 ### Added
 
-- **The library reports its features to `@bymax-one/nest-core`.** Each module registration carries one provider that lists the library's capabilities with whether each is on (names and meanings are in the README); only the two transports are public. `BYMAX_REALTIME_CAPABILITIES`, `IRealtimeCapabilityContribution` and `IRealtimeCapabilityEntry` are exported from the root. The package imports nothing from the core, which stays an optional peer.
+- **The library reports its features to `@bymax-one/nest-core`.** Each module registration carries one provider that lists the library's capabilities with whether each is on (names and meanings are in the README); only the two transports are public. `BYMAX_REALTIME_CAPABILITIES`, `IRealtimeCapabilityContribution` and `IRealtimeCapabilityEntry` are exported from the root. The capability contributor imports nothing from the core, which stays an optional peer.
   - **Apply to a derived backend:** an application that imports `BymaxCoreModule` with capabilities enabled now sees the entries in its capability document and runtime description. If it registers the module more than once, for example an SSE module beside a WebSocket module, the core refuses the boot with `two capability contributors claim one capability name`: serve both transports from one registration with `transport: 'both'`. With capabilities disabled, nothing changes.
 - **A new capability name, `realtime.admin`.** The same contributor now also reports whether `BymaxRealtimeAdminModule` is registered in the application; it is never public. `BYMAX_REALTIME_CAPABILITIES` gains the name, so a consumer that compares the whole list must expect it.
   - **Apply to a derived backend:** nothing to change. Registering the admin module more than once still yields one contributor.
@@ -1768,7 +1770,8 @@ First published release.
   rather than by the manual sweep that raised the NestJS floors — that sweep
   asked about NestJS and never put the same question to the other ten peers.
 
-[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/bymaxone/nest-realtime/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/bymaxone/nest-realtime/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/bymaxone/nest-realtime/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/bymaxone/nest-realtime/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/bymaxone/nest-realtime/compare/v1.3.3...v1.4.0
