@@ -10,10 +10,20 @@ import 'reflect-metadata'
 import { Test } from '@nestjs/testing'
 import { RealtimeCapabilitiesContributor } from '@bymax-one/nest-realtime/internal'
 import type { IRealtimeCapabilityContribution } from '@bymax-one/nest-realtime/internal'
-import type { IConnectionAuthenticator, WebSocketRealtimeModuleOptions } from '../server/interfaces'
+import type {
+  IConnectionAuthenticator,
+  IRealtimePubSub,
+  WebSocketRealtimeModuleOptions
+} from '../server/interfaces'
 import { BymaxRealtimeWebSocketModule } from './realtime-websocket.module'
 
 const authenticator: IConnectionAuthenticator = { authenticate: async () => null }
+
+/** A bus that is not the in-memory one. */
+const distributedBus: IRealtimePubSub = {
+  publish: async () => undefined,
+  subscribe: async () => async () => undefined
+}
 
 /** The contribution of a module built from these options, sync or async. */
 async function contribute(
@@ -82,5 +92,15 @@ describe('the WebSocket module capability contribution', () => {
     })
     expect(state(withAdapter)['realtime.cluster']).toBe(true)
     expect(state(await contribute('websocket'))['realtime.cluster']).toBe(false)
+  })
+
+  // Each cluster source is read by one transport's wiring only, so each counts for the
+  // registrations that serve that transport: a bus for SSE, the adapter for WebSocket.
+  it.each([
+    ['websocket', 'a host bus', false, { pubsub: distributedBus }],
+    ['both', 'a host bus', true, { pubsub: distributedBus }],
+    ['both', 'the Redis adapter', true, { websocket: { redisAdapter: { pubClient: {} } } }]
+  ] as const)('transport %s with %s: cluster=%s', async (transport, _source, expected, extra) => {
+    expect(state(await contribute(transport, extra))['realtime.cluster']).toBe(expected)
   })
 })

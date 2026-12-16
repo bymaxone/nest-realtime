@@ -99,12 +99,50 @@ describe('RealtimeCapabilitiesContributor', () => {
     expect([s['realtime.presence'], s['realtime.offlineQueue']]).toEqual([true, true])
   })
 
-  // Cluster: a bus other than the in-memory one, or a Socket.IO Redis adapter.
+  // Cluster: a bus other than the in-memory one on the SSE wiring.
   it('reports cluster for a host bus, and not for the in-memory one', async () => {
     expect(state(await contribute({ pubsub: distributedBus }))['realtime.cluster']).toBe(true)
     expect(state(await contribute({ pubsub: new InMemoryPubSub() }))['realtime.cluster']).toBe(
       false
     )
+  })
+
+  // The Redis adapter belongs to the WebSocket wiring: an SSE registration never reads it, so it
+  // cannot make events leave the instance.
+  it('does not report cluster for a Redis adapter on an SSE registration', async () => {
+    const c = await contribute({ websocket: { redisAdapter: { pubClient: {} } } })
+    expect(state(c)['realtime.cluster']).toBe(false)
+  })
+
+  // Every name a contribution carries is a declared name, so the list and the code cannot drift.
+  it('reports only declared names, whatever the options', async () => {
+    const declared: readonly string[] = BYMAX_REALTIME_CAPABILITIES
+    for (const options of [
+      {},
+      { pubsub: distributedBus, offlineQueue: queue, presence: online },
+      { authenticator: revalidating }
+    ] satisfies Options[]) {
+      const names = (await contribute(options)).capabilities.map((e) => e.name)
+      expect(names.every((name) => declared.includes(name))).toBe(true)
+      expect(names).toHaveLength(declared.length)
+    }
+  })
+
+  // Two registrations make two contributors from one library, which the core refuses at boot.
+  // README documents it: a second registration is `transport: 'both'` on the first.
+  it('makes the real core refuse a second registration at boot', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        BymaxCoreModule.forRoot({ capabilities: { enabled: true, maxAgeSeconds: 60 } }),
+        BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator }),
+        BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })
+      ]
+    }).compile()
+    try {
+      await expect(moduleRef.init()).rejects.toThrow(/two capability contributors claim one/)
+    } finally {
+      await moduleRef.close()
+    }
   })
 
   // Only the two transports are public: a browser client decides from them how to connect.

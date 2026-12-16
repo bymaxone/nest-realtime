@@ -27,8 +27,10 @@ import { PACKAGE_VERSION } from './package-version'
  * options: a transport is on when the registration serves it, `realtime.reauthentication` when the
  * authenticator implements `revalidate` (the same test the service runs), `realtime.offlineQueue`
  * and `realtime.presence` when the host supplied a storage, and `realtime.cluster` when events
- * can leave this instance: a bus other than the in-memory one, or a Socket.IO Redis adapter. Only
- * the two transports are public, because a browser client decides from them how to connect.
+ * can leave this instance through a path the registration serves: a bus other than the in-memory
+ * one (read by the SSE wiring only), or a Socket.IO Redis adapter (read by the WebSocket wiring
+ * only). Only the two transports are public, because a browser client decides from them how to
+ * connect.
  */
 @SetMetadata(CAPABILITY_CONTRIBUTOR_METADATA, BYMAX_REALTIME_CAPABILITIES)
 @Injectable()
@@ -61,7 +63,9 @@ export class RealtimeCapabilitiesContributor {
         { name: 'realtime.presence', isEnabled: presence !== undefined },
         {
           name: 'realtime.cluster',
-          isEnabled: !(this.bus instanceof InMemoryPubSub) || websocket?.redisAdapter !== undefined
+          isEnabled:
+            (transport !== 'websocket' && !(this.bus instanceof InMemoryPubSub)) ||
+            (transport !== 'sse' && websocket?.redisAdapter !== undefined)
         }
       ]
     }
