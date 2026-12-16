@@ -135,13 +135,17 @@ describe('RealtimeCapabilitiesContributor', () => {
     ).toBe(BYMAX_REALTIME_CAPABILITIES)
   })
 
-  // Exactly one instance per registration, sync and async.
-  it('is registered once for forRoot and for forRootAsync', async () => {
+  // One provider per registration, sync and async: the core refuses two contributors from one library.
+  it('registers the contributor exactly once for forRoot and for forRootAsync', async () => {
     const base: SseRealtimeModuleOptions = { transport: 'sse', authenticator }
     for (const imported of [
       BymaxRealtimeModule.forRoot(base),
       BymaxRealtimeModule.forRootAsync({ transport: 'sse', useFactory: () => base })
     ]) {
+      const registered = (imported.providers ?? []).filter(
+        (provider) => provider === RealtimeCapabilitiesContributor
+      )
+      expect(registered).toHaveLength(1)
       const moduleRef = await Test.createTestingModule({ imports: [imported] }).compile()
       expect(moduleRef.get(RealtimeCapabilitiesContributor)).toBeInstanceOf(
         RealtimeCapabilitiesContributor
