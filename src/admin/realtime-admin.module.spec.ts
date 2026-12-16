@@ -4,12 +4,15 @@
  */
 import { Global, Inject, Injectable, Module } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
+import { BymaxCoreModule } from '@bymax-one/nest-core'
 import {
   ConnectionRegistry,
+  REALTIME_ADMIN_MARKER_TOKEN,
   RedisRealtimePubSub,
   RoomRegistry
 } from '@bymax-one/nest-realtime/internal'
 import { FakeHash, record } from '../../test/fixtures/admin/admin-records'
+import { RealtimeCapabilitiesContributor } from '../server/capabilities/realtime-capabilities.contributor'
 import { BymaxRealtimeModule } from '../server/realtime.module'
 import { BymaxRealtimeWebSocketModule } from '../websocket/realtime-websocket.module'
 import { BymaxRealtimeAdminModule } from './realtime-admin.module'
@@ -232,5 +235,80 @@ describe('BymaxRealtimeAdminModule', () => {
 
     expect(module.get(RealtimeInspectionService).describeConfig().testEmit.isConfigured).toBe(false)
     await module.close()
+  })
+
+  describe('realtime.admin capability', () => {
+    const adminEnabled = (module: Awaited<ReturnType<typeof application>>): boolean =>
+      module
+        .get(RealtimeCapabilitiesContributor)
+        .contributeCapabilities()
+        .capabilities.find((entry) => entry.name === 'realtime.admin')?.isEnabled ?? false
+
+    // The default, non-global registration must still reach the global realtime module.
+    it.each([
+      ['forRoot', BymaxRealtimeAdminModule.forRoot()],
+      ['forRoot, global', BymaxRealtimeAdminModule.forRoot({ isGlobal: true })],
+      ['forRootAsync', BymaxRealtimeAdminModule.forRootAsync({ useFactory: () => ({}) })],
+      [
+        'forRootAsync, global',
+        BymaxRealtimeAdminModule.forRootAsync({ isGlobal: true, useFactory: () => ({}) })
+      ]
+    ])('is enabled with the admin module registered by %s', async (_name, admin) => {
+      const module = await application(admin)
+      try {
+        expect(adminEnabled(module)).toBe(true)
+      } finally {
+        await module.close()
+      }
+    })
+
+    // Not mounted is a fact the operator can rely on: the flag is off.
+    it('is disabled when no admin module is registered', async () => {
+      const module = await Test.createTestingModule({
+        imports: [BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator })]
+      }).compile()
+      await module.init()
+      try {
+        expect(adminEnabled(module)).toBe(false)
+      } finally {
+        await module.close()
+      }
+    })
+
+    // The admin module beside the WebSocket module reaches its contributor the same way.
+    it('is enabled beside the WebSocket module', async () => {
+      const module = await Test.createTestingModule({
+        imports: [
+          BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator }),
+          BymaxRealtimeAdminModule.forRoot()
+        ]
+      }).compile()
+      await module.init()
+      try {
+        expect(adminEnabled(module)).toBe(true)
+      } finally {
+        await module.close()
+      }
+    })
+
+    // The core refuses a second contributor from one library; registering the admin module twice
+    // must neither duplicate the marker nor the contributor, so the boot succeeds.
+    it('registering the admin module twice yields one marker and one contributor', async () => {
+      const module = await Test.createTestingModule({
+        imports: [
+          BymaxCoreModule.forRoot({ capabilities: { enabled: true, maxAgeSeconds: 60 } }),
+          BymaxRealtimeModule.forRoot({ transport: 'sse', authenticator }),
+          BymaxRealtimeAdminModule.forRoot(),
+          BymaxRealtimeAdminModule.forRoot({ isGlobal: true })
+        ]
+      }).compile()
+      try {
+        await module.init()
+        expect(adminEnabled(module)).toBe(true)
+        expect(module.get(REALTIME_ADMIN_MARKER_TOKEN, { strict: false })).toBe(true)
+      } finally {
+        await module.close()
+      }
+    })
   })
 })

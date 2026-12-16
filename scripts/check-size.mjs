@@ -160,6 +160,9 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //     websocket to 12,206 B and admin to 9,503 B, measured on 2026-12-15; each budget is 30 B above.
 //     The capability contributor (seven names, the reads of the resolved options and the version
 //     defined at build time) raises internal to 30,688 B, measured on 2026-12-15; its budget is 30 B above.
+//     The eighth capability name and the optional marker the contributor reads raise internal to
+//     30,739 B, and the marker module the admin entry imports raises admin to 9,576 B, measured on
+//     2026-12-16; each budget is 30 B above.
 //
 // What an SSE application pays on the server is `server` + `internal`, since the
 // root imports the shared runtime rather than inlining it: two bundles, one
@@ -171,14 +174,14 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 // code that has to exist; the ceiling is what must never move.
 const BUDGETS = [
   { name: 'server (root facade)', path: 'dist/server/index.mjs', brotli: 265 },
-  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 30_718 },
+  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 30_769 },
   { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 12_236 },
   {
     name: 'observability (metrics contributor)',
     path: 'dist/observability/index.mjs',
     brotli: 1_250
   },
-  { name: 'admin (inspection and test emit)', path: 'dist/admin/index.mjs', brotli: 9_533 },
+  { name: 'admin (inspection and test emit)', path: 'dist/admin/index.mjs', brotli: 9_606 },
   { name: 'shared (types + constants)', path: 'dist/shared/index.mjs', brotli: 586 },
   { name: 'react (hooks + provider, SSE-only base)', path: 'dist/react/index.mjs', brotli: 4_070 }
 ]

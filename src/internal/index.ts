@@ -30,6 +30,7 @@ export { BymaxRealtimeModule } from '../server/realtime.module'
 
 // Injection tokens — `Symbol`s, and therefore identity-sensitive.
 export {
+  REALTIME_ADMIN_MARKER_TOKEN,
   REALTIME_AUTHENTICATOR_TOKEN,
   REALTIME_HOOKS_TOKEN,
   REALTIME_INSTANCE_ID_TOKEN,

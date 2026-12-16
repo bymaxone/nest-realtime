@@ -81,7 +81,8 @@ describe('RealtimeCapabilitiesContributor', () => {
       'realtime.reauthentication': false,
       'realtime.offlineQueue': false,
       'realtime.presence': false,
-      'realtime.cluster': false
+      'realtime.cluster': false,
+      'realtime.admin': false
     })
   })
 

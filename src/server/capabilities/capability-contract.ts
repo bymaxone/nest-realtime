@@ -47,5 +47,6 @@ export const BYMAX_REALTIME_CAPABILITIES = Object.freeze([
   'realtime.reauthentication',
   'realtime.offlineQueue',
   'realtime.presence',
-  'realtime.cluster'
+  'realtime.cluster',
+  'realtime.admin'
 ] as const)
