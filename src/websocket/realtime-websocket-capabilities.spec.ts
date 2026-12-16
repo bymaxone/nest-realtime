@@ -10,19 +10,20 @@ import 'reflect-metadata'
 import { Test } from '@nestjs/testing'
 import { RealtimeCapabilitiesContributor } from '@bymax-one/nest-realtime/internal'
 import type { IRealtimeCapabilityContribution } from '@bymax-one/nest-realtime/internal'
+import type { IConnectionAuthenticator, WebSocketRealtimeModuleOptions } from '../server/interfaces'
 import { BymaxRealtimeWebSocketModule } from './realtime-websocket.module'
 
-const authenticator = { authenticate: async () => null }
+const authenticator: IConnectionAuthenticator = { authenticate: async () => null }
 
 /** The contribution of a module built from these options, sync or async. */
 async function contribute(
   transport: 'websocket' | 'both',
-  extra: Record<string, unknown> = {},
+  extra: Partial<Omit<WebSocketRealtimeModuleOptions, 'transport'>> = {},
   isAsync = false
 ): Promise<IRealtimeCapabilityContribution> {
-  const options = { transport, authenticator, ...extra } as never
+  const options: WebSocketRealtimeModuleOptions = { authenticator, ...extra, transport }
   const imported = isAsync
-    ? BymaxRealtimeWebSocketModule.forRootAsync({ transport, useFactory: () => options } as never)
+    ? BymaxRealtimeWebSocketModule.forRootAsync({ transport, useFactory: () => options })
     : BymaxRealtimeWebSocketModule.forRoot(options)
   const moduleRef = await Test.createTestingModule({ imports: [imported] }).compile()
   try {
