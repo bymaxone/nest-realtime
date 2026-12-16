@@ -35,7 +35,7 @@ describe('the expected shipped entries', () => {
         'src/react/index.ts',
         'src/admin/index.ts'
       ],
-      shipped: 132
+      shipped: 133
     })
   })
 })
