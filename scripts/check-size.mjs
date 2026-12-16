@@ -158,6 +158,8 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 //
 //     The refusal of an identifier that is not well-formed UTF-16 raises internal to 30,349 B,
 //     websocket to 12,206 B and admin to 9,503 B, measured on 2026-12-15; each budget is 30 B above.
+//     The capability contributor (seven names, the reads of the resolved options and the version
+//     defined at build time) raises internal to 30,688 B, measured on 2026-12-15; its budget is 30 B above.
 //
 // What an SSE application pays on the server is `server` + `internal`, since the
 // root imports the shared runtime rather than inlining it: two bundles, one
@@ -169,7 +171,7 @@ const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 // code that has to exist; the ceiling is what must never move.
 const BUDGETS = [
   { name: 'server (root facade)', path: 'dist/server/index.mjs', brotli: 265 },
-  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 30_379 },
+  { name: 'internal (shared runtime, SSE)', path: 'dist/internal/index.mjs', brotli: 30_718 },
   { name: 'websocket (Socket.IO transport)', path: 'dist/websocket/index.mjs', brotli: 12_236 },
   {
     name: 'observability (metrics contributor)',

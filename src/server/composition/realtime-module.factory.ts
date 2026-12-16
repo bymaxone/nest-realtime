@@ -35,6 +35,7 @@ import { RealtimeMetricsTally } from '../observability/realtime-metrics-tally'
 import { RealtimeTracing } from '../observability/realtime-tracing'
 import { OfflineQueueDeliveryService } from '../offline-queue/offline-queue-delivery.service'
 import { InMemoryPubSub } from '../pubsub/in-memory-pubsub'
+import { RealtimeCapabilitiesContributor } from '../capabilities/realtime-capabilities.contributor'
 import { ConnectionRegistry } from '../services/connection-registry.service'
 import { EventIdGenerator } from '../services/event-id-generator.service'
 import { RealtimeService } from '../services/realtime.service'
@@ -88,7 +89,8 @@ const SHARED_SERVICES = [
   AuthenticationGate,
   ConnectionAdmission,
   RealtimeMetricsTally,
-  RealtimeTracing
+  RealtimeTracing,
+  RealtimeCapabilitiesContributor
 ]
 
 /**

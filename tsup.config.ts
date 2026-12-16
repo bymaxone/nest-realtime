@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'tsup'
 
 /**
@@ -31,12 +32,17 @@ const externalAll = [
   '@opentelemetry/api'
 ]
 
+/** The manifest's version, written into the shared runtime as `__PACKAGE_VERSION__`; nothing reads it at runtime. */
+const PACKAGE_VERSION = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
+  .version
+
 export default defineConfig([
   // Shared runtime — the single bundle the server and WebSocket entries import
   // by package specifier, so their common services keep one identity. Not
   // public API; present in `exports` only because it must resolve at runtime.
   {
     entry: { 'internal/index': 'src/internal/index.ts' },
+    define: { __PACKAGE_VERSION__: JSON.stringify(PACKAGE_VERSION) },
     format: ['esm'],
     dts: true,
     tsconfig: 'tsconfig.build.json',
