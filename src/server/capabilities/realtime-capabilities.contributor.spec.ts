@@ -164,9 +164,16 @@ describe('RealtimeCapabilitiesContributor', () => {
     }).compile()
     await moduleRef.init()
     try {
-      expect(moduleRef.get(CapabilitiesService).getPublicDocument()).toMatchObject({
-        contractVersion: 1,
-        capabilities: expect.objectContaining({ 'realtime.sse': true, 'realtime.websocket': false })
+      // This library's whole public set with its values; the core adds entries of its own.
+      // A private entry appearing here would be a leak.
+      const document = moduleRef.get(CapabilitiesService).getPublicDocument()
+      const ours = Object.entries(document.capabilities).filter(([name]) =>
+        name.startsWith('realtime.')
+      )
+      expect(document.contractVersion).toBe(1)
+      expect(Object.fromEntries(ours)).toEqual({
+        'realtime.sse': true,
+        'realtime.websocket': false
       })
     } finally {
       await moduleRef.close()

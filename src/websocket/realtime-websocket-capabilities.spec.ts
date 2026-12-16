@@ -48,6 +48,24 @@ describe('the WebSocket module capability contribution', () => {
     }
   })
 
+  // One provider per registration, for every transport, sync and async: the core refuses two
+  // contributors from one library, and retrieving the class would still succeed with two.
+  it.each(['websocket', 'both'] as const)(
+    'registers the contributor exactly once for transport %s',
+    async (transport) => {
+      const options: WebSocketRealtimeModuleOptions = { authenticator, transport }
+      for (const imported of [
+        BymaxRealtimeWebSocketModule.forRoot(options),
+        BymaxRealtimeWebSocketModule.forRootAsync({ transport, useFactory: () => options })
+      ]) {
+        const registered = (imported.providers ?? []).filter(
+          (provider) => provider === RealtimeCapabilitiesContributor
+        )
+        expect(registered).toHaveLength(1)
+      }
+    }
+  )
+
   // Only the two transports are public.
   it('marks only the two transports public', async () => {
     const c = await contribute('both')
