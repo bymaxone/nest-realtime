@@ -5,8 +5,9 @@
  * A singleton registered by every module registration, marked with the key the core scans for. It
  * reads the resolved options and the bus the module built, performs no I/O and never throws.
  */
-import { Inject, Injectable, SetMetadata } from '@nestjs/common'
+import { Inject, Injectable, Optional, SetMetadata } from '@nestjs/common'
 import {
+  REALTIME_ADMIN_MARKER_TOKEN,
   REALTIME_OPTIONS_TOKEN,
   REALTIME_PUBSUB_TOKEN
 } from '../constants/injection-tokens.constants'
@@ -29,7 +30,8 @@ import { PACKAGE_VERSION } from './package-version'
  * and `realtime.presence` when the host supplied a storage, and `realtime.cluster` when events
  * can leave this instance through a path the registration serves: a bus other than the in-memory
  * one (read by the SSE wiring only), or a Socket.IO Redis adapter (read by the WebSocket wiring
- * only). Only the two transports are public, because a browser client decides from them how to
+ * only), and `realtime.admin` when the admin module is registered in the same application (it
+ * provides a marker this class reads as an optional dependency). Only the two transports are public, because a browser client decides from them how to
  * connect.
  */
 @SetMetadata(CAPABILITY_CONTRIBUTOR_METADATA, BYMAX_REALTIME_CAPABILITIES)
@@ -37,7 +39,8 @@ import { PACKAGE_VERSION } from './package-version'
 export class RealtimeCapabilitiesContributor {
   constructor(
     @Inject(REALTIME_OPTIONS_TOKEN) private readonly options: ResolvedRealtimeOptions,
-    @Inject(REALTIME_PUBSUB_TOKEN) private readonly bus: IRealtimePubSub
+    @Inject(REALTIME_PUBSUB_TOKEN) private readonly bus: IRealtimePubSub,
+    @Optional() @Inject(REALTIME_ADMIN_MARKER_TOKEN) private readonly adminMarker?: true
   ) {}
 
   /**
@@ -66,7 +69,8 @@ export class RealtimeCapabilitiesContributor {
           isEnabled:
             (transport !== 'websocket' && !(this.bus instanceof InMemoryPubSub)) ||
             (transport !== 'sse' && websocket?.redisAdapter !== undefined)
-        }
+        },
+        { name: 'realtime.admin', isEnabled: this.adminMarker === true }
       ]
     }
   }

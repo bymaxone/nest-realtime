@@ -9,6 +9,7 @@
 import { Module } from '@nestjs/common'
 import type { DynamicModule, InjectionToken, ModuleMetadata, Provider } from '@nestjs/common'
 import { REALTIME_ADMIN_OPTIONS_TOKEN, resolveAdminOptions } from './admin-options'
+import { RealtimeAdminMarkerModule } from './realtime-admin-marker.module'
 import { RealtimeReads } from './admin-reads'
 import type { RealtimeAdminOptions } from './admin.interface'
 import { RealtimeInspectionService } from './realtime-inspection.service'
@@ -41,7 +42,7 @@ function definition(
   return {
     module: BymaxRealtimeAdminModule,
     global: isGlobal,
-    imports,
+    imports: [RealtimeAdminMarkerModule, ...imports],
     providers: [
       options,
       RealtimeReads,

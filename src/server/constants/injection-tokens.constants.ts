@@ -19,6 +19,12 @@ export const REALTIME_HOOKS_TOKEN = Symbol('BYMAX_REALTIME_HOOKS')
 export const REALTIME_INSTANCE_ID_TOKEN = Symbol('BYMAX_REALTIME_INSTANCE_ID')
 
 /**
+ * Marks that the admin module is registered in this application. It carries no value beyond its
+ * presence (`true`), and only the capability contributor reads it, as an optional dependency.
+ */
+export const REALTIME_ADMIN_MARKER_TOKEN = Symbol('BYMAX_REALTIME_ADMIN_MARKER')
+
+/**
  * Default heartbeat interval in milliseconds.
  *
  * Shared between `SseTransport` (heartbeat service wiring) and

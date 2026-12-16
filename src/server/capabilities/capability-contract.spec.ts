@@ -78,7 +78,7 @@ describe('the local capability contract', () => {
   })
 
   // The set is the contract with a consumer: any change is a deliberate edit of this list.
-  it('declares exactly the seven documented names, frozen', () => {
+  it('declares exactly the eight documented names, frozen', () => {
     expect([...BYMAX_REALTIME_CAPABILITIES]).toEqual([
       'realtime',
       'realtime.sse',
@@ -86,7 +86,8 @@ describe('the local capability contract', () => {
       'realtime.reauthentication',
       'realtime.offlineQueue',
       'realtime.presence',
-      'realtime.cluster'
+      'realtime.cluster',
+      'realtime.admin'
     ])
     expect(Object.isFrozen(BYMAX_REALTIME_CAPABILITIES)).toBe(true)
   })
