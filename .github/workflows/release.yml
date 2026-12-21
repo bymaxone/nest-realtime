@@ -82,7 +82,7 @@ jobs:
       - name: Harden runner
         # Egress is audited, not blocked: the report lists every host the job reached, which is how a
         # new outbound call from a dependency shows up. It stays the first step of this job.
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -181,10 +181,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gate"
           cp "$RUNNER_TEMP/package/$TARBALL" "$RUNNER_TEMP/gate/$TARBALL"
           export PACKAGE_TARBALL="$RUNNER_TEMP/gate/$TARBALL"
-          pnpm exec attw "$PACKAGE_TARBALL" --profile esm-only
-          # A real consumer boots NestJS against this tarball, with `import` and `require`. It is this
-          # repository's smoke test of the package as installed, so there is no separate dogfood script.
-          pnpm check:runtime
+          # The type-resolution check (esm-only profile), the consumer load and the size budget, through
+          # the script CI runs too. The consumer load boots NestJS against this tarball with `import` and
+          # `require`; it is this repository's smoke test of the package as installed, so there is no
+          # separate dogfood script.
+          pnpm check:package
           extracted="$RUNNER_TEMP/gate/extracted"
           mkdir -p "$extracted"
           tar -xzf "$PACKAGE_TARBALL" -C "$extracted"
@@ -226,7 +227,7 @@ jobs:
         # version the runner does not cache, say) adds it here, or the release fails.
         # The hosts a release is expected to reach are in egress-baseline.json, in the bymaxone/.github
         # repository next to this template (.github/workflow-templates).
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           allowed-endpoints: >

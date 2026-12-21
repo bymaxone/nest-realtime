@@ -33,6 +33,9 @@ jobs:
       run-format-check: true
       run-build: false # build + size verified in the `verify` job below
       unit-command: pnpm test:cov # unit coverage across the server/shared/react projects
+      # The type-resolution check, the consumer load and the size budget, run on the packed tarball.
+      # release.yml runs the same script.
+      package-gates-command: pnpm check:package
       # The lockfile stays on the peer floor; this non-blocking job type-checks and tests
       # against the newest ioredis the peer range admits.
       peer-latest: ioredis
