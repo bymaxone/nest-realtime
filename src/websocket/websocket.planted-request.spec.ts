@@ -13,6 +13,7 @@ import type { AddressInfo } from 'node:net'
 import { Logger } from '@nestjs/common'
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
+import type { Server } from 'socket.io'
 import request from 'supertest'
 import { BymaxRealtimeModule } from '../server/realtime.module'
 import { unplant } from '../../test/support/builtin-plant'
@@ -240,6 +241,7 @@ describe('the SSE transport, with a key planted while a request is served', () =
 describe('the cors block Nest hands the adapter, with a key planted while a request is served', () => {
   let app: INestApplication | undefined
   let port: number
+  let server: Server | undefined
 
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
@@ -250,10 +252,13 @@ describe('the cors block Nest hands the adapter, with a key planted while a requ
     // The block comes from the options Nest passes for a gateway, since the module has no `websocket.cors`. The server
     // listens on a port of its own: Nest refuses a second server on the application's HTTP server under the same path.
     port = await freePort()
-    new RealtimeIoAdapter(app).createIOServer(port, { cors: { origin: [GOOD] } } as never)
+    server = new RealtimeIoAdapter(app).createIOServer(port, {
+      cors: { origin: [GOOD] }
+    } as never) as Server
   })
 
   afterAll(async () => {
+    await server?.close()
     // A setup that failed leaves nothing to close, and closing it would hide the failure behind its own.
     await app?.close()
     jest.restoreAllMocks()
@@ -332,6 +337,7 @@ describe.each(GATEWAY_OPTIONS)(
   (_name, build, expectClean) => {
     let app: INestApplication | undefined
     let port: number
+    let server: Server | undefined
 
     beforeAll(async () => {
       jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
@@ -340,10 +346,11 @@ describe.each(GATEWAY_OPTIONS)(
       }).compile()
       app = module.createNestApplication()
       port = await freePort()
-      new RealtimeIoAdapter(app).createIOServer(port, build() as never)
+      server = new RealtimeIoAdapter(app).createIOServer(port, build() as never) as Server
     })
 
     afterAll(async () => {
+      await server?.close()
       // A setup that failed leaves nothing to close, and closing it would hide the failure behind its own.
       await app?.close()
       jest.restoreAllMocks()

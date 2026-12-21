@@ -147,6 +147,7 @@ describe('the WebSocket server, with a key planted as connection state', () => {
   })
 
   afterAll(async () => {
+    await server?.close()
     // A setup that failed leaves nothing to close, and closing it would hide the failure behind its own.
     await app?.close()
     jest.restoreAllMocks()
