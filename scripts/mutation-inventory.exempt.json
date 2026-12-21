@@ -4,7 +4,7 @@
     "reason": "Tests the in-process RESP server that the Redis specs run against. It is test infrastructure and imports no mutated source, so no mutant can be attributed to it."
   },
   {
-    "file": "src/server/check-api-surface.spec.ts",
+    "file": "src/check-api-surface.spec.ts",
     "reason": "Tests scripts/check-api-surface.mjs, a release tooling script. It imports no mutated source."
   },
   {
