@@ -135,10 +135,14 @@ describe('the WebSocket server, with a key planted as connection state', () => {
       imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
     }).compile()
     app = module.createNestApplication()
-    await app.listen(0)
-    port = (app.getHttpServer().address() as AddressInfo).port
+    // A port of its own: Nest refuses a second server on the application's HTTP server under the same path, and the module's
+    // own gateway server already holds it there.
+    port = await freePort()
     // No `cors` option: the Socket.IO server never sets its cors middleware.
-    server = new RealtimeIoAdapter(app as INestApplication).createIOServer(0, {} as never) as Server
+    server = new RealtimeIoAdapter(app as INestApplication).createIOServer(
+      port,
+      {} as never
+    ) as Server
     server.on('connection', (socket) => socket.emit('big', 'a'.repeat(6000)))
   })
 
@@ -504,7 +508,7 @@ describe('the WebSocket server, with any key planted outside the standard set', 
   it.each(ANY_NAME)('refuses to create a server with %s planted', async (name) => {
     const outcome = await whilePlanted({ [name]: SECRET }, async () => {
       try {
-        new RealtimeIoAdapter(app as INestApplication).createIOServer(0, {} as never)
+        new RealtimeIoAdapter(app as INestApplication).createIOServer(await freePort(), {} as never)
         return undefined
       } catch (error) {
         return error as Error & { code?: string }
@@ -535,10 +539,11 @@ describe('the WebSocket server, with any key planted outside the standard set', 
 
   it.each(['hasOwnProperty', 'toString', 'constructor'])(
     'refuses to create a server with %s overwritten',
-    (name) => {
+    async (name) => {
+      const own = await freePort()
       const outcome = whileOverwrittenSync(name, 1, () => {
         try {
-          new RealtimeIoAdapter(app as INestApplication).createIOServer(0, {} as never)
+          new RealtimeIoAdapter(app as INestApplication).createIOServer(own, {} as never)
           return undefined
         } catch (error) {
           return error as Error & { code?: string }

@@ -8,6 +8,7 @@
  * on the WebSocket transport, and the headers of an SSE response, which the library gives no CORS headers.
  */
 import http from 'node:http'
+import net from 'node:net'
 import type { AddressInfo } from 'node:net'
 import { Logger } from '@nestjs/common'
 import type { INestApplication } from '@nestjs/common'
@@ -79,6 +80,17 @@ const interesting = (
       .map(([name, value]) => [name, name === 'set-cookie' ? withoutSessionId(value) : value])
   )
 })
+
+/** A port nothing listens on now. */
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const probe = net.createServer()
+    probe.once('error', reject)
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address() as AddressInfo
+      probe.close(() => resolve(port))
+    })
+  })
 
 describe('the WebSocket transport, with a key planted while a request is served', () => {
   let app: INestApplication | undefined
@@ -235,11 +247,10 @@ describe('the cors block Nest hands the adapter, with a key planted while a requ
       imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
     }).compile()
     app = module.createNestApplication()
-    await app.listen(0)
-    port = (app.getHttpServer().address() as AddressInfo).port
-    // The block comes from the options Nest passes for a gateway, since the module has no `websocket.cors`; with port 0
-    // Nest attaches the server to the application's own HTTP server, which is listening.
-    new RealtimeIoAdapter(app).createIOServer(0, { cors: { origin: [GOOD] } } as never)
+    // The block comes from the options Nest passes for a gateway, since the module has no `websocket.cors`. The server
+    // listens on a port of its own: Nest refuses a second server on the application's HTTP server under the same path.
+    port = await freePort()
+    new RealtimeIoAdapter(app).createIOServer(port, { cors: { origin: [GOOD] } } as never)
   })
 
   afterAll(async () => {
@@ -328,9 +339,8 @@ describe.each(GATEWAY_OPTIONS)(
         imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
       }).compile()
       app = module.createNestApplication()
-      await app.listen(0)
-      port = (app.getHttpServer().address() as AddressInfo).port
-      new RealtimeIoAdapter(app).createIOServer(0, build() as never)
+      port = await freePort()
+      new RealtimeIoAdapter(app).createIOServer(port, build() as never)
     })
 
     afterAll(async () => {
