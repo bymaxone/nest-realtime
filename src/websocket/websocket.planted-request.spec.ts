@@ -8,10 +8,12 @@
  * on the WebSocket transport, and the headers of an SSE response, which the library gives no CORS headers.
  */
 import http from 'node:http'
+import net from 'node:net'
 import type { AddressInfo } from 'node:net'
 import { Logger } from '@nestjs/common'
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
+import type { Server } from 'socket.io'
 import request from 'supertest'
 import { BymaxRealtimeModule } from '../server/realtime.module'
 import { unplant } from '../../test/support/builtin-plant'
@@ -79,6 +81,17 @@ const interesting = (
       .map(([name, value]) => [name, name === 'set-cookie' ? withoutSessionId(value) : value])
   )
 })
+
+/** A port nothing listens on now. */
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const probe = net.createServer()
+    probe.once('error', reject)
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address() as AddressInfo
+      probe.close(() => resolve(port))
+    })
+  })
 
 describe('the WebSocket transport, with a key planted while a request is served', () => {
   let app: INestApplication | undefined
@@ -228,6 +241,7 @@ describe('the SSE transport, with a key planted while a request is served', () =
 describe('the cors block Nest hands the adapter, with a key planted while a request is served', () => {
   let app: INestApplication | undefined
   let port: number
+  let server: Server | undefined
 
   beforeAll(async () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
@@ -235,14 +249,16 @@ describe('the cors block Nest hands the adapter, with a key planted while a requ
       imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
     }).compile()
     app = module.createNestApplication()
-    await app.listen(0)
-    port = (app.getHttpServer().address() as AddressInfo).port
-    // The block comes from the options Nest passes for a gateway, since the module has no `websocket.cors`; with port 0
-    // Nest attaches the server to the application's own HTTP server, which is listening.
-    new RealtimeIoAdapter(app).createIOServer(0, { cors: { origin: [GOOD] } } as never)
+    // The block comes from the options Nest passes for a gateway, since the module has no `websocket.cors`. The server
+    // listens on a port of its own: Nest refuses a second server on the application's HTTP server under the same path.
+    port = await freePort()
+    server = new RealtimeIoAdapter(app).createIOServer(port, {
+      cors: { origin: [GOOD] }
+    } as never) as Server
   })
 
   afterAll(async () => {
+    await server?.close()
     // A setup that failed leaves nothing to close, and closing it would hide the failure behind its own.
     await app?.close()
     jest.restoreAllMocks()
@@ -321,6 +337,7 @@ describe.each(GATEWAY_OPTIONS)(
   (_name, build, expectClean) => {
     let app: INestApplication | undefined
     let port: number
+    let server: Server | undefined
 
     beforeAll(async () => {
       jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
@@ -328,12 +345,12 @@ describe.each(GATEWAY_OPTIONS)(
         imports: [BymaxRealtimeWebSocketModule.forRoot({ transport: 'websocket', authenticator })]
       }).compile()
       app = module.createNestApplication()
-      await app.listen(0)
-      port = (app.getHttpServer().address() as AddressInfo).port
-      new RealtimeIoAdapter(app).createIOServer(0, build() as never)
+      port = await freePort()
+      server = new RealtimeIoAdapter(app).createIOServer(port, build() as never) as Server
     })
 
     afterAll(async () => {
+      await server?.close()
       // A setup that failed leaves nothing to close, and closing it would hide the failure behind its own.
       await app?.close()
       jest.restoreAllMocks()
