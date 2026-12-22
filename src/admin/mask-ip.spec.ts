@@ -24,7 +24,13 @@ describe('maskIp', () => {
     ['::ffff:10.20.30.40', '10.20.30.x'],
     ['1::3:4:5:6:7:8', '1:0:3:4:x:x:x:x'],
     ['1:0:0:0:0:ffff:203.0.113.9', '1:0:0:0:x:x:x:x'],
-    ['::ffff:203.0.113.45%eth0', '203.0.113.x']
+    ['::ffff:203.0.113.45%eth0', '203.0.113.x'],
+    // Octets on both sides of 127, and the extremes, of a mapped address.
+    ['::ffff:0.0.0.0', '0.0.0.x'],
+    ['::ffff:127.255.1.2', '127.255.1.x'],
+    ['::ffff:128.0.0.1', '128.0.0.x'],
+    ['::ffff:192.168.255.254', '192.168.255.x'],
+    ['::ffff:255.255.255.255', '255.255.255.x']
   ])('masks %s as %s', (address, masked) => {
     expect(maskIp(address)).toBe(masked)
   })
