@@ -49,7 +49,8 @@ export function maskIp(address: string): string {
   const isMapped = groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff
   if (isMapped) {
     const [high = 0, low = 0] = groups.slice(6)
-    return maskIPv4(`${high >> 8}.${high & 0xff}.${low >> 8}.${low & 0xff}`)
+    // The last octet is replaced by `x`, so it is not computed; `high` and `low` are 16-bit groups.
+    return `${Math.floor(high / 256)}.${high % 256}.${Math.floor(low / 256)}.x`
   }
   const kept = groups.slice(0, KEPT_GROUPS).map((group) => group.toString(16))
   return [...kept, 'x', 'x', 'x', 'x'].join(':')
