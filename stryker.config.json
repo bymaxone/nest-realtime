@@ -12,6 +12,7 @@
   "coverageAnalysis": "perTest",
   "concurrency": 2,
   "maxTestRunnerReuse": 2,
+  "timeoutMS": 30000,
   "mutate": [
     "src/server/**/*.ts",
     "src/websocket/**/*.ts",
