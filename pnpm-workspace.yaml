@@ -42,15 +42,18 @@ overrides:
   # GHSA-xhq7-xmqj-769h (3.7): via ajv 8 <- @stryker-mutator/core.
   # Remove when ajv requires fast-uri >= 3.1.9.
   'fast-uri': '^3.1.9'
-  # glob GHSA-3g3m-2fjr-6pw4: test-exclude <- babel-plugin-istanbul asks for glob ^10.4.1, and
-  # @jest/reporters, jest-config and jest-runtime ask for ^13.0.6. Each range is forced to
-  # 14.0.2, the first fixed release; the keys name the ranges, so no other line is moved.
-  # Remove each floor when the package behind it requires glob >= 14.0.2.
-  'glob@10': '^14.0.2'
-  'glob@13': '^14.0.2'
-  # js-yaml GHSA-2883-xcg3-v3hh (7.5): via @istanbuljs/load-nyc-config <- babel-plugin-istanbul.
-  # Remove when that chain moves to js-yaml 4.
-  'js-yaml@3': '^3.15.2'
+  # glob GHSA-hp5p-9wvv-f553, GHSA-c2rc-mfgr-7g6v and GHSA-ph72-6qx5-m2gq (the last is fixed only in
+  # 15.0.5): test-exclude <- babel-plugin-istanbul asks for glob ^10.4.1, and @jest/reporters,
+  # jest-config and jest-runtime ask for ^13.0.6. Each range is forced to 15.0.5; the keys name the
+  # ranges, so no other line is moved. Remove each floor when the package behind it requires
+  # glob >= 15.0.5.
+  'glob@10': '^15.0.5'
+  'glob@13': '^15.0.5'
+  # js-yaml GHSA-2xrw-5p2q-h55j: the 3 line comes via @istanbuljs/load-nyc-config <- babel-plugin-istanbul
+  # and is forced to its first fixed release. The 4 line (cosmiconfig <- @commitlint/load) needs no
+  # entry: its parent's range allows a fixed release.
+  # Remove the floor when babel-plugin-istanbul moves to js-yaml 4.
+  'js-yaml@3': '^3.15.3'
   # minimatch GHSA-p9q2-3w37-w9wr (medium, 5.9; compile-time CPU use; affects 11.0.0 up to 11.0.24, fixed
   # in 11.0.25), with GHSA-g3hv-75wg-m249 and GHSA-3924-r96c-gp9w (low, fixed in 11.0.10): test-exclude
   # asks for ^10.2.2 and @stryker-mutator/core for ~10.2.4, so that range is forced into 11. The 11 line
@@ -68,11 +71,11 @@ overrides:
   # Remove when those require qs >= 6.16.1.
   'qs': '^6.16.1'
   'socket.io-parser': '^4.2.7'
-  # ws GHSA-37g9-w4hg-h9qr (7.5): via engine.io-client <- socket.io-client, socket.io-adapter
-  # <- socket.io, and jsdom <- jest-environment-jsdom. The ws range engine.io-client declares
-  # excludes every fixed release, so no lockfile move alone reaches one.
-  # Remove when engine.io-client requires ws >= 8.23.0.
-  'ws@8': '^8.23.0'
+  # ws GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr (fixed 8.23.2): via engine.io and engine.io-client
+  # <- socket.io and socket.io-client, socket.io-adapter, graphql-ws <- @nestjs/graphql, and jsdom
+  # <- jest-environment-jsdom. The key names the whole 8 line, so no 8.x below 8.23.2 can resolve.
+  # Remove when engine.io-client and the other parents require ws >= 8.23.2.
+  'ws@8': '^8.23.2'
   # zod GHSA-mrhx-c7xc-m3w5 (8.2): via eslint-plugin-react-hooks and stryker's
   # mutation-server-protocol. Remove when both require zod >= 4.6.6.
   'zod@4': '^4.6.6'
